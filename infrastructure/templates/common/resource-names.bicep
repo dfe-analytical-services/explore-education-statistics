@@ -86,6 +86,12 @@ type ResourceNames = {
     appServicePlan: string
     appInsights: string
   }
+  dataFiles: {
+    storage: {
+      storageAccountName: string
+      fileShareName: string
+    }
+  }
   dataFactory: string
   frontDoor: {
     frontDoorName: string
@@ -203,6 +209,7 @@ type ResourceNames = {
       admin: string
       contentApi: string
       dataApi: string
+      dataFilesStoragePrivateEndpoints: string
       importer: string
       notifier: string
       publisher: string
@@ -411,6 +418,12 @@ func getResourceNames(
     appInsights: '${legacyResourcePrefix}-${abbreviations.insightsComponents}-ees-data'
   }
   dataFactory: '${legacyResourcePrefix}-${abbreviations.dataFactoryFactories}-ees-release'
+  dataFiles: {
+    storage: {
+      storageAccountName: '${replace(newResourcePrefix, '-', '')}${abbreviations.storageStorageAccounts}datafiles'
+      fileShareName: '${newResourcePrefix}-${abbreviations.fileShare}-datafiles'
+    }
+  }
   frontDoor: {
     frontDoorName: '${newResourcePrefix}-${abbreviations.frontDoorProfiles}'
     defaultEndpoint: {
@@ -535,6 +548,7 @@ func getResourceNames(
       admin: '${legacyResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-ees-admin'
       contentApi: '${legacyResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-ees-content'
       dataApi: '${legacyResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-ees-data'
+      dataFilesStoragePrivateEndpoints: '${newResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-sa-datafiles-pep'
       importer: '${legacyResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-ees-importer'
       notifier: '${legacyResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-ees-notify'
       publisher: '${legacyResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-ees-publisher'
