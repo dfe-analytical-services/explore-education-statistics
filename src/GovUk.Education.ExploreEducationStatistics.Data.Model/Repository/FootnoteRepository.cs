@@ -93,7 +93,7 @@ public class FootnoteRepository : IFootnoteRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<List<Footnote>> GetFilteredFootnotes(
+    public async Task<List<Footnote>> GetFootnotesForSelection(
         Guid releaseVersionId,
         Guid subjectId,
         IReadOnlyCollection<Guid> filterIds,
