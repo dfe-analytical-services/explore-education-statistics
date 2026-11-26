@@ -7,6 +7,7 @@ using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Content.Services.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Content.Services.Releases;
+using GovUk.Education.ExploreEducationStatistics.Content.Services.Releases.Dtos;
 using Xunit;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Utils.ContentDbUtils;
 
@@ -736,6 +737,272 @@ public abstract class ReleaseSearchableDocumentsServiceTests
                     .Zip(actualList, (expected, actual) => (Action)(() => Assert.Equal(expected, actual)))
                     .ToArray(),
             ];
+        }
+    }
+
+    public class GetReleaseSearchableDocumentPublicationsTests : ReleaseSearchableDocumentsServiceTests
+    {
+        [Fact]
+        public async Task WhenPublicationsArePublished_ReturnsPublicationsInSlugOrder()
+        {
+            // Arrange
+            var publishedPublications = Enumerable.Range(1, 3).Select(_ => GeneratePublishedPublication()).ToArray();
+
+            var themes = new List<Theme>
+            {
+                GenerateTheme(publishedPublications.Take(2)),
+                GenerateTheme(publishedPublications.Skip(2)),
+            };
+
+            var contextId = await SeedDatabase(themes);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId);
+
+            // Assert
+            AssertPublicationsAsExpected(publishedPublications, actual);
+        }
+
+        [Fact]
+        public async Task WhenSomePublicationsAreUnpublished_ReturnsOnlyPublishedPublications()
+        {
+            // Arrange
+            var publishedPublications = Enumerable.Range(1, 3).Select(_ => GeneratePublishedPublication()).ToArray();
+
+            var unpublishedPublications = Enumerable
+                .Range(1, 3)
+                .Select(_ => GenerateUnpublishedPublication())
+                .ToArray();
+
+            var themes = new List<Theme>
+            {
+                GenerateTheme(publishedPublications.Take(2), unpublishedPublications.Take(1)),
+                GenerateTheme(publishedPublications.Skip(2), unpublishedPublications.Skip(1)),
+            };
+
+            var contextId = await SeedDatabase(themes);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId);
+
+            // Assert
+            AssertPublicationsAsExpected(publishedPublications, actual);
+        }
+
+        [Fact]
+        public async Task WhenSomePublicationsAreSuperseded_ReturnsOnlyPublicationsNotSupersededByAPublishedPublication()
+        {
+            // Arrange
+            var publishedPublications = Enumerable.Range(1, 3).Select(_ => GeneratePublishedPublication()).ToArray();
+
+            var publishedPublicationsWithUnpublishedSuperseded = Enumerable
+                .Range(1, 4)
+                .Select(_ => GeneratePublicationWithUnpublishedSuperseded())
+                .ToArray();
+
+            var supersededPublications = Enumerable
+                .Range(1, 5)
+                .Select(_ => GeneratePublicationWithPublishedSuperseded())
+                .ToArray();
+
+            var themes = new List<Theme>
+            {
+                GenerateTheme(
+                    publishedPublications.Take(1),
+                    supersededPublications.Take(1),
+                    publishedPublicationsWithUnpublishedSuperseded.Take(2)
+                ),
+                GenerateTheme(
+                    publishedPublications.Skip(1),
+                    supersededPublications.Skip(1),
+                    publishedPublicationsWithUnpublishedSuperseded.Skip(2)
+                ),
+            };
+
+            var contextId = await SeedDatabase(themes);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId);
+
+            // Assert
+            var expectedPublications = publishedPublications
+                .Concat(publishedPublicationsWithUnpublishedSuperseded)
+                .Concat(supersededPublications.Select(p => p.SupersededBy).OfType<Publication>())
+                .ToArray();
+
+            AssertPublicationsAsExpected(expectedPublications, actual);
+        }
+
+        [Fact]
+        public async Task WhenPublicationsAreSupersededByOtherPublishedPublications_ReturnsEachSupersedingPublicationOnce()
+        {
+            // Arrange
+            var publishedPublications = Enumerable.Range(1, 3).Select(_ => GeneratePublishedPublication()).ToArray();
+
+            var supersededPublications = Enumerable
+                .Range(1, 3)
+                .Select(i => GeneratePublicationWithPublishedSuperseded(publishedPublications[i - 1]))
+                .ToArray();
+
+            var themes = new List<Theme>
+            {
+                GenerateTheme(publishedPublications.Take(1), supersededPublications.Take(1)),
+                GenerateTheme(publishedPublications.Skip(1), supersededPublications.Skip(1)),
+            };
+
+            var contextId = await SeedDatabase(themes);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId);
+
+            // Assert
+            AssertPublicationsAsExpected(publishedPublications, actual);
+        }
+
+        [Fact]
+        public async Task WhenThemeIdIsProvided_ReturnsOnlyPublishedPublicationsOfThatTheme()
+        {
+            // Arrange
+            var publishedPublications = Enumerable.Range(1, 6).Select(_ => GeneratePublishedPublication()).ToArray();
+
+            var unpublishedPublications = Enumerable
+                .Range(1, 6)
+                .Select(_ => GenerateUnpublishedPublication())
+                .ToArray();
+
+            var publishedPublicationsWithUnpublishedSuperseded = Enumerable
+                .Range(1, 6)
+                .Select(_ => GeneratePublicationWithUnpublishedSuperseded())
+                .ToArray();
+
+            var supersededPublications = Enumerable
+                .Range(1, 6)
+                .Select(_ => GeneratePublicationWithPublishedSuperseded())
+                .ToArray();
+
+            var allPublicationsSplitInto3Groups = publishedPublications
+                .Concat(unpublishedPublications)
+                .Concat(publishedPublicationsWithUnpublishedSuperseded)
+                .Concat(supersededPublications)
+                .Concat(supersededPublications.Select(p => p.SupersededBy).OfType<Publication>())
+                .ToArray()
+                .DistributeIntoGroups(3); // Distribute all of the different types of publications into 3 groups
+
+            var themes = new List<Theme>
+            {
+                GenerateTheme(allPublicationsSplitInto3Groups[0].Shuffle()),
+                GenerateTheme(allPublicationsSplitInto3Groups[1].Shuffle()),
+                GenerateTheme(allPublicationsSplitInto3Groups[2].Shuffle()),
+            };
+
+            var contextId = await SeedDatabase(themes);
+
+            // Act
+            ReleaseSearchableDocumentPublicationDto[][] actualByTheme =
+            [
+                await GetReleaseSearchableDocumentPublications(contextId, themes[0].Id),
+                await GetReleaseSearchableDocumentPublications(contextId, themes[1].Id),
+                await GetReleaseSearchableDocumentPublications(contextId, themes[2].Id),
+            ];
+
+            // Assert
+            var expectedPublications = publishedPublications
+                .Concat(publishedPublicationsWithUnpublishedSuperseded)
+                .Concat(supersededPublications.Select(p => p.SupersededBy).OfType<Publication>())
+                .ToArray();
+
+            Assert.All(
+                [0, 1, 2],
+                i =>
+                    AssertPublicationsAsExpected(
+                        expectedPublications.Intersect(allPublicationsSplitInto3Groups[i]),
+                        actualByTheme[i]
+                    )
+            );
+        }
+
+        [Fact]
+        public async Task WhenNoPublications_ReturnsEmpty()
+        {
+            // Arrange
+            var contextId = await SeedDatabase([]);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId);
+
+            // Assert
+            Assert.Empty(actual);
+        }
+
+        private static void AssertPublicationsAsExpected(
+            IEnumerable<Publication> expectedPublications,
+            ReleaseSearchableDocumentPublicationDto[] actual
+        )
+        {
+            ReleaseSearchableDocumentPublicationDto[] expected =
+            [
+                .. expectedPublications
+                    .OrderBy(p => p.Slug)
+                    .Select(p => new ReleaseSearchableDocumentPublicationDto
+                    {
+                        PublicationId = p.Id,
+                        PublicationSlug = p.Slug,
+                        LatestReleaseId = p.LatestPublishedReleaseVersion!.Release.Id,
+                        LatestReleaseSlug = p.LatestPublishedReleaseVersion.Release.Slug,
+                    }),
+            ];
+
+            Assert.Equal(expected, actual);
+        }
+
+        private Theme GenerateTheme(params IEnumerable<Publication>[] publications) =>
+            _dataFixture.DefaultTheme().WithPublications(publications.SelectMany(p => p)).Generate();
+
+        private Publication GeneratePublishedPublication() =>
+            _dataFixture
+                .DefaultPublication()
+                .WithLatestPublishedReleaseVersion(
+                    _dataFixture.DefaultReleaseVersion().WithRelease(_dataFixture.DefaultRelease())
+                )
+                .Generate();
+
+        private Publication GenerateUnpublishedPublication() => _dataFixture.DefaultPublication().Generate();
+
+        private Publication GeneratePublicationWithPublishedSuperseded(Publication? supersededBy = null) =>
+            _dataFixture
+                .DefaultPublication()
+                .WithSupersededBy(supersededBy ?? GeneratePublishedPublication())
+                .WithLatestPublishedReleaseVersion(
+                    _dataFixture.DefaultReleaseVersion().WithRelease(_dataFixture.DefaultRelease())
+                )
+                .Generate();
+
+        private Publication GeneratePublicationWithUnpublishedSuperseded() =>
+            _dataFixture
+                .DefaultPublication()
+                .WithSupersededBy(GenerateUnpublishedPublication())
+                .WithLatestPublishedReleaseVersion(
+                    _dataFixture.DefaultReleaseVersion().WithRelease(_dataFixture.DefaultRelease())
+                )
+                .Generate();
+
+        private static async Task<string> SeedDatabase(IEnumerable<Theme> themes)
+        {
+            var contextId = Guid.NewGuid().ToString();
+            await using var context = InMemoryContentDbContext(contextId);
+            context.Themes.AddRange(themes);
+            await context.SaveChangesAsync();
+            return contextId;
+        }
+
+        private static async Task<ReleaseSearchableDocumentPublicationDto[]> GetReleaseSearchableDocumentPublications(
+            string contextId,
+            Guid? themeId = null
+        )
+        {
+            await using var context = InMemoryContentDbContext(contextId);
+            var sut = BuildService(context);
+            return await sut.GetReleaseSearchableDocumentPublications(themeId);
         }
     }
 
