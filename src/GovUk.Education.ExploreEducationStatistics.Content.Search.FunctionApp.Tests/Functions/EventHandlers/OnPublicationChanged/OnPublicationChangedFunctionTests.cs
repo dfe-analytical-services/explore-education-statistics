@@ -33,7 +33,7 @@ public class OnPublicationChangedFunctionTests
         var response = await sut.OnPublicationChanged(eventGridEvent, new FunctionContextMockBuilder().Build());
 
         // ASSERT
-        var actual = Assert.Single(response);
+        var actual = Assert.Single(response.RefreshReleaseDocumentMessages);
         Assert.NotNull(actual);
         Assert.Equal(payload.Slug, actual.PublicationSlug);
     }
@@ -53,7 +53,7 @@ public class OnPublicationChangedFunctionTests
         var response = await sut.OnPublicationChanged(eventGridEvent, new FunctionContextMockBuilder().Build());
 
         // ASSERT
-        Assert.Empty(response);
+        Assert.Empty(response.RefreshReleaseDocumentMessages);
     }
 
     [Fact]
@@ -74,6 +74,6 @@ public class OnPublicationChangedFunctionTests
         var response = await sut.OnPublicationChanged(eventGridEvent, new FunctionContextMockBuilder().Build());
 
         // ASSERT
-        Assert.Empty(response);
+        Assert.Empty(response.RefreshReleaseDocumentMessages);
     }
 }

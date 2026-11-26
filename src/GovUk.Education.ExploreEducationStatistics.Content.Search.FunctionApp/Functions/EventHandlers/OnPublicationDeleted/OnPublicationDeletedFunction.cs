@@ -9,21 +9,24 @@ namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.
 public class OnPublicationDeletedFunction(IEventGridEventHandler eventGridEventHandler)
 {
     [Function(nameof(OnPublicationDeleted))]
-    [QueueOutput("%RemoveReleaseDocumentQueueName%")]
-    public async Task<RemoveReleaseDocumentMessageDto[]> OnPublicationDeleted(
+    public async Task<OnPublicationDeletedOutput> OnPublicationDeleted(
         [QueueTrigger("%PublicationDeletedQueueName%")] EventGridEvent eventDto,
         FunctionContext context
     ) =>
-        await eventGridEventHandler.Handle<PublicationDeletedEventDto, RemoveReleaseDocumentMessageDto[]>(
+        await eventGridEventHandler.Handle<PublicationDeletedEventDto, OnPublicationDeletedOutput>(
             context,
             eventDto,
             (payload, _) =>
                 Task.FromResult(
-                    payload
-                        .ReleaseIds?.Distinct()
-                        .Select(releaseId => new RemoveReleaseDocumentMessageDto { ReleaseId = releaseId })
-                        .ToArray()
-                        ?? []
+                    new OnPublicationDeletedOutput
+                    {
+                        RemoveReleaseDocumentMessages =
+                            payload
+                                .ReleaseIds?.Distinct()
+                                .Select(releaseId => new RemoveReleaseDocumentMessageDto { ReleaseId = releaseId })
+                                .ToArray()
+                            ?? [],
+                    }
                 )
         );
 }
