@@ -1,4 +1,6 @@
 ﻿using Azure.Messaging.EventGrid;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Extensions;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationArchived.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
 using Microsoft.Azure.Functions.Worker;
@@ -17,15 +19,31 @@ public class OnPublicationArchivedFunction(IEventGridEventHandler eventGridEvent
             eventDto,
             (payload, _) =>
                 Task.FromResult(
-                    string.IsNullOrEmpty(payload.PublicationSlug)
-                        ? OnPublicationArchivedOutput.Empty
-                        : new OnPublicationArchivedOutput
-                        {
-                            RemovePublicationReleaseDocumentsMessages =
-                            [
-                                new() { PublicationSlug = payload.PublicationSlug },
-                            ],
-                        }
+                    BuildReleaseDocumentOutput(payload) with
+                    {
+                        RefreshPublicationDataSetDocumentsMessages = BuildRefreshPublicationDataSetDocumentsMessages(
+                            eventDto.GetSubjectAsGuidOrNull(),
+                            payload
+                        ),
+                    }
                 )
         );
+
+    private static OnPublicationArchivedOutput BuildReleaseDocumentOutput(PublicationArchivedEventDto payload) =>
+        string.IsNullOrEmpty(payload.PublicationSlug)
+            ? OnPublicationArchivedOutput.Empty
+            : new OnPublicationArchivedOutput
+            {
+                RemovePublicationReleaseDocumentsMessages = [new() { PublicationSlug = payload.PublicationSlug }],
+            };
+
+    // Unlike release documents, data set documents are kept for archived publications.
+    // Refreshing them marks them as superseded.
+    private static RefreshPublicationDataSetDocumentsMessageDto[] BuildRefreshPublicationDataSetDocumentsMessages(
+        Guid? publicationId,
+        PublicationArchivedEventDto payload
+    ) =>
+        !publicationId.IsBlank() && !string.IsNullOrEmpty(payload.PublicationSlug)
+            ? [new() { PublicationId = publicationId, PublicationSlug = payload.PublicationSlug }]
+            : [];
 }

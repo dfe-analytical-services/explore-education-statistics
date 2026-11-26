@@ -1,4 +1,5 @@
-﻿using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RemovePublicationReleaseDocuments.Dto;
+﻿using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments.Dto;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RemovePublicationReleaseDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationArchived;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationArchived.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
@@ -10,6 +11,8 @@ namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.
 
 public class OnPublicationArchivedFunctionTests
 {
+    private static readonly Guid PublicationId = Guid.NewGuid();
+
     private OnPublicationArchivedFunction GetSut() =>
         new(new EventGridEventHandler(new NullLogger<EventGridEventHandler>()));
 
@@ -20,7 +23,10 @@ public class OnPublicationArchivedFunctionTests
     public async Task GivenEvent_WhenPayloadContainsPublicationSlug_ReturnsExpectedDto()
     {
         var payload = new PublicationArchivedEventDto { PublicationSlug = "publication-slug" };
-        var eventGridEvent = new EventGridEventBuilder().WithPayload(payload).Build();
+        var eventGridEvent = new EventGridEventBuilder()
+            .WithSubject(PublicationId.ToString())
+            .WithPayload(payload)
+            .Build();
         var expected = new RemovePublicationReleaseDocumentsMessageDto { PublicationSlug = payload.PublicationSlug };
 
         var response = await GetSut().OnPublicationArchived(eventGridEvent, new FunctionContextMockBuilder().Build());
@@ -34,10 +40,50 @@ public class OnPublicationArchivedFunctionTests
     public async Task GivenEvent_WhenPayloadDoesNotContainSlug_ThenNothingIsReturned(string? blankSlug)
     {
         var payload = new PublicationArchivedEventDto { PublicationSlug = blankSlug };
-        var eventGridEvent = new EventGridEventBuilder().WithPayload(payload).Build();
+        var eventGridEvent = new EventGridEventBuilder()
+            .WithSubject(PublicationId.ToString())
+            .WithPayload(payload)
+            .Build();
 
         var response = await GetSut().OnPublicationArchived(eventGridEvent, new FunctionContextMockBuilder().Build());
 
-        Assert.Empty(response.RemovePublicationReleaseDocumentsMessages);
+        Assert.Equal(OnPublicationArchivedOutput.Empty, response);
+    }
+
+    [Fact]
+    public async Task GivenEvent_WhenPayloadContainsPublicationSlug_ThenRefreshPublicationDataSetDocumentsMessageReturned()
+    {
+        var payload = new PublicationArchivedEventDto { PublicationSlug = "publication-slug" };
+        var eventGridEvent = new EventGridEventBuilder()
+            .WithSubject(PublicationId.ToString())
+            .WithPayload(payload)
+            .Build();
+        var expected = new RefreshPublicationDataSetDocumentsMessageDto
+        {
+            PublicationId = PublicationId,
+            PublicationSlug = payload.PublicationSlug,
+        };
+
+        var response = await GetSut().OnPublicationArchived(eventGridEvent, new FunctionContextMockBuilder().Build());
+
+        var actual = Assert.Single(response.RefreshPublicationDataSetDocumentsMessages);
+        Assert.Equal(expected, actual);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    [InlineData("not-a-guid")]
+    public async Task GivenEvent_WhenSubjectIsNotAPublicationId_ThenOnlyReleaseDocumentMessagesAreReturned(
+        string subject
+    )
+    {
+        var payload = new PublicationArchivedEventDto { PublicationSlug = "publication-slug" };
+        var eventGridEvent = new EventGridEventBuilder().WithSubject(subject).WithPayload(payload).Build();
+
+        var response = await GetSut().OnPublicationArchived(eventGridEvent, new FunctionContextMockBuilder().Build());
+
+        Assert.Single(response.RemovePublicationReleaseDocumentsMessages);
+        Assert.Empty(response.RefreshPublicationDataSetDocumentsMessages);
     }
 }
