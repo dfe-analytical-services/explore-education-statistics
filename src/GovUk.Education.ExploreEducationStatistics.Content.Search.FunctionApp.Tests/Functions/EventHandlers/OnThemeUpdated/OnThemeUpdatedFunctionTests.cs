@@ -48,7 +48,10 @@ public class OnThemeUpdatedFunctionTests
 
         // ASSERT
         _contentApiMockBuilder.Assert.ReleaseDocumentPublicationsRequestedForThemeId(themeId);
-        Assert.Equal(numberOfPublications, response.Length);
-        Assert.Equal(publications.Select(p => p.PublicationSlug), response.Select(message => message.PublicationSlug));
+        Assert.Equal(numberOfPublications, response.RefreshReleaseDocumentMessages.Length);
+        Assert.Equal(
+            publications.Select(p => p.PublicationSlug),
+            response.RefreshReleaseDocumentMessages.Select(message => message.PublicationSlug)
+        );
     }
 }

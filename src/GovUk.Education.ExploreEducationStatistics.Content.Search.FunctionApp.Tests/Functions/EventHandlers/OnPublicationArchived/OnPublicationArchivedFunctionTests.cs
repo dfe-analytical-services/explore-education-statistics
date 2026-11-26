@@ -25,7 +25,7 @@ public class OnPublicationArchivedFunctionTests
 
         var response = await GetSut().OnPublicationArchived(eventGridEvent, new FunctionContextMockBuilder().Build());
 
-        var actual = Assert.Single(response);
+        var actual = Assert.Single(response.RemovePublicationReleaseDocumentsMessages);
         Assert.Equal(expected, actual);
     }
 
@@ -38,6 +38,6 @@ public class OnPublicationArchivedFunctionTests
 
         var response = await GetSut().OnPublicationArchived(eventGridEvent, new FunctionContextMockBuilder().Build());
 
-        Assert.Empty(response);
+        Assert.Empty(response.RemovePublicationReleaseDocumentsMessages);
     }
 }
