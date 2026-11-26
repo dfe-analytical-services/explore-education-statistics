@@ -1,4 +1,5 @@
-﻿using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationChanged;
+﻿using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments.Dto;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationChanged;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationChanged.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Tests.Builders;
@@ -9,6 +10,8 @@ namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.
 
 public class OnPublicationChangedFunctionTests
 {
+    private static readonly Guid PublicationId = Guid.NewGuid();
+
     private OnPublicationChangedFunction GetSut() =>
         new(new EventGridEventHandler(new NullLogger<EventGridEventHandler>()));
 
@@ -28,7 +31,10 @@ public class OnPublicationChangedFunctionTests
             IsPublicationArchived = isPublicationArchived,
         };
 
-        var eventGridEvent = new EventGridEventBuilder().WithPayload(payload).Build();
+        var eventGridEvent = new EventGridEventBuilder()
+            .WithSubject(PublicationId.ToString())
+            .WithPayload(payload)
+            .Build();
 
         var sut = GetSut();
 
@@ -48,7 +54,34 @@ public class OnPublicationChangedFunctionTests
         // ARRANGE
         var payload = new PublicationChangedEventDto { Slug = blankSlug };
 
-        var eventGridEvent = new EventGridEventBuilder().WithPayload(payload).Build();
+        var eventGridEvent = new EventGridEventBuilder()
+            .WithSubject(PublicationId.ToString())
+            .WithPayload(payload)
+            .Build();
+
+        var sut = GetSut();
+
+        // ACT
+        var response = await sut.OnPublicationChanged(eventGridEvent, new FunctionContextMockBuilder().Build());
+
+        // ASSERT
+        Assert.Equal(OnPublicationChangedOutput.Empty, response);
+    }
+
+    [Fact]
+    public async Task GivenEvent_WhenPublicationIsArchived_ThenNoReleaseDocumentMessagesAreReturned()
+    {
+        // ARRANGE
+        var payload = new PublicationChangedEventDto
+        {
+            Slug = "this-is-a-publication-slug",
+            IsPublicationArchived = true,
+        };
+
+        var eventGridEvent = new EventGridEventBuilder()
+            .WithSubject(PublicationId.ToString())
+            .WithPayload(payload)
+            .Build();
 
         var sut = GetSut();
 
@@ -59,17 +92,25 @@ public class OnPublicationChangedFunctionTests
         Assert.Empty(response.RefreshReleaseDocumentMessages);
     }
 
-    [Fact]
-    public async Task GivenEvent_WhenPublicationIsArchived_ThenNothingIsReturned()
+    [Theory]
+    [InlineData(null)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GivenEvent_WhenPayloadContainsSlug_ThenRefreshPublicationDataSetDocumentsMessageReturned(
+        bool? isPublicationArchived
+    )
     {
         // ARRANGE
         var payload = new PublicationChangedEventDto
         {
             Slug = "this-is-a-publication-slug",
-            IsPublicationArchived = true,
+            IsPublicationArchived = isPublicationArchived,
         };
 
-        var eventGridEvent = new EventGridEventBuilder().WithPayload(payload).Build();
+        var eventGridEvent = new EventGridEventBuilder()
+            .WithSubject(PublicationId.ToString())
+            .WithPayload(payload)
+            .Build();
 
         var sut = GetSut();
 
@@ -77,6 +118,38 @@ public class OnPublicationChangedFunctionTests
         var response = await sut.OnPublicationChanged(eventGridEvent, new FunctionContextMockBuilder().Build());
 
         // ASSERT
-        Assert.Empty(response.RefreshReleaseDocumentMessages);
+        var actual = Assert.Single(response.RefreshPublicationDataSetDocumentsMessages);
+        Assert.Equal(
+            new RefreshPublicationDataSetDocumentsMessageDto
+            {
+                PublicationId = PublicationId,
+                PublicationSlug = payload.Slug,
+            },
+            actual
+        );
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    [InlineData("not-a-guid")]
+    public async Task GivenEvent_WhenSubjectIsNotAPublicationId_ThenOnlyReleaseDocumentMessagesAreReturned(
+        string subject
+    )
+    {
+        // ARRANGE
+        var payload = new PublicationChangedEventDto { Slug = "this-is-a-publication-slug" };
+
+        var eventGridEvent = new EventGridEventBuilder().WithSubject(subject).WithPayload(payload).Build();
+
+        var sut = GetSut();
+
+        // ACT
+        var response = await sut.OnPublicationChanged(eventGridEvent, new FunctionContextMockBuilder().Build());
+
+        // ASSERT
+        var actual = Assert.Single(response.RefreshReleaseDocumentMessages);
+        Assert.Equal(payload.Slug, actual.PublicationSlug);
+        Assert.Empty(response.RefreshPublicationDataSetDocumentsMessages);
     }
 }
