@@ -33,20 +33,21 @@ public class OnThemeUpdatedFunctionTests
         var sut = GetSut();
         var publications = Enumerable
             .Range(0, numberOfPublications)
-            .Select(i => new PublicationInfo
+            .Select(i => new ReleaseDocumentPublication
             {
+                PublicationId = Guid.NewGuid(),
                 PublicationSlug = $"publication-slug-{i}",
                 LatestReleaseSlug = $"release-slug-{i}",
             })
             .ToArray();
 
-        _contentApiMockBuilder.WhereThemeHasPublications(publications);
+        _contentApiMockBuilder.WhereThemeHasReleaseDocumentPublications(publications);
 
         // ACT
         var response = await sut.OnThemeUpdated(eventDto, new FunctionContextMockBuilder().Build());
 
         // ASSERT
-        _contentApiMockBuilder.Assert.PublicationsRequestedForThemeId(themeId);
+        _contentApiMockBuilder.Assert.ReleaseDocumentPublicationsRequestedForThemeId(themeId);
         Assert.Equal(numberOfPublications, response.Length);
         Assert.Equal(publications.Select(p => p.PublicationSlug), response.Select(message => message.PublicationSlug));
     }

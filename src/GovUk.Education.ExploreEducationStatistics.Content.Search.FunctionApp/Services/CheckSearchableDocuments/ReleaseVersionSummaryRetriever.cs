@@ -14,21 +14,21 @@ public class ReleaseVersionSummaryRetriever(
         CancellationToken cancellationToken = default
     )
     {
-        // Retrieve all published publications, including details about the latest published releases for each
+        // Retrieve the publications which have release documents, including the latest published release slug of each
         var contentApiClient = contentApiClientFactory();
-        var allLivePublicationInfos = await contentApiClient.GetAllLivePublicationInfos(cancellationToken);
+        var publications = await contentApiClient.GetReleaseDocumentPublications(cancellationToken: cancellationToken);
 
         // Get the latest published release version summary for each of the releases
-        return await allLivePublicationInfos
+        return await publications
             .ToAsyncEnumerable()
             .Select(
-                async (publicationInfo, ct) =>
+                async (publication, ct) =>
                 {
                     try
                     {
                         return await contentApiClient.GetReleaseVersionSummary(
-                            publicationInfo.PublicationSlug,
-                            publicationInfo.LatestReleaseSlug,
+                            publication.PublicationSlug,
+                            publication.LatestReleaseSlug,
                             cancellationToken: ct
                         );
                     }
@@ -37,8 +37,8 @@ public class ReleaseVersionSummaryRetriever(
                         logger.LogError(
                             ex,
                             "Call to ContentApi GetReleaseVersionSummary failed: {PublicationSlug} {LatestReleaseSlug}",
-                            publicationInfo.PublicationSlug,
-                            publicationInfo.LatestReleaseSlug
+                            publication.PublicationSlug,
+                            publication.LatestReleaseSlug
                         );
                         return null;
                     }
