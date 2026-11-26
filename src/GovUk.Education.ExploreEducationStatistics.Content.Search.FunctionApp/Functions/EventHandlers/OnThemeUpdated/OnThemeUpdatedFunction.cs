@@ -1,5 +1,6 @@
 ﻿using Azure.Messaging.EventGrid;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Clients.ContentApi;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshReleaseDocument.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeUpdated.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
@@ -26,7 +27,7 @@ public class OnThemeUpdatedFunction(
             async (_, ct) =>
             {
                 // Look up Publications for this Theme
-                var themeId = Guid.Parse(eventDto.Subject);
+                var themeId = eventDto.GetSubjectAsGuid();
 
                 var publicationsForTheme = await contentApiClient.GetReleaseDocumentPublications(themeId, ct);
 
