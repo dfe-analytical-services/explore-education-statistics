@@ -6,6 +6,7 @@ using System.Text.Json;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Clients.ContentApi.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Domain;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Exceptions;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 
 namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Clients.ContentApi;
@@ -186,13 +187,12 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
     }
 
     public async Task<DataSetDocumentPublication[]> GetDataSetDocumentPublications(
+        Guid? themeId = null,
         CancellationToken cancellationToken = default
     )
     {
-        var response = await Get<DataSetDocumentPublicationDto[]>(
-            GetDataSetDocumentPublicationsEndpoint,
-            cancellationToken
-        );
+        var apiEndpoint = WithThemeIdQuery(GetDataSetDocumentPublicationsEndpoint, themeId);
+        var response = await Get<DataSetDocumentPublicationDto[]>(apiEndpoint, cancellationToken);
 
         return Process(
             response,
@@ -257,6 +257,9 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
             onError: errorMessage => new UnableToGetPublicationDataSetDocumentsException(publicationSlug, errorMessage)
         );
     }
+
+    private static string WithThemeIdQuery(string apiEndpoint, Guid? themeId) =>
+        themeId is null ? apiEndpoint : QueryHelpers.AddQueryString(apiEndpoint, "themeId", themeId.Value.ToString());
 
     private static string BuildGetPublicationsByThemeEndpoint(Guid themeId) =>
         string.Format(GetPublicationsByThemeEndpointFormat, themeId.ToString());

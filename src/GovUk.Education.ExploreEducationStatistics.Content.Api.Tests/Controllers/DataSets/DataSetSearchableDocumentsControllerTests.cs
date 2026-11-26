@@ -140,24 +140,17 @@ public abstract class DataSetSearchableDocumentsControllerTests
 
     public class GetDataSetSearchableDocumentPublicationsTests : DataSetSearchableDocumentsControllerTests
     {
+        private static readonly DataSetSearchableDocumentPublicationDto[] SearchableDocumentPublications =
+        [
+            new() { PublicationId = Guid.NewGuid(), PublicationSlug = "publication-1" },
+            new() { PublicationId = Guid.NewGuid(), PublicationSlug = "publication-2" },
+        ];
+
         [Fact]
         public async Task WhenServiceReturnsSearchableDocumentPublications_ReturnsOk()
         {
             // Arrange
-            var searchableDocumentPublications = new[]
-            {
-                new DataSetSearchableDocumentPublicationDto
-                {
-                    PublicationId = Guid.NewGuid(),
-                    PublicationSlug = "publication-1",
-                },
-                new DataSetSearchableDocumentPublicationDto
-                {
-                    PublicationId = Guid.NewGuid(),
-                    PublicationSlug = "publication-2",
-                },
-            };
-            _dataSetSearchableDocumentsService.WhereHasSearchableDocumentPublications(searchableDocumentPublications);
+            _dataSetSearchableDocumentsService.WhereHasSearchableDocumentPublications(SearchableDocumentPublications);
 
             var sut = BuildController();
 
@@ -166,7 +159,24 @@ public abstract class DataSetSearchableDocumentsControllerTests
 
             // Assert
             _dataSetSearchableDocumentsService.Assert.GetDataSetSearchableDocumentPublicationsWasCalled();
-            Assert.Equal(searchableDocumentPublications, result);
+            Assert.Equal(SearchableDocumentPublications, result);
+        }
+
+        [Fact]
+        public async Task WhenThemeIdIsProvided_PassesThemeIdToService()
+        {
+            // Arrange
+            var themeId = Guid.NewGuid();
+            _dataSetSearchableDocumentsService.WhereHasSearchableDocumentPublications(SearchableDocumentPublications);
+
+            var sut = BuildController();
+
+            // Act
+            var result = await sut.GetDataSetSearchableDocumentPublications(themeId);
+
+            // Assert
+            _dataSetSearchableDocumentsService.Assert.GetDataSetSearchableDocumentPublicationsWasCalled(themeId);
+            Assert.Equal(SearchableDocumentPublications, result);
         }
     }
 
