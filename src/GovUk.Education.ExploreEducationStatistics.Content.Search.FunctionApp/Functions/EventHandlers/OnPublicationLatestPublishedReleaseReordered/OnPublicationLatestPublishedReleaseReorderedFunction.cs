@@ -1,5 +1,6 @@
 using Azure.Messaging.EventGrid;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Extensions;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshReleaseDocument.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RemoveReleaseDocument.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationLatestPublishedReleaseReordered.Dtos;
@@ -22,30 +23,49 @@ public class OnPublicationLatestPublishedReleaseReorderedFunction(IEventGridEven
             context,
             eventDto,
             (payload, _) =>
-            {
-                if (string.IsNullOrEmpty(payload.Slug) || payload.IsPublicationArchived == true)
-                {
-                    return Task.FromResult(OnPublicationLatestPublishedReleaseReorderedOutput.Empty);
-                }
-
-                // Create release document for the release version that has become the latest version
-                RefreshReleaseDocumentMessageDto[] refreshReleaseDocumentMessages =
-                [
-                    new() { PublicationSlug = payload.Slug },
-                ];
-
-                // Remove the previous "latest" release version's release document
-                RemoveReleaseDocumentMessageDto[] removeReleaseDocumentMessages = !payload.PreviousReleaseId.IsBlank()
-                    ? [new RemoveReleaseDocumentMessageDto { ReleaseId = payload.PreviousReleaseId.Value }]
-                    : [];
-
-                return Task.FromResult(
-                    new OnPublicationLatestPublishedReleaseReorderedOutput
+                Task.FromResult(
+                    BuildReleaseDocumentOutput(payload) with
                     {
-                        RefreshReleaseDocumentMessages = refreshReleaseDocumentMessages,
-                        RemoveReleaseDocumentMessages = removeReleaseDocumentMessages,
+                        RefreshPublicationDataSetDocumentsMessages = BuildRefreshPublicationDataSetDocumentsMessages(
+                            eventDto.GetSubjectAsGuidOrNull(),
+                            payload
+                        ),
                     }
-                );
-            }
+                )
         );
+
+    private static OnPublicationLatestPublishedReleaseReorderedOutput BuildReleaseDocumentOutput(
+        PublicationLatestPublishedReleaseReorderedEventDto payload
+    )
+    {
+        if (string.IsNullOrEmpty(payload.Slug) || payload.IsPublicationArchived == true)
+        {
+            return OnPublicationLatestPublishedReleaseReorderedOutput.Empty;
+        }
+
+        // Create release document for the release version that has become the latest version
+        RefreshReleaseDocumentMessageDto[] refreshReleaseDocumentMessages = [new() { PublicationSlug = payload.Slug }];
+
+        // Remove the previous "latest" release version's release document
+        RemoveReleaseDocumentMessageDto[] removeReleaseDocumentMessages = !payload.PreviousReleaseId.IsBlank()
+            ? [new RemoveReleaseDocumentMessageDto { ReleaseId = payload.PreviousReleaseId.Value }]
+            : [];
+
+        return new OnPublicationLatestPublishedReleaseReorderedOutput
+        {
+            RefreshReleaseDocumentMessages = refreshReleaseDocumentMessages,
+            RemoveReleaseDocumentMessages = removeReleaseDocumentMessages,
+        };
+    }
+
+    // Unlike release documents, data set documents are kept for archived publications,
+    // so they're refreshed whether the publication is archived or not.
+    // Refreshing all of the publication's data set documents updates which of its releases has the latest data.
+    private static RefreshPublicationDataSetDocumentsMessageDto[] BuildRefreshPublicationDataSetDocumentsMessages(
+        Guid? publicationId,
+        PublicationLatestPublishedReleaseReorderedEventDto payload
+    ) =>
+        !publicationId.IsBlank() && !string.IsNullOrEmpty(payload.Slug)
+            ? [new() { PublicationId = publicationId, PublicationSlug = payload.Slug }]
+            : [];
 }
