@@ -18,9 +18,7 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
     private const string GetPublicationLatestReleaseSearchableDocumentApiEndpointFormat =
         "api/publications/{0}/releases/latest/searchable";
 
-    private const string GetPublicationsEndpoint = "/api/publicationInfos";
-
-    private const string GetPublicationsByThemeEndpointFormat = "/api/publicationInfos?ThemeId={0}";
+    private const string GetReleaseDocumentPublicationsEndpoint = "/api/releases/searchable/publications";
 
     private const string GetReleaseVersionSummaryEndpointFormat = "/api/publications/{0}/releases/{1}/version-summary";
 
@@ -116,18 +114,6 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
         };
     }
 
-    public async Task<PublicationInfo[]> GetPublicationsForTheme(Guid themeId, CancellationToken cancellationToken)
-    {
-        var apiEndpoint = BuildGetPublicationsByThemeEndpoint(themeId);
-        var response = await Get<PublicationInfoDto[]>(apiEndpoint, cancellationToken);
-
-        return Process(
-            response,
-            onSuccess: dtos => dtos.Select(dto => dto.ToModel()).ToArray(),
-            onError: errorMessage => new UnableToGetPublicationsByThemeException(themeId, errorMessage)
-        );
-    }
-
     public async Task<Guid[]> GetPublicationReleaseIds(
         string publicationSlug,
         CancellationToken cancellationToken = default
@@ -163,14 +149,18 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
         );
     }
 
-    public async Task<PublicationInfo[]> GetAllLivePublicationInfos(CancellationToken cancellationToken)
+    public async Task<ReleaseDocumentPublication[]> GetReleaseDocumentPublications(
+        Guid? themeId = null,
+        CancellationToken cancellationToken = default
+    )
     {
-        var response = await Get<PublicationInfoDto[]>(GetPublicationsEndpoint, cancellationToken);
+        var apiEndpoint = WithThemeIdQuery(GetReleaseDocumentPublicationsEndpoint, themeId);
+        var response = await Get<ReleaseDocumentPublicationDto[]>(apiEndpoint, cancellationToken);
 
         return Process(
             response,
             onSuccess: dtos => dtos.Select(dto => dto.ToModel()).ToArray(),
-            onError: errorMessage => new UnableToGetPublicationInfosException(errorMessage)
+            onError: errorMessage => new UnableToGetReleaseDocumentPublicationsException(errorMessage)
         );
     }
 
@@ -259,9 +249,6 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
 
     private static string WithThemeIdQuery(string apiEndpoint, Guid? themeId) =>
         themeId is null ? apiEndpoint : $"{apiEndpoint}?themeId={themeId}";
-
-    private static string BuildGetPublicationsByThemeEndpoint(Guid themeId) =>
-        string.Format(GetPublicationsByThemeEndpointFormat, themeId.ToString());
 
     private static string BuildGetReleaseVersionSummaryEndpoint(string publicationSlug, string releaseSlug) =>
         string.Format(GetReleaseVersionSummaryEndpointFormat, publicationSlug, releaseSlug);
