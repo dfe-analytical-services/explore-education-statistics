@@ -41,6 +41,7 @@ public class DataSetSearchableDocumentsController(IDataSetSearchableDocumentsSer
 
     [HttpGet("data-sets/searchable/publications")]
     public async Task<DataSetSearchableDocumentPublicationDto[]> GetDataSetSearchableDocumentPublications(
+        [FromQuery] Guid? themeId = null,
         CancellationToken cancellationToken = default
-    ) => await dataSetSearchableDocumentsService.GetDataSetSearchableDocumentPublications(cancellationToken);
+    ) => await dataSetSearchableDocumentsService.GetDataSetSearchableDocumentPublications(themeId, cancellationToken);
 }

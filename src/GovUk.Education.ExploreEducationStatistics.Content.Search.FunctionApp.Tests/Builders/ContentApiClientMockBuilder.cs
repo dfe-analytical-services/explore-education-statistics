@@ -27,7 +27,7 @@ internal class ContentApiClientMockBuilder
             .ReturnsAsync(() => _dataSetDocumentKeys ?? []);
 
         _mock
-            .Setup(m => m.GetDataSetDocumentPublications(It.IsAny<CancellationToken>()))
+            .Setup(m => m.GetDataSetDocumentPublications(It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => _dataSetDocumentPublications ?? []);
 
         _mock
@@ -137,7 +137,7 @@ internal class ContentApiClientMockBuilder
     public ContentApiClientMockBuilder WhereGetDataSetDocumentPublicationsThrows()
     {
         _mock
-            .Setup(m => m.GetDataSetDocumentPublications(It.IsAny<CancellationToken>()))
+            .Setup(m => m.GetDataSetDocumentPublications(It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(
                 new UnableToGetDataSetDocumentPublicationsException(
                     "This is a test exception. GetDataSetDocumentPublications error."
@@ -210,6 +210,14 @@ internal class ContentApiClientMockBuilder
         public void ReleaseIdsRequestedForPublication(string publicationSlug)
         {
             mock.Verify(m => m.GetPublicationReleaseIds(publicationSlug, It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        public void DataSetDocumentPublicationsRequestedForThemeId(Guid? expectedThemeId)
+        {
+            mock.Verify(
+                m => m.GetDataSetDocumentPublications(expectedThemeId, It.IsAny<CancellationToken>()),
+                Times.Once
+            );
         }
 
         public void DataSetDocumentsRequestedForRelease(string publicationSlug, string releaseSlug)

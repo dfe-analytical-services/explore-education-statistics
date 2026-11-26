@@ -168,6 +168,31 @@ public abstract class DataSetSearchableDocumentsControllerTests
             _dataSetSearchableDocumentsService.Assert.GetDataSetSearchableDocumentPublicationsWasCalled();
             Assert.Equal(searchableDocumentPublications, result);
         }
+
+        [Fact]
+        public async Task WhenThemeIdIsProvided_PassesThemeIdToService()
+        {
+            // Arrange
+            var themeId = Guid.NewGuid();
+            var searchableDocumentPublications = new[]
+            {
+                new DataSetSearchableDocumentPublicationDto
+                {
+                    PublicationId = Guid.NewGuid(),
+                    PublicationSlug = "publication-1",
+                },
+            };
+            _dataSetSearchableDocumentsService.WhereHasSearchableDocumentPublications(searchableDocumentPublications);
+
+            var sut = BuildController();
+
+            // Act
+            var result = await sut.GetDataSetSearchableDocumentPublications(themeId);
+
+            // Assert
+            _dataSetSearchableDocumentsService.Assert.GetDataSetSearchableDocumentPublicationsWasCalled(themeId);
+            Assert.Equal(searchableDocumentPublications, result);
+        }
     }
 
     private DataSetSearchableDocumentsController BuildController() => new(_dataSetSearchableDocumentsService.Build());

@@ -274,7 +274,7 @@ public class ContentApiClientTests(ITestOutputHelper output)
                 onRequest: request => requestedPath = request.RequestUri?.AbsolutePath
             );
 
-            var result = await sut.GetDataSetDocumentPublications(CancellationToken.None);
+            var result = await sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None);
 
             Assert.Equal("/api/data-sets/searchable/publications", requestedPath);
             Assert.Equal(
@@ -295,11 +295,41 @@ public class ContentApiClientTests(ITestOutputHelper output)
         }
 
         [Fact]
+        public async Task WithoutThemeId_RequestsWithoutQueryString()
+        {
+            string? requestedPathAndQuery = null;
+            var sut = GetSut(HttpStatusCode.OK, "[]", onRequest: request =>
+                requestedPathAndQuery = request.RequestUri?.PathAndQuery
+            );
+
+            await sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None);
+
+            Assert.Equal("/api/data-sets/searchable/publications", requestedPathAndQuery);
+        }
+
+        [Fact]
+        public async Task WithThemeId_RequestsWithThemeIdQueryString()
+        {
+            var themeId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+            string? requestedPathAndQuery = null;
+            var sut = GetSut(HttpStatusCode.OK, "[]", onRequest: request =>
+                requestedPathAndQuery = request.RequestUri?.PathAndQuery
+            );
+
+            await sut.GetDataSetDocumentPublications(themeId, CancellationToken.None);
+
+            Assert.Equal(
+                "/api/data-sets/searchable/publications?themeId=33333333-3333-3333-3333-333333333333",
+                requestedPathAndQuery
+            );
+        }
+
+        [Fact]
         public async Task EmptyResponse_ReturnsNoDataSetDocumentPublications()
         {
             var sut = GetSut(HttpStatusCode.OK, "[]");
 
-            var result = await sut.GetDataSetDocumentPublications(CancellationToken.None);
+            var result = await sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None);
 
             Assert.Empty(result);
         }
@@ -310,7 +340,7 @@ public class ContentApiClientTests(ITestOutputHelper output)
             var sut = GetSut(HttpStatusCode.OK, """[{ "publicationId": "11111111-1111-1111-1111-111111111111" }]""");
 
             await Assert.ThrowsAsync<ArgumentException>(() =>
-                sut.GetDataSetDocumentPublications(CancellationToken.None)
+                sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None)
             );
         }
 
@@ -320,7 +350,7 @@ public class ContentApiClientTests(ITestOutputHelper output)
             var sut = GetSut(HttpStatusCode.InternalServerError, "");
 
             await Assert.ThrowsAsync<UnableToGetDataSetDocumentPublicationsException>(() =>
-                sut.GetDataSetDocumentPublications(CancellationToken.None)
+                sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None)
             );
         }
     }

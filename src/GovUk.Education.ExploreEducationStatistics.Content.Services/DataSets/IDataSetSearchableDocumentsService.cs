@@ -22,9 +22,10 @@ public interface IDataSetSearchableDocumentsService
     );
 
     /// <summary>
-    /// Lists the publications which have data set searchable documents.
+    /// Lists the publications which have data set searchable documents, optionally restricted to those of a theme.
     /// </summary>
     Task<DataSetSearchableDocumentPublicationDto[]> GetDataSetSearchableDocumentPublications(
+        Guid? themeId = null,
         CancellationToken cancellationToken = default
     );
 }
