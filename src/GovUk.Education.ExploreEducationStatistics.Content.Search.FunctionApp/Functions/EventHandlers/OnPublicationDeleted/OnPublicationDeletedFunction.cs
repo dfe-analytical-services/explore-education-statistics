@@ -1,4 +1,6 @@
 ﻿using Azure.Messaging.EventGrid;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Extensions;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RemoveDataSetDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RemoveReleaseDocument.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationDeleted.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
@@ -17,16 +19,27 @@ public class OnPublicationDeletedFunction(IEventGridEventHandler eventGridEventH
             context,
             eventDto,
             (payload, _) =>
-                Task.FromResult(
+            {
+                var publicationId = eventDto.GetSubjectAsGuid();
+
+                return Task.FromResult(
                     new OnPublicationDeletedOutput
                     {
                         RemoveReleaseDocumentMessages =
-                            payload
-                                .ReleaseIds?.Distinct()
-                                .Select(releaseId => new RemoveReleaseDocumentMessageDto { ReleaseId = releaseId })
-                                .ToArray()
-                            ?? [],
+                        [
+                            .. (payload.ReleaseIds ?? [])
+                                .Distinct()
+                                .Select(releaseId => new RemoveReleaseDocumentMessageDto { ReleaseId = releaseId }),
+                        ],
+                        // Unlike release documents, data set documents are kept for archived publications,
+                        // so a deleted publication may have them whether it was archived or not.
+                        // Removing by publication id alone removes all of the publication's data set documents.
+                        RemoveDataSetDocumentsMessages =
+                        [
+                            new RemoveDataSetDocumentsMessageDto { PublicationId = publicationId },
+                        ],
                     }
-                )
+                );
+            }
         );
 }
