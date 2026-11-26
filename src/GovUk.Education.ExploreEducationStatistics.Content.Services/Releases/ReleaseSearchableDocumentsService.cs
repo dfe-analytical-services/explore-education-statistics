@@ -21,6 +21,29 @@ public class ReleaseSearchableDocumentsService(ContentDbContext contentDbContext
                     .OnSuccess(ReleaseSearchableDocumentDto.FromReleaseVersion)
             );
 
+    public async Task<ReleaseSearchableDocumentPublicationDto[]> GetReleaseSearchableDocumentPublications(
+        Guid? themeId = null,
+        CancellationToken cancellationToken = default
+    ) =>
+        await contentDbContext
+            .Publications.AsNoTracking()
+            .Where(p =>
+                // Is published
+                p.LatestPublishedReleaseVersionId.HasValue
+                // Is not superseded/archived
+                && (p.SupersededById == null || !p.SupersededBy!.LatestPublishedReleaseVersionId.HasValue)
+            )
+            .Where(p => themeId == null || p.ThemeId == themeId)
+            .OrderBy(p => p.Slug)
+            .Select(p => new ReleaseSearchableDocumentPublicationDto
+            {
+                PublicationId = p.Id,
+                PublicationSlug = p.Slug,
+                LatestReleaseId = p.LatestPublishedReleaseVersion!.ReleaseId,
+                LatestReleaseSlug = p.LatestPublishedReleaseVersion.Release.Slug,
+            })
+            .ToArrayAsync(cancellationToken);
+
     private async Task<Either<ActionResult, Publication>> GetPublicationBySlug(
         string publicationSlug,
         CancellationToken cancellationToken
