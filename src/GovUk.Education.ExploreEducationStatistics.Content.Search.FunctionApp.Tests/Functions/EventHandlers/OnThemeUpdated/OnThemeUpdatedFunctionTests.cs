@@ -1,4 +1,5 @@
 ﻿using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Domain;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeUpdated;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Tests.Builders;
@@ -24,7 +25,7 @@ public class OnThemeUpdatedFunctionTests
     [InlineData(10)]
     public async Task GivenEvent_WhenThemeContainsNPublications_ThenNMessagesReturned(int numberOfPublications)
     {
-        // ARRANGE
+        // Arrange
         var themeId = Guid.NewGuid();
         var eventDto = new EventGridEventBuilder().WithSubject(themeId.ToString()).Build();
         var sut = GetSut();
@@ -40,15 +41,112 @@ public class OnThemeUpdatedFunctionTests
 
         _contentApiMockBuilder.WhereThemeHasReleaseDocumentPublications(publications);
 
-        // ACT
+        // Act
         var response = await sut.OnThemeUpdated(eventDto, new FunctionContextMockBuilder().Build());
 
-        // ASSERT
+        // Assert
         _contentApiMockBuilder.Assert.ReleaseDocumentPublicationsRequestedForThemeId(themeId);
         Assert.Equal(numberOfPublications, response.RefreshReleaseDocumentMessages.Length);
         Assert.Equal(
             publications.Select(p => p.PublicationSlug),
             response.RefreshReleaseDocumentMessages.Select(message => message.PublicationSlug)
         );
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(10)]
+    public async Task GivenEvent_WhenThemeHasNDataSetDocumentPublications_ThenNRefreshPublicationDataSetDocumentsMessagesReturned(
+        int numberOfPublications
+    )
+    {
+        // Arrange
+        var themeId = Guid.NewGuid();
+        var eventDto = new EventGridEventBuilder().WithSubject(themeId.ToString()).Build();
+        var sut = GetSut();
+        var publications = Enumerable
+            .Range(0, numberOfPublications)
+            .Select(i => new DataSetDocumentPublication
+            {
+                PublicationId = Guid.NewGuid(),
+                PublicationSlug = $"publication-slug-{i}",
+            })
+            .ToArray();
+
+        _contentApiMockBuilder.WhereThemeHasDataSetDocumentPublications(publications);
+
+        // Act
+        var response = await sut.OnThemeUpdated(eventDto, new FunctionContextMockBuilder().Build());
+
+        // Assert
+        _contentApiMockBuilder.Assert.DataSetDocumentPublicationsRequestedForThemeId(themeId);
+        Assert.Equal(
+            publications.Select(p => new RefreshPublicationDataSetDocumentsMessageDto
+            {
+                PublicationId = p.PublicationId,
+                PublicationSlug = p.PublicationSlug,
+            }),
+            response.RefreshPublicationDataSetDocumentsMessages
+        );
+    }
+
+    [Fact]
+    public async Task GivenEvent_WhenThemeHasReleaseDocumentPublicationsButNoDataSetDocumentPublications_ThenOnlyRefreshReleaseDocumentMessagesReturned()
+    {
+        // Arrange
+        var themeId = Guid.NewGuid();
+        var eventDto = new EventGridEventBuilder().WithSubject(themeId.ToString()).Build();
+        var sut = GetSut();
+
+        _contentApiMockBuilder.WhereThemeHasReleaseDocumentPublications(
+            new ReleaseDocumentPublication
+            {
+                PublicationId = Guid.NewGuid(),
+                PublicationSlug = "publication-slug",
+                LatestReleaseSlug = "release-slug",
+            }
+        );
+        _contentApiMockBuilder.WhereThemeHasDataSetDocumentPublications();
+
+        // Act
+        var response = await sut.OnThemeUpdated(eventDto, new FunctionContextMockBuilder().Build());
+
+        // Assert
+        _contentApiMockBuilder.Assert.ReleaseDocumentPublicationsRequestedForThemeId(themeId);
+        _contentApiMockBuilder.Assert.DataSetDocumentPublicationsRequestedForThemeId(themeId);
+        var actual = Assert.Single(response.RefreshReleaseDocumentMessages);
+        Assert.Equal("publication-slug", actual.PublicationSlug);
+        Assert.Empty(response.RefreshPublicationDataSetDocumentsMessages);
+    }
+
+    [Fact]
+    public async Task GivenEvent_WhenThemeHasDataSetDocumentPublicationsButNoReleaseDocumentPublications_ThenOnlyRefreshPublicationDataSetDocumentsMessagesReturned()
+    {
+        // Arrange
+        // Set up a theme whose only publication is archived, so it has data set documents but no release documents
+        var themeId = Guid.NewGuid();
+        var eventDto = new EventGridEventBuilder().WithSubject(themeId.ToString()).Build();
+        var sut = GetSut();
+        var publication = new DataSetDocumentPublication
+        {
+            PublicationId = Guid.NewGuid(),
+            PublicationSlug = "archived-publication-slug",
+        };
+
+        _contentApiMockBuilder.WhereThemeHasReleaseDocumentPublications();
+        _contentApiMockBuilder.WhereThemeHasDataSetDocumentPublications(publication);
+
+        // Act
+        var response = await sut.OnThemeUpdated(eventDto, new FunctionContextMockBuilder().Build());
+
+        // Assert
+        _contentApiMockBuilder.Assert.ReleaseDocumentPublicationsRequestedForThemeId(themeId);
+        _contentApiMockBuilder.Assert.DataSetDocumentPublicationsRequestedForThemeId(themeId);
+        Assert.Empty(response.RefreshReleaseDocumentMessages);
+        var actual = Assert.Single(response.RefreshPublicationDataSetDocumentsMessages);
+        Assert.Equal(publication.PublicationId, actual.PublicationId);
+        Assert.Equal(publication.PublicationSlug, actual.PublicationSlug);
     }
 }
