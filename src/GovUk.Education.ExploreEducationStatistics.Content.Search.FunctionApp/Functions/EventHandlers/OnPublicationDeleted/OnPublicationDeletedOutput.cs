@@ -1,3 +1,4 @@
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RemoveDataSetDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RemoveReleaseDocument.Dto;
 using Microsoft.Azure.Functions.Worker;
 
@@ -7,6 +8,9 @@ public record OnPublicationDeletedOutput
 {
     [QueueOutput("%RemoveReleaseDocumentQueueName%")]
     public RemoveReleaseDocumentMessageDto[] RemoveReleaseDocumentMessages { get; init; } = [];
+
+    [QueueOutput("%RemoveDataSetDocumentsQueueName%")]
+    public RemoveDataSetDocumentsMessageDto[] RemoveDataSetDocumentsMessages { get; init; } = [];
 
     public static OnPublicationDeletedOutput Empty => new();
 }
