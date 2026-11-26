@@ -16,12 +16,11 @@ public class OnThemeUpdatedFunction(
 )
 {
     [Function(nameof(OnThemeUpdated))]
-    [QueueOutput("%RefreshReleaseDocumentQueueName%")]
-    public async Task<RefreshReleaseDocumentMessageDto[]> OnThemeUpdated(
+    public async Task<OnThemeUpdatedOutput> OnThemeUpdated(
         [QueueTrigger("%ThemeUpdatedQueueName%")] EventGridEvent eventDto,
         FunctionContext context
     ) =>
-        await eventGridEventHandler.Handle<ThemeUpdatedEventDto, RefreshReleaseDocumentMessageDto[]>(
+        await eventGridEventHandler.Handle<ThemeUpdatedEventDto, OnThemeUpdatedOutput>(
             context,
             eventDto,
             async (_, ct) =>
@@ -37,9 +36,16 @@ public class OnThemeUpdatedFunction(
                     publicationsForTheme
                 );
 
-                return publicationsForTheme
-                    .Select(p => new RefreshReleaseDocumentMessageDto { PublicationSlug = p.PublicationSlug })
-                    .ToArray();
+                return new OnThemeUpdatedOutput
+                {
+                    RefreshReleaseDocumentMessages =
+                    [
+                        .. publicationsForTheme.Select(p => new RefreshReleaseDocumentMessageDto
+                        {
+                            PublicationSlug = p.PublicationSlug,
+                        }),
+                    ],
+                };
             }
         );
 }

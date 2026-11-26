@@ -1,5 +1,4 @@
 ﻿using Azure.Messaging.EventGrid;
-using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshReleaseDocument.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationRestored.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
 using Microsoft.Azure.Functions.Worker;
@@ -9,19 +8,21 @@ namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.
 public class OnPublicationRestoredFunction(IEventGridEventHandler eventGridEventHandler)
 {
     [Function(nameof(OnPublicationRestored))]
-    [QueueOutput("%RefreshReleaseDocumentQueueName%")]
-    public async Task<RefreshReleaseDocumentMessageDto[]> OnPublicationRestored(
+    public async Task<OnPublicationRestoredOutput> OnPublicationRestored(
         [QueueTrigger("%PublicationRestoredQueueName%")] EventGridEvent eventDto,
         FunctionContext context
     ) =>
-        await eventGridEventHandler.Handle<PublicationRestoredEventDto, RefreshReleaseDocumentMessageDto[]>(
+        await eventGridEventHandler.Handle<PublicationRestoredEventDto, OnPublicationRestoredOutput>(
             context,
             eventDto,
             (payload, _) =>
-                Task.FromResult<RefreshReleaseDocumentMessageDto[]>(
+                Task.FromResult(
                     string.IsNullOrEmpty(payload.PublicationSlug)
-                        ? []
-                        : [new RefreshReleaseDocumentMessageDto { PublicationSlug = payload.PublicationSlug }]
+                        ? OnPublicationRestoredOutput.Empty
+                        : new OnPublicationRestoredOutput
+                        {
+                            RefreshReleaseDocumentMessages = [new() { PublicationSlug = payload.PublicationSlug }],
+                        }
                 )
         );
 }
