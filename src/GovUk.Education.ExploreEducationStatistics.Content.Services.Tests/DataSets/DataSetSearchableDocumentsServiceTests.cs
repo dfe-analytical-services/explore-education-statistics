@@ -1,3 +1,4 @@
+using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
@@ -951,6 +952,80 @@ public abstract class DataSetSearchableDocumentsServiceTests
 
             // Act
             var actual = await sut.GetDataSetSearchableDocumentPublications();
+
+            // Assert
+            Assert.Empty(actual);
+        }
+
+        [Fact]
+        public async Task WhenThemeIdIsProvided_ReturnsOnlyPublicationsOfThatTheme()
+        {
+            // Arrange
+            var (theme, otherTheme) = _dataFixture.DefaultTheme().Generate(2).ToTuple2();
+
+            Publication publicationB = _dataFixture
+                .DefaultPublication()
+                .WithSlug("publication-b")
+                .WithTheme(theme)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            Publication publicationA = _dataFixture
+                .DefaultPublication()
+                .WithSlug("publication-a")
+                .WithTheme(theme)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            Publication otherThemePublication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(otherTheme)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            var contextId = await SeedDatabase(
+                [publicationB, publicationA, otherThemePublication],
+                [
+                    .. GenerateDataSetReleaseFiles(publicationB.Releases[0].Versions[0]),
+                    .. GenerateDataSetReleaseFiles(publicationA.Releases[0].Versions[0]),
+                    .. GenerateDataSetReleaseFiles(otherThemePublication.Releases[0].Versions[0]),
+                ]
+            );
+
+            await using var context = InMemoryContentDbContext(contextId);
+            var sut = BuildService(context);
+
+            // Act
+            var actual = await sut.GetDataSetSearchableDocumentPublications(theme.Id);
+
+            // Assert
+            DataSetSearchableDocumentPublicationDto[] expected =
+            [
+                new() { PublicationId = publicationA.Id, PublicationSlug = "publication-a" },
+                new() { PublicationId = publicationB.Id, PublicationSlug = "publication-b" },
+            ];
+
+            Assert.Equal(expected, actual);
+        }
+
+        [Fact]
+        public async Task WhenThemeHasNoPublicationsWithDataSets_ReturnsEmpty()
+        {
+            // Arrange
+            var (theme, otherTheme) = _dataFixture.DefaultTheme().Generate(2).ToTuple2();
+
+            Publication otherThemePublication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(otherTheme)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            var contextId = await SeedDatabase(
+                [otherThemePublication],
+                GenerateDataSetReleaseFiles(otherThemePublication.Releases[0].Versions[0])
+            );
+
+            await using var context = InMemoryContentDbContext(contextId);
+            var sut = BuildService(context);
+
+            // Act
+            var actual = await sut.GetDataSetSearchableDocumentPublications(theme.Id);
 
             // Assert
             Assert.Empty(actual);

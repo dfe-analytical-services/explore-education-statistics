@@ -37,7 +37,7 @@ public class DataSetSearchableDocumentsServiceMockBuilder
             .ReturnsAsync(() => _searchableDocumentKeys);
 
         _mock
-            .Setup(m => m.GetDataSetSearchableDocumentPublications(It.IsAny<CancellationToken>()))
+            .Setup(m => m.GetDataSetSearchableDocumentPublications(It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(() => _searchableDocumentPublications);
     }
 
@@ -128,9 +128,16 @@ public class DataSetSearchableDocumentsServiceMockBuilder
             mock.Verify(m => m.GetDataSetSearchableDocumentKeys(It.IsAny<CancellationToken>()), Times.Once);
         }
 
-        public void GetDataSetSearchableDocumentPublicationsWasCalled()
+        public void GetDataSetSearchableDocumentPublicationsWasCalled(Guid? themeId = null)
         {
-            mock.Verify(m => m.GetDataSetSearchableDocumentPublications(It.IsAny<CancellationToken>()), Times.Once);
+            mock.Verify(
+                m =>
+                    m.GetDataSetSearchableDocumentPublications(
+                        It.Is<Guid?>(actual => actual == themeId),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Once
+            );
         }
     }
 }
