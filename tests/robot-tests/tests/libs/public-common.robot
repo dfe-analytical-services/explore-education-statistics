@@ -46,16 +46,30 @@ user goes to explore and download data and navigates to data set details page
     [Arguments]    ${SUBJECT_NAME}
     user clicks link    Explore and download data
     user waits until h2 is visible    Explore data used in this release
-    user opens data set details for subject    ${SUBJECT_NAME}
+    user clicks data set information page link for subject    ${SUBJECT_NAME}
 
-    Page Should Contain Link    Data set information page
-    user clicks link containing text    Data set information page
+user navigates to data set page from public release page
+    [Arguments]    ${release_url}    ${publication_name}    ${release_name}    ${SUBJECT_NAME}
+    user navigates to public release page    ${release_url}    ${publication_name}    ${release_name}
+    user goes to explore and download data and navigates to data set details page    ${SUBJECT_NAME}
+
+user clicks data set information page link for subject
+    [Documentation]    Expects to be on a release's 'Explore and download data' page.
+    [Arguments]    ${SUBJECT_NAME}
+    user opens data set details for subject    ${SUBJECT_NAME}
+    ${dataset_xpath}=    get release data list item xpath for subject    ${SUBJECT_NAME}
+    user clicks element
+    ...    xpath:${dataset_xpath}//a[starts-with(normalize-space(.), "Data set information page")]
     user waits until h1 is visible    ${SUBJECT_NAME}
+
+get release data list item xpath for subject
+    [Arguments]    ${SUBJECT_NAME}
+    RETURN
+    ...    //article//li[@data-testid="release-data-list-item"][.//h4[normalize-space()="${SUBJECT_NAME}"]]
 
 user opens data set details for subject
     [Arguments]    ${SUBJECT_NAME}
-    ${dataset_xpath}=    Set Variable
-    ...    //article//li[@data-testid="release-data-list-item"][.//h4[normalize-space()="${SUBJECT_NAME}"]]
+    ${dataset_xpath}=    get release data list item xpath for subject    ${SUBJECT_NAME}
 
     # Wait for dataset to exist
     Wait Until Element Is Visible    xpath=${dataset_xpath}
