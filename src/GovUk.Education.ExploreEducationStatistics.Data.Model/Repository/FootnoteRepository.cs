@@ -43,6 +43,56 @@ public class FootnoteRepository : IFootnoteRepository
         return footnote;
     }
 
+    public async Task CopyFootnotes(Guid sourceReleaseVersionId, Guid targetReleaseVersionId)
+    {
+        var sourceFootnotes = await GetFootnotes(sourceReleaseVersionId);
+
+        var footnoteCopies = sourceFootnotes.Select(sourceFootnote => new Footnote
+        {
+            ReleaseVersionId = targetReleaseVersionId,
+            Content = sourceFootnote.Content,
+            Order = sourceFootnote.Order,
+            Filters = sourceFootnote
+                .Filters.Select(filterFootnote => new FilterFootnote
+                {
+                    FilterId = filterFootnote.FilterId,
+                    SubjectId = filterFootnote.SubjectId,
+                })
+                .ToList(),
+            FilterGroups = sourceFootnote
+                .FilterGroups.Select(filterGroupFootnote => new FilterGroupFootnote
+                {
+                    FilterGroupId = filterGroupFootnote.FilterGroupId,
+                    FilterId = filterGroupFootnote.FilterId,
+                    SubjectId = filterGroupFootnote.SubjectId,
+                })
+                .ToList(),
+            FilterItems = sourceFootnote
+                .FilterItems.Select(filterItemFootnote => new FilterItemFootnote
+                {
+                    FilterItemId = filterItemFootnote.FilterItemId,
+                    FilterGroupId = filterItemFootnote.FilterGroupId,
+                    FilterId = filterItemFootnote.FilterId,
+                    SubjectId = filterItemFootnote.SubjectId,
+                })
+                .ToList(),
+            Indicators = sourceFootnote
+                .Indicators.Select(indicatorFootnote => new IndicatorFootnote
+                {
+                    IndicatorId = indicatorFootnote.IndicatorId,
+                    IndicatorGroupId = indicatorFootnote.IndicatorGroupId,
+                    SubjectId = indicatorFootnote.SubjectId,
+                })
+                .ToList(),
+            Subjects = sourceFootnote
+                .Subjects.Select(subjectFootnote => new SubjectFootnote { SubjectId = subjectFootnote.SubjectId })
+                .ToList(),
+        });
+
+        await _context.Footnote.AddRangeAsync(footnoteCopies);
+        await _context.SaveChangesAsync();
+    }
+
     public async Task<List<Footnote>> GetFilteredFootnotes(
         Guid releaseVersionId,
         Guid subjectId,
