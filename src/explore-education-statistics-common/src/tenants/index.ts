@@ -3,7 +3,7 @@ import { Tenant, TenantKey } from '@common/tenants/types';
 
 export const defaultTenantKey: TenantKey = 'ees';
 
-export const tenants: Partial<Record<TenantKey, Tenant>> = {
+export const tenants: Record<TenantKey, Tenant> = {
   ees: eesTenant,
 };
 
@@ -13,14 +13,14 @@ export function isTenantKey(value: unknown): value is TenantKey {
 
 export function getTenant(key?: string): Tenant {
   if (!key) {
-    return tenants[defaultTenantKey] as Tenant;
+    return tenants[defaultTenantKey];
   }
 
   if (!isTenantKey(key)) {
     throw new Error(`Unknown tenant key: '${key}'`);
   }
 
-  return tenants[key] as Tenant;
+  return tenants[key];
 }
 
 export { eesTenant };
