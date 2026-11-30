@@ -1777,24 +1777,42 @@ public abstract class ReleaseRolloverServiceTests
                 Assert.Equal(footnoteOnFilterAndIndicator.Order, newFilterAndIndicatorFootnote.Order);
                 Assert.Empty(newFilterAndIndicatorFootnote.Subjects);
                 Assert.Equal(
-                    subject2.Filters.Select(filter => filter.Id),
-                    newFilterAndIndicatorFootnote.Filters.Select(filterFootnote => filterFootnote.FilterId)
+                    subject2.Filters.Select(filter => (filter.Id, subject2.Id)),
+                    newFilterAndIndicatorFootnote.Filters.Select(filterFootnote =>
+                        (filterFootnote.FilterId, filterFootnote.SubjectId)
+                    )
                 );
                 Assert.Equal(
-                    subject2.Filters[0].FilterGroups.Select(filterGroup => filterGroup.Id),
+                    subject2
+                        .Filters[0]
+                        .FilterGroups.Select(filterGroup => (filterGroup.Id, filterGroup.FilterId, subject2.Id)),
                     newFilterAndIndicatorFootnote.FilterGroups.Select(filterGroupFootnote =>
-                        filterGroupFootnote.FilterGroupId
+                        (filterGroupFootnote.FilterGroupId, filterGroupFootnote.FilterId, filterGroupFootnote.SubjectId)
                     )
                 );
                 Assert.Equal(
-                    subject2.Filters[0].FilterGroups[0].FilterItems.Select(filterItem => filterItem.Id),
+                    subject2
+                        .Filters[0]
+                        .FilterGroups[0]
+                        .FilterItems.Select(filterItem =>
+                            (filterItem.Id, filterItem.FilterGroupId, subject2.Filters[0].Id, subject2.Id)
+                        ),
                     newFilterAndIndicatorFootnote.FilterItems.Select(filterItemFootnote =>
-                        filterItemFootnote.FilterItemId
+                        (
+                            filterItemFootnote.FilterItemId,
+                            filterItemFootnote.FilterGroupId,
+                            filterItemFootnote.FilterId,
+                            filterItemFootnote.SubjectId
+                        )
                     )
                 );
                 Assert.Equal(
-                    subject2.IndicatorGroups[0].Indicators.Select(indicator => indicator.Id),
-                    newFilterAndIndicatorFootnote.Indicators.Select(indicatorFootnote => indicatorFootnote.IndicatorId)
+                    subject2
+                        .IndicatorGroups[0]
+                        .Indicators.Select(indicator => (indicator.Id, indicator.IndicatorGroupId, subject2.Id)),
+                    newFilterAndIndicatorFootnote.Indicators.Select(indicatorFootnote =>
+                        (indicatorFootnote.IndicatorId, indicatorFootnote.IndicatorGroupId, indicatorFootnote.SubjectId)
+                    )
                 );
 
                 var newSharedFootnote = Assert.Single(
