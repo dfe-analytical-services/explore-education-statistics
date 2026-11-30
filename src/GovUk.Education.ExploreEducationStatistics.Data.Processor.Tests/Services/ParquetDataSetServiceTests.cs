@@ -31,9 +31,6 @@ public abstract class ParquetDataSetServiceTests : IDisposable
         [Fact]
         public async Task WritesParquetFilesAndSetsHasParquet()
         {
-            // Older imports didn't record the filter of each observation's filter items.
-            _testDataSet.Observations[0].FilterItems.ForEach(item => item.FilterId = null);
-
             var file = await SeedDataSet(hasParquet: false);
 
             await BuildService(_testDataSet.BuildWriter()).ExportStatsDbDataSet(file.Id);

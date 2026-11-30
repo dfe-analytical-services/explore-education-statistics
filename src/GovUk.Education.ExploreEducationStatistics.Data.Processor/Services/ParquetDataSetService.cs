@@ -94,21 +94,13 @@ public class ParquetDataSetService(
 
         await dataSetWriter.WriteIndicators(indicators, cancellationToken);
         await dataSetWriter.WriteFilters(filters, cancellationToken);
-        await dataSetWriter.WriteLocations(
-            await statisticsDbDataSet.ListLocations(cancellationToken: cancellationToken),
-            cancellationToken
-        );
+
+        {
+            var locations = await statisticsDbDataSet.ListLocations(cancellationToken: cancellationToken);
+            await dataSetWriter.WriteLocations(locations, cancellationToken);
+        }
 
         await dataSetWriter.StartObservations(filters, indicators, resumeFromCsvRow: null, cancellationToken);
-
-        // Older imports didn't record the filter of each observation's filter items.
-        var filterIdsByFilterItemId = filters
-            .SelectMany(filter =>
-                filter
-                    .FilterGroups.SelectMany(group => group.FilterItems)
-                    .Select(item => (item.Id, FilterId: filter.Id))
-            )
-            .ToDictionary(tuple => tuple.Id, tuple => tuple.FilterId);
 
         await using var statisticsDbContext = dbContextSupplier.CreateDbContext<StatisticsDbContext>();
 
@@ -126,7 +118,6 @@ public class ParquetDataSetService(
 
         await foreach (var observation in observations.WithCancellation(cancellationToken))
         {
-            observation.FilterItems.ForEach(item => item.FilterId ??= filterIdsByFilterItemId[item.FilterItemId]);
             batch.Add(observation);
 
             if (batch.Count == ExportBatchSize)
