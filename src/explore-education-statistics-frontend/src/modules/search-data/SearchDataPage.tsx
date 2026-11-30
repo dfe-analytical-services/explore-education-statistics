@@ -1,11 +1,12 @@
-import getPublicEnv from '@frontend/utils/publicEnv';
 import BackToTopLink from '@common/components/BackToTopLink';
 import ButtonText from '@common/components/ButtonText';
+import InsetText from '@common/components/InsetText';
 import LoadingSpinner from '@common/components/LoadingSpinner';
 import RelatedInformation from '@common/components/RelatedInformation';
 import ScreenReaderMessage from '@common/components/ScreenReaderMessage';
 import VisuallyHidden from '@common/components/VisuallyHidden';
 import WarningMessage from '@common/components/WarningMessage';
+import useCopySuccess from '@common/hooks/useCopySuccess';
 import { useMobileMedia } from '@common/hooks/useMedia';
 import {
   ReleaseType,
@@ -25,8 +26,10 @@ import { SortOption } from '@frontend/components/SortControls';
 import DataSetFileSummary from '@frontend/modules/data-catalogue/components/DataSetFileSummary';
 import PublicationResultSummary from '@frontend/modules/find-statistics/components/PublicationResultSummary';
 import { PublicationSortOption } from '@frontend/modules/find-statistics/utils/publicationSortOptions';
+import DataSetsGuidanceModal from '@frontend/modules/search-data/components/DataSetsGuidanceModal';
 import SearchDataFilters from '@frontend/modules/search-data/components/SearchDataFilters';
 import SearchDataSearchForm from '@frontend/modules/search-data/components/SearchDataSearchForm';
+import StatisticalReleasesGuidanceModal from '@frontend/modules/search-data/components/StatisticalReleasesGuidanceModal';
 import styles from '@frontend/modules/search-data/SearchDataPage.module.scss';
 import { getParamsFromQuery } from '@frontend/modules/search-data/utils/createDataSetListRequest';
 import {
@@ -40,9 +43,11 @@ import publicationQueries from '@frontend/queries/publicationQueries';
 import themeQueries from '@frontend/queries/themeQueries';
 import { DataSetType } from '@frontend/services/dataSetFileService';
 import { logEvent } from '@frontend/services/googleAnalyticsService';
+import getPublicEnv from '@frontend/utils/publicEnv';
 import {
   dehydrate,
   keepPreviousData,
+  noop,
   QueryClient,
   useQuery,
 } from '@tanstack/react-query';
@@ -51,9 +56,8 @@ import compact from 'lodash/compact';
 import omit from 'lodash/omit';
 import { GetServerSideProps, NextPage } from 'next';
 import { useRouter } from 'next/router';
+import { ParsedUrlQuery } from 'querystring';
 import { useState } from 'react';
-import DataSetsGuidanceModal from './components/DataSetsGuidanceModal';
-import StatisticalReleasesGuidanceModal from './components/StatisticalReleasesGuidanceModal';
 
 const defaultPageTitle = 'Explore our education statistics';
 
@@ -67,9 +71,31 @@ export interface SearchDataPageQuery {
   page?: number;
   publicationId?: string | string[];
   releaseType?: ReleaseType | ReleaseType[];
+  /**
+   * Not exposed as a user-selectable filter. Set by links to the data sets
+   * of a specific release version, e.g. from a release's explore data page.
+   */
+  releaseVersionId?: string;
   search?: string;
   sortBy?: PublicationSortOption;
   themeId?: string | string[];
+}
+
+/**
+ * Both searches run so each tab can show its result count, but only the
+ * active tab's search is paged. The inactive tab's search drops `page` so
+ * paging through one tab doesn't refetch the other, and it matches the
+ * query that tab is opened with (the tab links also drop `page`).
+ */
+function getSearchQueries(
+  query: ParsedUrlQuery,
+  isPublicationsSearch: boolean,
+): { publicationsQuery: ParsedUrlQuery; dataSetsQuery: ParsedUrlQuery } {
+  const unpagedQuery = omit(query, 'page');
+
+  return isPublicationsSearch
+    ? { publicationsQuery: query, dataSetsQuery: unpagedQuery }
+    : { publicationsQuery: unpagedQuery, dataSetsQuery: query };
 }
 
 const SearchDataPage: NextPage = () => {
@@ -77,8 +103,22 @@ const SearchDataPage: NextPage = () => {
   const { isMedia: isMobileMedia } = useMobileMedia();
 
   const [pageTitle, setPageTitle] = useState<string>(defaultPageTitle);
+  const [isLinkCopied, showLinkCopied] = useCopySuccess();
+
   const currentRoute = router.pathname as RoutePath;
   const isPublicationsSearch = currentRoute.includes('search-releases');
+
+  const analyticsCategory = isPublicationsSearch
+    ? 'Find statistics and data'
+    : 'Data catalogue';
+  const analyticsResultsName = isPublicationsSearch
+    ? 'Publications'
+    : 'Data sets';
+
+  const { publicationsQuery, dataSetsQuery } = getSearchQueries(
+    router.query,
+    isPublicationsSearch,
+  );
 
   const {
     data: dataSetsData,
@@ -86,11 +126,10 @@ const SearchDataPage: NextPage = () => {
     isFetching: isDataSetsFetching,
     isLoading: isDataSetsLoading,
   } = useQuery({
-    ...azureDataSetQueries.list(router.query),
+    ...azureDataSetQueries.list(dataSetsQuery),
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
     staleTime: 60000,
-    enabled: !isPublicationsSearch,
   });
 
   const {
@@ -99,11 +138,10 @@ const SearchDataPage: NextPage = () => {
     isFetching: isPublicationsFetching,
     isLoading: isPublicationsLoading,
   } = useQuery({
-    ...azurePublicationQueries.listStatisticalReleases(router.query),
+    ...azurePublicationQueries.listStatisticalReleases(publicationsQuery),
     placeholderData: keepPreviousData,
     refetchOnWindowFocus: false,
     staleTime: 60000,
-    enabled: isPublicationsSearch,
   });
 
   const { data: organisations = [] } = useQuery({
@@ -129,10 +167,24 @@ const SearchDataPage: NextPage = () => {
     publicationsData ?? {};
 
   const {
-    page,
-    totalPages,
-    totalResults = 0,
-  } = (isPublicationsSearch ? publicationsPaging : dataSetsPaging) ?? {};
+    page: pagePublications,
+    totalPages: totalPagesPublications,
+    totalResults: totalResultsPublications = 0,
+  } = publicationsPaging ?? {};
+
+  const {
+    page: pageDataSets,
+    totalPages: totalPagesDataSets,
+    totalResults: totalResultsDataSets = 0,
+  } = dataSetsPaging ?? {};
+
+  const page = isPublicationsSearch ? pagePublications : pageDataSets;
+  const totalPages = isPublicationsSearch
+    ? totalPagesPublications
+    : totalPagesDataSets;
+  const totalResults = isPublicationsSearch
+    ? totalResultsPublications
+    : totalResultsDataSets;
 
   const {
     dataSetType,
@@ -141,6 +193,7 @@ const SearchDataPage: NextPage = () => {
     organisationIds,
     publicationIds,
     releaseTypes,
+    releaseVersionId,
     search,
     sortBy,
     themeIds,
@@ -198,9 +251,16 @@ const SearchDataPage: NextPage = () => {
     publicationIds?.includes(publication.id),
   );
 
+  const isFilteredByRelease = !isPublicationsSearch && !!releaseVersionId;
+  // The release title isn't known without an extra request,
+  // so take it from the results when there are any or use the ID.
+  const selectedReleaseTitle = dataSets[0]?.release.title ?? releaseVersionId;
+
   const isFilteredByDataSetType =
     !isPublicationsSearch && dataSetType === 'api';
-  const isFilteredAllReleases = !isPublicationsSearch && !latestDataOnly;
+  // Filtering by a release ignores the latest data only filter.
+  const isFilteredAllReleases =
+    !isPublicationsSearch && !latestDataOnly && !isFilteredByRelease;
   const isFilteredByGeographicLevel =
     !isPublicationsSearch && selectedGeographicLevels.length > 0;
   const isFilteredByPublicationId =
@@ -214,7 +274,8 @@ const SearchDataPage: NextPage = () => {
     isFilteredByDataSetType ||
     isFilteredAllReleases ||
     isFilteredByGeographicLevel ||
-    isFilteredByPublicationId;
+    isFilteredByPublicationId ||
+    isFilteredByRelease;
 
   const filteredByString = compact(
     [
@@ -228,6 +289,7 @@ const SearchDataPage: NextPage = () => {
       isFilteredByPublicationId
         ? [...selectedPublications.map(p => p.title)]
         : undefined,
+      isFilteredByRelease ? selectedReleaseTitle : undefined,
       isFilteredByDataSetType ? 'API data sets only' : undefined,
       isFilteredAllReleases ? 'All releases' : undefined,
     ].flat(),
@@ -265,6 +327,16 @@ const SearchDataPage: NextPage = () => {
     );
   };
 
+  const handleCopyLink = async () => {
+    await navigator.clipboard.writeText(window.location.href);
+    showLinkCopied();
+
+    logEvent({
+      category: analyticsCategory,
+      action: 'Copy link clicked',
+    });
+  };
+
   const handleSortBy = async (nextSortBy: PublicationSortOption) => {
     await updateQueryParams({
       ...omit(router.query, 'page'),
@@ -272,8 +344,8 @@ const SearchDataPage: NextPage = () => {
     });
 
     logEvent({
-      category: 'Find statistics and data',
-      action: 'Publications sorted',
+      category: analyticsCategory,
+      action: `${analyticsResultsName} sorted`,
       label: nextSortBy,
     });
   };
@@ -293,8 +365,20 @@ const SearchDataPage: NextPage = () => {
       ...omit(router.query, 'page'),
     };
 
+    const addedFilters: { filterType: string; value: string }[] = [];
+    const removedFilters: { filterType: string; value: string }[] = [];
+
     // Apply batch updates
     Object.entries(updates).forEach(([key, values]) => {
+      const currentValues = getAsArray(router.query[key]) ?? [];
+
+      values
+        .filter(value => !currentValues.includes(value))
+        .forEach(value => addedFilters.push({ filterType: key, value }));
+      currentValues
+        .filter(value => !values.includes(value))
+        .forEach(value => removedFilters.push({ filterType: key, value }));
+
       if (values.length === 0) {
         newQuery = omit(newQuery, key);
       } else {
@@ -304,10 +388,26 @@ const SearchDataPage: NextPage = () => {
 
     await updateQueryParams(newQuery as SearchDataPageQuery);
 
-    logEvent({
-      category: 'Find statistics and data',
-      action: `Data filtered by themes or release`,
-    });
+    // Selecting a theme or publication can also deselect related ones,
+    // so only log the removals when nothing was added (i.e. the user
+    // unticked something) to reflect what the user actually did.
+    if (addedFilters.length > 0) {
+      addedFilters.forEach(({ filterType, value }) => {
+        logEvent({
+          category: analyticsCategory,
+          action: `${analyticsResultsName} filtered by ${filterType}`,
+          label: value,
+        });
+      });
+    } else {
+      removedFilters.forEach(({ filterType, value }) => {
+        logEvent({
+          category: analyticsCategory,
+          action: `Reset ${filterType} filter`,
+          label: value,
+        });
+      });
+    }
   };
 
   const handleChangeFilter = async ({
@@ -328,15 +428,18 @@ const SearchDataPage: NextPage = () => {
       sortBy: nextSortBy,
     };
 
-    // 3. Determine if this filter should be handled as an array (checkboxes) or a single string (radios/selects)
-    if (multiValueFilters.includes(filterType)) {
-      // Safely grab the current query param and ensure it's an array.
-      const currentParam = router.query[filterType] as
-        string | string[] | undefined;
-      const currentValues = getAsArray(currentParam) ?? [];
+    // Safely grab the current query param and ensure it's an array.
+    const currentParam = router.query[filterType] as
+      string | string[] | undefined;
+    const currentValues = getAsArray(currentParam) ?? [];
+    const isMultiValueFilter = multiValueFilters.includes(filterType);
+    // Unticking a checkbox or removing a filter tag deselects the value.
+    const isRemoval = isMultiValueFilter && currentValues.includes(nextValue);
 
+    // 3. Determine if this filter should be handled as an array (checkboxes) or a single string (radios/selects)
+    if (isMultiValueFilter) {
       let updatedValues: string[];
-      if (currentValues.includes(nextValue)) {
+      if (isRemoval) {
         // Remove it if already selected
         updatedValues = currentValues.filter(v => v !== nextValue);
       } else {
@@ -358,11 +461,19 @@ const SearchDataPage: NextPage = () => {
       newQuery[filterType] = nextValue;
     }
 
+    // Latest data only can't apply to a specific release version,
+    // so switching to it removes the release filter.
+    if (filterType === 'latestDataOnly' && nextValue === 'true') {
+      newQuery = omit(newQuery, 'releaseVersionId');
+    }
+
     await updateQueryParams(newQuery as SearchDataPageQuery);
 
     logEvent({
-      category: 'Find statistics and data',
-      action: `Publications filtered by ${filterType}`,
+      category: analyticsCategory,
+      action: isRemoval
+        ? `Reset ${filterType} filter`
+        : `${analyticsResultsName} filtered by ${filterType}`,
       label: nextValue,
     });
   };
@@ -388,7 +499,7 @@ const SearchDataPage: NextPage = () => {
     await updateQueryParams(newParams);
 
     logEvent({
-      category: 'Find statistics and data',
+      category: analyticsCategory,
       action: `Reset ${filterType} filter`,
     });
   };
@@ -466,9 +577,7 @@ const SearchDataPage: NextPage = () => {
                 <Link
                   to={{
                     pathname: '/search-releases',
-                    query: {
-                      ...router.query,
-                    },
+                    query: omit(router.query, 'page'),
                   }}
                   shallow
                   unvisited
@@ -476,20 +585,21 @@ const SearchDataPage: NextPage = () => {
                   className={styles.navItemLink}
                 >
                   Statistical releases
+                  {publicationsPaging && ` (${totalResultsPublications})`}
                 </Link>
               </li>
               <li>
                 <Link
                   to={{
                     pathname: '/search-data',
-                    query: { ...router.query },
+                    query: omit(router.query, 'page'),
                   }}
                   shallow
                   unvisited
                   aria-current={!isPublicationsSearch ? 'page' : undefined}
                   className={styles.navItemLink}
                 >
-                  Data
+                  Data sets{dataSetsPaging && ` (${totalResultsDataSets})`}
                 </Link>
               </li>
             </ul>
@@ -509,7 +619,7 @@ const SearchDataPage: NextPage = () => {
               geographicLevels={geographicLevels}
               geographicLevelOptions={geographicLevelOptions}
               includeDataFilters={!isPublicationsSearch}
-              latestDataOnly={latestDataOnly}
+              latestDataOnly={latestDataOnly && !isFilteredByRelease}
               organisationIds={organisationIds}
               organisationOptions={organisationOptions}
               publicationIds={publicationIds}
@@ -535,7 +645,7 @@ const SearchDataPage: NextPage = () => {
                 geographicLevels={geographicLevels}
                 geographicLevelOptions={geographicLevelOptions}
                 includeDataFilters={!isPublicationsSearch}
-                latestDataOnly={latestDataOnly}
+                latestDataOnly={latestDataOnly && !isFilteredByRelease}
                 organisationIds={organisationIds}
                 organisationOptions={organisationOptions}
                 publicationIds={publicationIds}
@@ -636,6 +746,16 @@ const SearchDataPage: NextPage = () => {
                   />
                 ))}
 
+              {isFilteredByRelease && (
+                <FilterResetButton
+                  filterType="Release"
+                  name={selectedReleaseTitle}
+                  onClick={() =>
+                    handleResetFilter({ filterType: 'releaseVersionId' })
+                  }
+                />
+              )}
+
               {selectedReleaseTypes.map(rt => (
                 <FilterResetButton
                   key={rt.id}
@@ -679,6 +799,17 @@ const SearchDataPage: NextPage = () => {
                 </ButtonText>
               </div>
             )}
+
+            <InsetText className="govuk-!-width-full govuk-!-margin-top-3 govuk-!-margin-bottom-1">
+              Bookmark this page or{' '}
+              <ButtonText onClick={handleCopyLink}>
+                copy the link to the current page
+              </ButtonText>{' '}
+              to come back to these results.
+              <ScreenReaderMessage
+                message={isLinkCopied ? 'Link copied to the clipboard' : ''}
+              />
+            </InsetText>
           </div>
 
           <LoadingSpinner
@@ -753,7 +884,7 @@ const SearchDataPage: NextPage = () => {
                   // otherwise the wrong page number is announced.
                   setPageTitle(`${defaultPageTitle} - page ${pageNumber}`);
                   logEvent({
-                    category: 'Find statistics and data',
+                    category: analyticsCategory,
                     action: `Pagination clicked`,
                     label: `Page ${pageNumber}`,
                   });
@@ -762,10 +893,9 @@ const SearchDataPage: NextPage = () => {
             )}
           </LoadingSpinner>
 
-          {(isPublicationsSearch && publications.length > 0) ||
-            (!isPublicationsSearch && dataSets.length > 0 && (
-              <BackToTopLink className="govuk-!-margin-top-7" />
-            ))}
+          {totalResults > 0 && (
+            <BackToTopLink className="govuk-!-margin-top-7" />
+          )}
         </div>
       </div>
     </Page>
@@ -784,22 +914,29 @@ export const getServerSideProps: GetServerSideProps = async ({
 
   const isPublicationsSearch = resolvedUrl.startsWith('/search-releases');
 
+  const { publicationsQuery, dataSetsQuery } = getSearchQueries(
+    query,
+    isPublicationsSearch,
+  );
+
   const queryClient = new QueryClient();
 
   await Promise.all([
+    // Fetch both searches so the result count can be shown on each tab.
+    queryClient
+      .query(azurePublicationQueries.listStatisticalReleases(publicationsQuery))
+      .catch(noop),
+    queryClient.query(azureDataSetQueries.list(dataSetsQuery)).catch(noop),
     isPublicationsSearch
-      ? queryClient.prefetchQuery(
-          azurePublicationQueries.listStatisticalReleases(query),
-        )
-      : queryClient.prefetchQuery(azureDataSetQueries.list(query)),
-    isPublicationsSearch
-      ? queryClient.prefetchQuery(themeQueries.list())
-      : queryClient.prefetchQuery(
-          publicationQueries.getPublicationTree({
-            filter: 'DataCatalogue',
-          }),
-        ),
-    queryClient.prefetchQuery(organisationQueries.list()),
+      ? queryClient.query(themeQueries.list()).catch(noop)
+      : queryClient
+          .query(
+            publicationQueries.getPublicationTree({
+              filter: 'DataCatalogue',
+            }),
+          )
+          .catch(noop),
+    queryClient.query(organisationQueries.list()).catch(noop),
   ]);
 
   return {

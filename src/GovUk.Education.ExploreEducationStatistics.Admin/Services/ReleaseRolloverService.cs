@@ -13,6 +13,8 @@ using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Secu
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Predicates;
+using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
+using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -24,6 +26,8 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 public class ReleaseRolloverService(
     IOptions<AppOptions> appOptions,
     ContentDbContext context,
+    StatisticsDbContext statisticsDbContext,
+    IFootnoteRepository footnoteRepository,
     IUserService userService,
     IReleaseVersionService releaseVersionService,
     IGuidGenerator guidGenerator,
@@ -68,13 +72,18 @@ public class ReleaseRolloverService(
                         publication: publication,
                         releaseCreateRequest: request,
                         publishingOrganisations: publishingOrganisations,
-                        rolloverSourceReleaseId: sourceReleaseVersion.ReleaseId
+                        // Only a copy WITH DATA is a rollover. A copy WITHOUT DATA is an ordinary release.
+                        rolloverSourceReleaseId: request.Mode == RolloverMode.WithData
+                            ? sourceReleaseVersion.ReleaseId
+                            : null
                     );
 
                     var (templateSections, destinationSectionsByTemplateSectionId) = await InitialiseContentSections(
                         templateReleaseVersionId: sourceReleaseVersion.Id,
                         newReleaseVersion: newReleaseVersion
                     );
+
+                    List<Guid> rolledOverSubjectIds = [];
 
                     switch (request.Mode)
                     {
@@ -89,8 +98,20 @@ public class ReleaseRolloverService(
                                 newReleaseVersion: newReleaseVersion,
                                 dataBlockVersionMap: dataBlockVersionsByTemplateId
                             );
-                            // M1.6-M1.8 copy featured tables/key stats, data files and footnotes,
-                            // using dataBlockVersionsByTemplateId.
+                            await CopyFeaturedTables(
+                                templateReleaseVersionId: sourceReleaseVersion.Id,
+                                newReleaseVersionId: newReleaseVersion.Id,
+                                dataBlockVersionMap: dataBlockVersionsByTemplateId
+                            );
+                            await CopyKeyStatisticDataBlocks(
+                                templateReleaseVersionId: sourceReleaseVersion.Id,
+                                newReleaseVersionId: newReleaseVersion.Id,
+                                dataBlockVersionMap: dataBlockVersionsByTemplateId
+                            );
+                            rolledOverSubjectIds = await CopyDataFiles(
+                                templateReleaseVersionId: sourceReleaseVersion.Id,
+                                newReleaseVersionId: newReleaseVersion.Id
+                            );
                             break;
                         case RolloverMode.StructureOnly:
                             CopyContent(
@@ -104,9 +125,34 @@ public class ReleaseRolloverService(
 
                     await context.SaveChangesAsync();
 
-                    return await releaseVersionService.GetRelease(newReleaseVersion.Id);
+                    return (
+                        TemplateReleaseVersionId: sourceReleaseVersion.Id,
+                        NewReleaseVersionId: newReleaseVersion.Id,
+                        RolledOverSubjectIds: rolledOverSubjectIds
+                    );
                 })
-            );
+            )
+            // The Statistics DB is a separate database, so it can't join the Content DB transaction above without
+            // a distributed transaction, which isn't enabled. As in ReleaseAmendmentService, it's copied once the
+            // Content DB side has committed instead.
+            .OnSuccessDo(async rollover =>
+            {
+                if (request.Mode != RolloverMode.WithData)
+                {
+                    return;
+                }
+
+                await CopyStatisticsReleaseVersionAndSubjects(
+                    templateReleaseVersionId: rollover.TemplateReleaseVersionId,
+                    newReleaseVersionId: rollover.NewReleaseVersionId,
+                    rolledOverSubjectIds: rollover.RolledOverSubjectIds
+                );
+                await CopyFootnotes(
+                    templateReleaseVersionId: rollover.TemplateReleaseVersionId,
+                    newReleaseVersionId: rollover.NewReleaseVersionId
+                );
+            })
+            .OnSuccess(rollover => releaseVersionService.GetRelease(rollover.NewReleaseVersionId));
     }
 
     private async Task<Either<ActionResult, ReleaseVersion>> ValidateSourceRelease(ReleaseRolloverCreateRequest request)
@@ -136,6 +182,64 @@ public class ReleaseRolloverService(
         }
 
         return latestPublishedReleaseVersion;
+    }
+
+    // Creates every ContentSection the new release needs - the 5 standard ones (always) plus one new row per
+    // Generic section in the template (if any) - all in one place, before any content gets copied in.
+    private async Task<(
+        List<ContentSection> TemplateSections,
+        Dictionary<Guid, ContentSection> DestinationSectionsByTemplateSectionId
+    )> InitialiseContentSections(Guid templateReleaseVersionId, ReleaseVersion newReleaseVersion)
+    {
+        ContentSectionUtils.InitialiseBaseContentSections(newReleaseVersion);
+
+        var templateSections = await context
+            .ContentSections.Where(section => section.ReleaseVersionId == templateReleaseVersionId)
+            .Include(section => section.Content)
+            .ToListAsync();
+
+        var destinationSectionsByTemplateSectionId = new Dictionary<Guid, ContentSection>();
+
+        foreach (var templateSection in templateSections)
+        {
+            destinationSectionsByTemplateSectionId[templateSection.Id] = templateSection.Type switch
+            {
+                ContentSectionType.Generic => CreateGenericDestinationSection(templateSection, newReleaseVersion),
+                ContentSectionType.Headlines
+                or ContentSectionType.KeyStatisticsSecondary
+                or ContentSectionType.RelatedDashboards
+                or ContentSectionType.ReleaseSummary
+                or ContentSectionType.Warning =>
+                // The 5 standard sections already exist, created empty by InitialiseBaseContentSections -
+                // copy content into them rather than creating new rows.
+                newReleaseVersion.Content.Single(section => section.Type == templateSection.Type),
+                _ => throw new ArgumentException(
+                    $"Unhandled {nameof(ContentSectionType)} value {templateSection.Type} when copying content for rollover."
+                ),
+            };
+        }
+
+        return (templateSections, destinationSectionsByTemplateSectionId);
+    }
+
+    private ContentSection CreateGenericDestinationSection(
+        ContentSection templateSection,
+        ReleaseVersion newReleaseVersion
+    )
+    {
+        var destinationSection = new ContentSection
+        {
+            Id = guidGenerator.NewGuid(),
+            ReleaseVersionId = newReleaseVersion.Id,
+            Type = ContentSectionType.Generic,
+            Heading = templateSection.Heading,
+            Order = templateSection.Order,
+        };
+
+        newReleaseVersion.Content.Add(destinationSection);
+        context.ContentSections.Add(destinationSection);
+
+        return destinationSection;
     }
 
     private async Task<Dictionary<Guid, DataBlockVersion>> CopyDataBlocks(
@@ -177,44 +281,6 @@ public class ReleaseRolloverService(
         await context.SaveChangesAsync();
 
         return newDataBlockVersionsByTemplateId;
-    }
-
-    // Creates every ContentSection the new release needs - the 5 standard ones (always) plus one new row per
-    // Generic section in the template (if any) - all in one place, before any content gets copied in.
-    private async Task<(
-        List<ContentSection> TemplateSections,
-        Dictionary<Guid, ContentSection> DestinationSectionsByTemplateSectionId
-    )> InitialiseContentSections(Guid templateReleaseVersionId, ReleaseVersion newReleaseVersion)
-    {
-        ContentSectionUtils.InitialiseBaseContentSections(newReleaseVersion);
-
-        var templateSections = await context
-            .ContentSections.Where(section => section.ReleaseVersionId == templateReleaseVersionId)
-            .Include(section => section.Content)
-            .ToListAsync();
-
-        var destinationSectionsByTemplateSectionId = new Dictionary<Guid, ContentSection>();
-
-        foreach (var templateSection in templateSections)
-        {
-            destinationSectionsByTemplateSectionId[templateSection.Id] = templateSection.Type switch
-            {
-                ContentSectionType.Generic => CreateGenericDestinationSection(templateSection, newReleaseVersion),
-                ContentSectionType.Headlines
-                or ContentSectionType.KeyStatisticsSecondary
-                or ContentSectionType.RelatedDashboards
-                or ContentSectionType.ReleaseSummary
-                or ContentSectionType.Warning =>
-                // The 5 standard sections already exist, created empty by InitialiseBaseContentSections -
-                // copy content into them rather than creating new rows.
-                newReleaseVersion.Content.Single(section => section.Type == templateSection.Type),
-                _ => throw new ArgumentException(
-                    $"Unhandled {nameof(ContentSectionType)} value {templateSection.Type} when copying content for rollover."
-                ),
-            };
-        }
-
-        return (templateSections, destinationSectionsByTemplateSectionId);
     }
 
     // Purely copies blocks into already-resolved sections - every section it needs already exists by the time
@@ -294,23 +360,193 @@ public class ReleaseRolloverService(
         }
     }
 
-    private ContentSection CreateGenericDestinationSection(
-        ContentSection templateSection,
-        ReleaseVersion newReleaseVersion
+    private async Task CopyFeaturedTables(
+        Guid templateReleaseVersionId,
+        Guid newReleaseVersionId,
+        Dictionary<Guid, DataBlockVersion> dataBlockVersionMap
     )
     {
-        var destinationSection = new ContentSection
+        var templateFeaturedTables = await context
+            .FeaturedTables.Where(featuredTable => featuredTable.ReleaseVersionId == templateReleaseVersionId)
+            .ToListAsync();
+
+        var newFeaturedTables = templateFeaturedTables.Select(templateFeaturedTable =>
+        {
+            var newDataBlockVersion = dataBlockVersionMap[templateFeaturedTable.DataBlockVersionId];
+
+            return new FeaturedTable
+            {
+                Id = guidGenerator.NewGuid(),
+                ReleaseVersionId = newReleaseVersionId,
+                // Repoint both ids at the new copies - unlike ReleaseAmendmentService's equivalent, which
+                // deliberately keeps DataBlockId shared (same identity, new version) because that's correct for
+                // an amendment. Rollover creates a brand-new DataBlock identity per copy, so both must repoint.
+                DataBlockVersionId = newDataBlockVersion.Id,
+                DataBlockId = newDataBlockVersion.DataBlockId,
+                Name = templateFeaturedTable.Name,
+                Description = templateFeaturedTable.Description,
+                Order = templateFeaturedTable.Order,
+                Created = DateTime.UtcNow,
+                CreatedById = userService.GetUserId(),
+            };
+        });
+
+        context.FeaturedTables.AddRange(newFeaturedTables);
+    }
+
+    private async Task CopyKeyStatisticDataBlocks(
+        Guid templateReleaseVersionId,
+        Guid newReleaseVersionId,
+        Dictionary<Guid, DataBlockVersion> dataBlockVersionMap
+    )
+    {
+        var templateKeyStatisticDataBlocks = await context
+            .KeyStatisticsDataBlock.Where(keyStatistic => keyStatistic.ReleaseVersionId == templateReleaseVersionId)
+            .ToListAsync();
+
+        var newKeyStatisticDataBlocks = templateKeyStatisticDataBlocks.Select(templateKeyStatisticDataBlock =>
+        {
+            var newDataBlockVersion = dataBlockVersionMap[templateKeyStatisticDataBlock.DataBlockVersionId];
+
+            return new KeyStatisticDataBlock
+            {
+                Id = guidGenerator.NewGuid(),
+                ReleaseVersionId = newReleaseVersionId,
+                // Repoint both ids - see CopyFeaturedTables.
+                DataBlockVersionId = newDataBlockVersion.Id,
+                DataBlockId = newDataBlockVersion.DataBlockId,
+                Trend = templateKeyStatisticDataBlock.Trend,
+                GuidanceTitle = templateKeyStatisticDataBlock.GuidanceTitle,
+                GuidanceText = templateKeyStatisticDataBlock.GuidanceText,
+                Order = templateKeyStatisticDataBlock.Order,
+                Created = DateTime.UtcNow,
+                CreatedById = userService.GetUserId(),
+            };
+        });
+
+        context.KeyStatisticsDataBlock.AddRange(newKeyStatisticDataBlocks);
+    }
+
+    private async Task<List<Guid>> CopyDataFiles(Guid templateReleaseVersionId, Guid newReleaseVersionId)
+    {
+        var templateDataReleaseFiles = await context
+            .ReleaseFiles.Include(releaseFile => releaseFile.File)
+            .Where(releaseFile =>
+                releaseFile.ReleaseVersionId == templateReleaseVersionId
+                && releaseFile.File.Type == FileType.Data
+                // Excludes a file that's itself still mid-replacement - shouldn't occur for a published
+                // source release, but mirrors the established "not a replacement" filter used elsewhere
+                // (e.g. DataSetCandidateService) rather than assuming it can never happen.
+                && releaseFile.File.ReplacingId == null
+            )
+            .ToListAsync();
+
+        var templateMetadataReleaseFilesBySubjectId = await context
+            .ReleaseFiles.Include(releaseFile => releaseFile.File)
+            .Where(releaseFile =>
+                releaseFile.ReleaseVersionId == templateReleaseVersionId
+                && releaseFile.File.Type == FileType.Metadata
+                && releaseFile.File.ReplacingId == null
+            )
+            .ToDictionaryAsync(releaseFile => releaseFile.File.SubjectId!.Value);
+
+        foreach (var templateDataReleaseFile in templateDataReleaseFiles)
+        {
+            var templateMetadataReleaseFile = templateMetadataReleaseFilesBySubjectId[
+                templateDataReleaseFile.File.SubjectId!.Value
+            ];
+
+            context.ReleaseFiles.Add(BuildNewReleaseFile(templateDataReleaseFile, newReleaseVersionId));
+            context.ReleaseFiles.Add(BuildNewReleaseFile(templateMetadataReleaseFile, newReleaseVersionId));
+        }
+
+        return templateDataReleaseFiles
+            .Select(templateDataReleaseFile => templateDataReleaseFile.File.SubjectId!.Value)
+            .ToList();
+    }
+
+    private ReleaseFile BuildNewReleaseFile(ReleaseFile templateReleaseFile, Guid newReleaseVersionId) =>
+        new()
         {
             Id = guidGenerator.NewGuid(),
-            ReleaseVersionId = newReleaseVersion.Id,
-            Type = ContentSectionType.Generic,
-            Heading = templateSection.Heading,
-            Order = templateSection.Order,
+            ReleaseVersionId = newReleaseVersionId,
+            // Points at the exact same underlying File as the template - nothing is re-uploaded.
+            FileId = templateReleaseFile.FileId,
+            Name = templateReleaseFile.Name,
+            Summary = templateReleaseFile.Summary,
+            Order = templateReleaseFile.Order,
+            FilterSequence = templateReleaseFile.FilterSequence,
+            IndicatorSequence = templateReleaseFile.IndicatorSequence,
+            PairedIndicators = templateReleaseFile.PairedIndicators,
+            Published = templateReleaseFile.Published,
+            PublicApiDataSetId = templateReleaseFile.PublicApiDataSetId,
+            PublicApiDataSetVersion = templateReleaseFile.PublicApiDataSetVersion,
+            PublicApiCompatible = templateReleaseFile.PublicApiCompatible,
         };
 
-        newReleaseVersion.Content.Add(destinationSection);
-        context.ContentSections.Add(destinationSection);
+    private async Task CopyStatisticsReleaseVersionAndSubjects(
+        Guid templateReleaseVersionId,
+        Guid newReleaseVersionId,
+        List<Guid> rolledOverSubjectIds
+    )
+    {
+        var templateStatsReleaseVersion = await statisticsDbContext.ReleaseVersion.SingleOrDefaultAsync(
+            releaseVersion => releaseVersion.Id == templateReleaseVersionId
+        );
 
-        return destinationSection;
+        // A release doesn't have to have any stats uploaded.
+        if (templateStatsReleaseVersion is null)
+        {
+            return;
+        }
+
+        statisticsDbContext.ReleaseVersion.Add(
+            new Data.Model.ReleaseVersion
+            {
+                Id = newReleaseVersionId,
+                PublicationId = templateStatsReleaseVersion.PublicationId,
+            }
+        );
+
+        statisticsDbContext.ReleaseSubject.AddRange(
+            rolledOverSubjectIds.Select(subjectId => new Data.Model.ReleaseSubject
+            {
+                ReleaseVersionId = newReleaseVersionId,
+                SubjectId = subjectId,
+            })
+        );
+
+        await statisticsDbContext.SaveChangesAsync();
+    }
+
+    private async Task<Dictionary<Guid, Guid>> CopyFootnotes(Guid templateReleaseVersionId, Guid newReleaseVersionId)
+    {
+        var templateFootnotes = await footnoteRepository.GetFootnotes(templateReleaseVersionId);
+
+        var newFootnoteIdToTemplateFootnoteId = new Dictionary<Guid, Guid>();
+
+        foreach (var templateFootnote in templateFootnotes)
+        {
+            var newFootnote = await footnoteRepository.CreateFootnote(
+                releaseVersionId: newReleaseVersionId,
+                content: templateFootnote.Content,
+                filterIds: templateFootnote.Filters.Select(filterFootnote => filterFootnote.FilterId).ToHashSet(),
+                filterGroupIds: templateFootnote
+                    .FilterGroups.Select(filterGroupFootnote => filterGroupFootnote.FilterGroupId)
+                    .ToHashSet(),
+                filterItemIds: templateFootnote
+                    .FilterItems.Select(filterItemFootnote => filterItemFootnote.FilterItemId)
+                    .ToHashSet(),
+                indicatorIds: templateFootnote
+                    .Indicators.Select(indicatorFootnote => indicatorFootnote.IndicatorId)
+                    .ToHashSet(),
+                subjectIds: templateFootnote.Subjects.Select(subjectFootnote => subjectFootnote.SubjectId).ToHashSet(),
+                order: templateFootnote.Order
+            );
+
+            newFootnoteIdToTemplateFootnoteId[newFootnote.Id] = templateFootnote.Id;
+        }
+
+        return newFootnoteIdToTemplateFootnoteId;
     }
 }

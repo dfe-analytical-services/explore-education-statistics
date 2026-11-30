@@ -1,10 +1,9 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import FeedbackSection from '@common/components/FeedbackSection';
 import InsetText from '@common/components/InsetText';
 import VisuallyHidden from '@common/components/VisuallyHidden';
-import {
-  DfeOpeningHours,
-  DfeTelephoneLine,
-} from '@common/modules/find-statistics/components/ContactUsSection';
+import logger from '@common/services/logger';
+import { PublicationListSummary } from '@common/services/publicationService';
 import CookieBanner from '@frontend/components/CookieBanner';
 import Link from '@frontend/components/Link';
 import PageFeedback from '@frontend/components/PageFeedback';
@@ -12,15 +11,26 @@ import PageFooter from '@frontend/components/PageFooter';
 import PageMeta from '@frontend/components/PageMeta';
 import HomePageHeader from '@frontend/modules/home/components/HomePageHeader';
 import HomePageMasthead from '@frontend/modules/home/components/HomePageMasthead';
+import HomePageNav from '@frontend/modules/home/components/HomePageNav';
 import HomeReleaseLink from '@frontend/modules/home/components/HomeReleaseLink';
-import {
-  latestReleases,
-  popularReleases,
-} from '@frontend/modules/home/data/prototypeHomeReleasesData';
+import createStatisticalReleasesListRequest from '@frontend/modules/search-data/utils/createStatisticalReleasesListRequest';
+import azurePublicationService from '@frontend/services/azurePublicationService';
 import { logEvent } from '@frontend/services/googleAnalyticsService';
+import { GetServerSideProps } from 'next';
 import React from 'react';
 
-const HomePageRedesign = () => {
+interface Props {
+  latestReleases: PublicationListSummary[] | null;
+}
+
+const HomePageRedesign = ({ latestReleases }: Props) => {
+  const {
+    service: { nameMidSentence },
+    organisation,
+    contactEmail,
+    relatedServices,
+  } = useTenant();
+
   const logLinkClick = (label: string) =>
     logEvent({
       category: 'Homepage',
@@ -53,44 +63,54 @@ const HomePageRedesign = () => {
         <HomePageMasthead />
 
         <div className="govuk-width-container dfe-width-container--wide">
+          <HomePageNav
+            links={[
+              {
+                id: 'latest-releases',
+                label: 'Latest releases',
+              },
+              {
+                id: 'supporting-information',
+                label: 'Supporting information',
+              },
+              {
+                id: 'contact-us',
+                label: 'Contact us',
+              },
+              ...(relatedServices && relatedServices.length > 0
+                ? [
+                    {
+                      id: 'related-services',
+                      label: 'Related services',
+                    },
+                  ]
+                : []),
+            ]}
+          />
+
+          <hr />
+
           <section className="govuk-!-padding-bottom-9">
-            <h2 className="govuk-!-margin-top-9">
-              Latest statistical releases
+            <h2 className="govuk-!-margin-top-9" id="latest-releases">
+              Latest releases
             </h2>
 
-            <ol className="govuk-grid-row govuk-list">
-              {latestReleases.map(release => (
-                <li
-                  className="govuk-grid-column-one-third"
-                  key={`${release.publicationSlug}-${release.releaseSlug}`}
-                >
-                  <HomeReleaseLink release={release} onClick={logLinkClick} />
-                </li>
-              ))}
-            </ol>
+            {latestReleases === null && (
+              <p>Could not load the latest releases.</p>
+            )}
+            {latestReleases?.length === 0 && <p>No releases found.</p>}
+            {!!latestReleases?.length && (
+              <ol className="govuk-grid-row govuk-list">
+                {latestReleases.map(release => (
+                  <li className="govuk-grid-column-one-third" key={release.id}>
+                    <HomeReleaseLink release={release} onClick={logLinkClick} />
+                  </li>
+                ))}
+              </ol>
+            )}
+            {/* TODO: remove ?prototype=true when making prototype live */}
             <Link
-              to="/find-statistics"
-              onClick={() => logLinkClick('Find statistics')}
-            >
-              Explore all of our statistical releases
-            </Link>
-
-            <h2 className="govuk-!-margin-top-9">
-              Most popular statistical releases
-            </h2>
-
-            <ol className="govuk-grid-row govuk-list">
-              {popularReleases.map(release => (
-                <li
-                  className="govuk-grid-column-one-third"
-                  key={`${release.publicationSlug}-${release.releaseSlug}`}
-                >
-                  <HomeReleaseLink release={release} onClick={logLinkClick} />
-                </li>
-              ))}
-            </ol>
-            <Link
-              to="/find-statistics"
+              to="/search-releases?prototype=true"
               onClick={() => logLinkClick('Find statistics')}
             >
               Explore all of our statistical releases
@@ -99,7 +119,9 @@ const HomePageRedesign = () => {
 
           <hr />
 
-          <h2 className="govuk-!-margin-top-9">Supporting information</h2>
+          <h2 className="govuk-!-margin-top-9" id="supporting-information">
+            Supporting information
+          </h2>
 
           <div className="govuk-grid-row">
             <div className="govuk-grid-column-two-thirds">
@@ -162,14 +184,15 @@ const HomePageRedesign = () => {
 
           <hr />
 
-          <h2 className="govuk-!-margin-top-9">
-            Contact us for help and support
+          <h2 className="govuk-!-margin-top-9" id="contact-us">
+            Contact us
           </h2>
           <div className="govuk-grid-row govuk-!-margin-bottom-3">
             <div className="govuk-grid-column-two-thirds">
               <p className="govuk-!-margin-top-1">
-                The Explore education statistics service is operated by the
-                Department for Education (DfE).
+                The {nameMidSentence} service is operated by{' '}
+                {organisation.nameWithArticle}
+                {organisation.acronym && ` (${organisation.acronym})`}.
               </p>
 
               <h3>
@@ -179,117 +202,97 @@ const HomePageRedesign = () => {
                 If you have any specific statistical or subject-related queries,
                 contact the team or named statistician listed in the 'Contact
                 us' sections of the pages found under{' '}
-                <Link to="/find-statistics">Find statistics and data</Link>.
+                {/* TODO: remove ?prototype=true when making prototype live */}
+                <Link to="/search-releases?prototype=true">
+                  Find statistics and data
+                </Link>
+                .
               </p>
               <p>
-                For any further queries, contact the Explore education
-                statistics team:
+                For any further queries, contact the {nameMidSentence} team:
               </p>
               <InsetText>
-                Email:{' '}
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                Email: <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
               </InsetText>
 
-              <h3>
-                Have a general question about education or the Department for
-                Education?
-              </h3>
-              <p>Call the DfE public enquiries line:</p>
-              <InsetText>
-                {DfeTelephoneLine}
-                <br />
-                Opening hours: {DfeOpeningHours}
-              </InsetText>
+              {organisation.publicEnquiries && (
+                <>
+                  <h3>Have a general enquiry?</h3>
+                  <p>{organisation.publicEnquiries.question}</p>
+                  <p>{organisation.publicEnquiries.telephoneCallToAction}</p>
+                  <InsetText>
+                    {organisation.publicEnquiries.telephone}
+                    <br />
+                    Opening hours: {organisation.publicEnquiries.openingHours}
+                  </InsetText>
+                </>
+              )}
 
               <h3 className="govuk-heading-m">Provide us with feedback</h3>
               <FeedbackSection />
             </div>
           </div>
 
-          <hr />
+          {relatedServices && relatedServices.length > 0 && (
+            <>
+              <hr />
 
-          <h2 className="govuk-!-margin-top-9">
-            Other services provided by the Department for Education (DfE)
-          </h2>
-          <div className="govuk-grid-row govuk-!-margin-bottom-3">
-            <div className="govuk-grid-column-two-thirds">
-              <h3 className="govuk-heading-s govuk-!-margin-bottom-0">
-                <a
-                  href="https://www.gov.uk/government/organisations/department-for-education/about/statistics"
-                  rel="noopener noreferrer nofollow"
-                  target="_blank"
-                  onClick={() => logLinkClick('Statistics at DfE')}
-                >
-                  Statistics at DfE{' '}
-                  <VisuallyHidden>(opens in new tab)</VisuallyHidden>
-                </a>
-              </h3>
-              <p className="govuk-caption-m govuk-!-margin-top-1">
-                Find out more about latest news, announcements, forthcoming
-                releases and ad hoc publications, as well as related education
-                statistics.
-              </p>
-              <h3 className="govuk-heading-s govuk-!-margin-bottom-0">
-                <a
-                  href="https://find-compare-schools-colleges.service.gov.uk/"
-                  rel="noopener noreferrer nofollow"
-                  target="_blank"
-                  onClick={() =>
-                    logLinkClick(
-                      'Find and compare school and college profiles service',
-                    )
-                  }
-                >
-                  Find and compare school and college profiles service{' '}
-                  <VisuallyHidden>(opens in new tab)</VisuallyHidden>
-                </a>
-              </h3>
-              <p className="govuk-caption-m govuk-!-margin-top-1">
-                Search for information about schools and colleges in England,
-                including performance data.
-              </p>
-              <h3 className="govuk-heading-s govuk-!-margin-bottom-0">
-                <a
-                  href="https://www.get-information-schools.service.gov.uk/"
-                  rel="noopener noreferrer nofollow"
-                  target="_blank"
-                  onClick={() => logLinkClick('Get information about schools')}
-                >
-                  Get information about schools{' '}
-                  <VisuallyHidden>(opens in new tab)</VisuallyHidden>
-                </a>
-              </h3>
-              <p className="govuk-caption-m govuk-!-margin-top-1">
-                Search to find and download information about schools, colleges,
-                educational organisations and governors in England.
-              </p>
-              <h3 className="govuk-heading-s govuk-!-margin-bottom-0">
-                <a
-                  href="https://financial-benchmarking-and-insights-tool.education.gov.uk/"
-                  rel="noopener noreferrer nofollow"
-                  target="_blank"
-                  onClick={() =>
-                    logLinkClick('Financial Benchmarking and Insights Tool')
-                  }
-                >
-                  Financial Benchmarking and Insights Tool{' '}
-                  <VisuallyHidden>(opens in new tab)</VisuallyHidden>
-                </a>
-              </h3>
-              <p className="govuk-caption-m govuk-!-margin-top-1">
-                Compare your school&apos;s expenditure with other schools in
-                England.
-              </p>
-            </div>
-          </div>
+              <h2 className="govuk-!-margin-top-9" id="related-services">
+                Related services
+              </h2>
+              <div className="govuk-grid-row govuk-!-margin-bottom-3">
+                <div className="govuk-grid-column-two-thirds">
+                  {relatedServices.map(relatedService => (
+                    <div key={relatedService.url}>
+                      <h3 className="govuk-heading-s govuk-!-margin-bottom-0">
+                        <a
+                          href={relatedService.url}
+                          rel="noopener noreferrer nofollow"
+                          target="_blank"
+                          onClick={() => logLinkClick(relatedService.title)}
+                        >
+                          {relatedService.title}{' '}
+                          <VisuallyHidden>(opens in new tab)</VisuallyHidden>
+                        </a>
+                      </h3>
+                      <p className="govuk-caption-m govuk-!-margin-top-1">
+                        {relatedService.description}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </main>
       <PageFeedback width="wide" />
       <PageFooter width="wide" />
     </>
   );
+};
+
+export const getServerSideProps: GetServerSideProps<Props> = async () => {
+  try {
+    const { results } = await azurePublicationService.listStatisticalReleases({
+      ...createStatisticalReleasesListRequest({
+        releaseType: [
+          'OfficialStatistics',
+          'AccreditedOfficialStatistics',
+          'OfficialStatisticsInDevelopment',
+        ],
+        sortBy: 'newest',
+      }),
+      pageSize: 3,
+
+      latestReleases: true,
+    });
+
+    return { props: { latestReleases: results } };
+  } catch (error) {
+    logger.error(error);
+    return { props: { latestReleases: null } };
+  }
 };
 
 export default HomePageRedesign;
