@@ -36,7 +36,6 @@ export default function EditableApiQueryStatTileForm({
           version: apiQueryStatTile?.version,
           query: apiQueryStatTile?.query,
         }}
-
         validationSchema={Yup.object<ApiQueryStatTileFormValues>({
           title: Yup.string().required('Enter a title').max(100),
           dataSetId: Yup.string().required('Enter the dataSetId').length(36),

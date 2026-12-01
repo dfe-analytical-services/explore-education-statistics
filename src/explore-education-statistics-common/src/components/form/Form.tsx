@@ -143,21 +143,30 @@ export default function Form<TFormValues extends FieldValues>({
           if (!parseAxiosErrors) throw e;
           if (!(e instanceof AxiosError)) throw e;
 
+          const status = e.response?.status ?? 0;
+          const contentType = String(
+            e.response?.headers?.['content-type'] ?? '',
+          );
+
+          // Only handle client errors with plain text bodies, so we don't
+          // surface e.g. HTML error pages from a gateway.
+          if (status < 400 || status >= 500) throw e;
+          if (contentType && !contentType.startsWith('text/plain')) throw e;
+
           const errorMessage = e.response?.data;
 
           if (typeof errorMessage !== 'string') throw e;
 
           // C# might return a stack trace error, so strip out the trace, and just use the first line
-          let firstLine = errorMessage.trimStart(); /// just in case there's extra newlines
-
-          const newLineIndex = firstLine.indexOf('\n');
-          if (newLineIndex > 0)
-            firstLine = firstLine.substring(0, newLineIndex);
+          let firstLine = errorMessage.trim().split(/\r?\n/)[0].trim();
 
           // parse a C# exception to just the message
-          const exceptionRegexp = /.+?[.].+?:(.*)/;
+          const exceptionRegexp = /^(?:[A-Za-z_]\w*\.)+\w*Exception:\s*(.+)$/;
           const matched = firstLine.match(exceptionRegexp);
           if (matched) firstLine = matched[1].trim();
+
+          // Fall back to the default error handling if there's no message
+          if (!firstLine) throw e;
 
           setError('root.axios', { message: firstLine });
         }

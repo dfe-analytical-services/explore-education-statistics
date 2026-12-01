@@ -70,7 +70,6 @@ export default function EditableTile({
         <EditableApiQueryStatTileForm
           apiQueryStatTile={tile}
           testId="apiQueryStatTile-editForm"
-
           onSubmit={async values => {
             await updateTile({ ...tileParams, type: tile.type, values });
             onEditEnd();
