@@ -22,10 +22,10 @@ import FiltersMobile from '@frontend/components/FiltersMobile';
 import Link from '@frontend/components/Link';
 import Page from '@frontend/components/Page';
 import Pagination from '@frontend/components/Pagination';
-import { SortOption } from '@frontend/components/SortControls';
+import { RadioOption } from '@common/components/form/FormRadioGroup';
 import DataSetFileSummary from '@frontend/modules/data-catalogue/components/DataSetFileSummary';
 import PublicationResultSummary from '@frontend/modules/find-statistics/components/PublicationResultSummary';
-import { PublicationSortOption } from '@frontend/modules/find-statistics/utils/publicationSortOptions';
+import { SearchDataSortOption } from '@frontend/modules/search-data/utils/searchDataSortOptions';
 import DataSetsGuidanceModal from '@frontend/modules/search-data/components/DataSetsGuidanceModal';
 import SearchDataFilters from '@frontend/modules/search-data/components/SearchDataFilters';
 import SearchDataSearchForm from '@frontend/modules/search-data/components/SearchDataSearchForm';
@@ -78,7 +78,7 @@ export interface SearchDataPageQuery {
    */
   releaseVersionId?: string;
   search?: string;
-  sortBy?: PublicationSortOption;
+  sortBy?: SearchDataSortOption;
   themeId?: string | string[];
 }
 
@@ -295,18 +295,11 @@ const SearchDataPage: NextPage = () => {
     ].flat(),
   ).join(', ');
 
-  const sortOptions: SortOption[] = [
+  const sortOptions: RadioOption<SearchDataSortOption>[] = [
     { label: 'Newest', value: 'newest' },
     { label: 'Oldest', value: 'oldest' },
     { label: 'A to Z', value: 'title' },
-    ...(search
-      ? [
-          {
-            label: 'Relevance',
-            value: 'relevance',
-          } as SortOption,
-        ]
-      : []),
+    ...(search ? [{ label: 'Relevance', value: 'relevance' } as const] : []),
   ];
 
   const updateQueryParams = async (nextQuery: SearchDataPageQuery) => {
@@ -337,7 +330,7 @@ const SearchDataPage: NextPage = () => {
     });
   };
 
-  const handleSortBy = async (nextSortBy: PublicationSortOption) => {
+  const handleSortBy = async (nextSortBy: SearchDataSortOption) => {
     await updateQueryParams({
       ...omit(router.query, 'page'),
       sortBy: nextSortBy,
