@@ -2,7 +2,7 @@
 
 These scripts create and provision the Azure VM Scale Sets used as Azure
 DevOps self-hosted build agents (`ees-ubuntu2604-large-v2`,
-`ees-ubuntu2604-xlarge-v2`, in resource group `S101D01-RG-EES`). They
+`ees-ubuntu2604-xlarge-v2`, in the legacy resource group `S101D01-RG-EES`). They
 replace the previous approach of manually building a custom VM image with
 Packer - these scale sets boot from a vanilla Canonical Ubuntu marketplace
 image instead, with a small startup script installing the handful of things
@@ -10,12 +10,19 @@ the image doesn't already have.
 
 ## Files
 
+- **`create-vmss-agent-pool-legacy.sh`** and
+  **`create-vmss-agent-pool-elz.sh`** - run one of these to create a scale
+  set, in the legacy subscriptions or the DfE Enterprise Landing Zone (ELZ).
+  Each supplies the subscription, resource group, location and subnet for
+  those subscriptions, then calls `create-vmss-agent-pool.sh`. See their
+  header comments for usage.
 - **`create-vmss-agent-pool.sh`** - creates a scale set with the right size,
   disk, networking, and encryption-at-host settings, and attaches the
-  bootstrap script below to it. Run this to build a replacement for an
-  existing pool (e.g. an OS version bump), or a new pool size variant. See
-  the script's own header comment for exact usage, prerequisites, and env
-  var overrides.
+  bootstrap script below to it. It takes the subscription, resource group,
+  location and subnet from environment variables, which the wrappers above
+  set. Run a wrapper to build a replacement for an existing pool (e.g. an
+  OS version bump), or a new pool size variant. See this script's header
+  comment for prerequisites and settings.
 - **`vmss-agent-bootstrap.sh`** - runs once on every VM the scale set
   creates or reimages, before the Azure Pipelines agent starts. Installs
   Docker, Chrome, git, and a few small utilities.
@@ -72,17 +79,29 @@ declares: .NET (`global.json`), Node (`.nvmrc`), Python
 (`.python-version`, via `azure-pipelines-install-python.yml`), Ruby (pinned
 inline in `azure-pipelines-main.yml`).
 
+## Creating scale sets in the DfE Enterprise Landing Zone (ELZ)
+
+Run `create-vmss-agent-pool-elz.sh`. The subscription, resource group and
+subnet are specific to your environment, so they aren't kept in the
+repository: set them as the `SUBSCRIPTION`, `RESOURCE_GROUP` and `SUBNET_ID`
+environment variables when you run it. The ELZ makes some tags mandatory,
+so pass every tag the scale set needs as a `"Name=value"` argument. The
+script's header comment has an example.
+
 ## When to change `create-vmss-agent-pool.sh`
 
-- **Different pool size**: just override `SCALE_SET_NAME`/`VM_SKU` when
-  running it - no need to edit the file.
+- **Different pool size**: set `SCALE_SET_NAME`, and `VM_SKU` for anything
+  but the "large" size, when running a wrapper - no need to edit the file.
 - **OS version bump** (e.g. the next Ubuntu LTS): update `IMAGE_URN`. Verify
   the exact marketplace SKU string against the live list first (see the
   script's header) - Canonical's naming isn't fully consistent between
   releases.
-- **Disk size, subnet, or other settings shared by every pool**: these are
+- **Disk size, or other settings shared by every pool**: these are
   defined once and used by both pool sizes - update them in one place here
   rather than duplicating per size.
+- **Different subscription, resource group, location or subnet**: change
+  the legacy values in `create-vmss-agent-pool-legacy.sh`, or pass different
+  ones to `create-vmss-agent-pool-elz.sh`.
 
 ## What's deliberately not automated here
 
