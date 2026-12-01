@@ -356,6 +356,7 @@ public class ReleaseDataFileServicePermissionTests
             footnoteRepository ?? Mock.Of<IFootnoteRepository>(MockBehavior.Strict),
             dataSetScreenerService ?? Mock.Of<IDataSetScreenerService>(MockBehavior.Strict),
             replacementPlanService ?? Mock.Of<IReplacementPlanService>(MockBehavior.Strict),
+            Mock.Of<IRolloverReviewService>(),
             mapper ?? Mock.Of<IMapper>(MockBehavior.Strict)
         );
     }

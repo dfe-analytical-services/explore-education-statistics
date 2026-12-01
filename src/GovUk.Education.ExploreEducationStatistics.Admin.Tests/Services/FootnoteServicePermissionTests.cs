@@ -142,7 +142,8 @@ public class FootnoteServicePermissionTests
                     dataBlockService.Object,
                     footnoteService.Object,
                     releaseSubjectRepository.Object,
-                    statisticsPersistenceHelper.Object
+                    statisticsPersistenceHelper.Object,
+                    Mock.Of<IRolloverReviewService>()
                 );
 
                 return await protectedAction.Invoke(service);
