@@ -1,14 +1,14 @@
 import Button from '@common/components/Button';
 import { FormCheckboxGroup, FormRadioGroup } from '@common/components/form';
 import { CheckboxOption } from '@common/components/form/FormCheckboxGroup';
+import { RadioOption } from '@common/components/form/FormRadioGroup';
 import ReleaseTypesModal from '@common/modules/release/components/ReleaseTypesModal';
 import { Theme } from '@common/services/publicationService';
 import { ThemeSummary } from '@common/services/themeService';
 import { ReleaseType } from '@common/services/types/releaseType';
 import { GeographicLevelCode } from '@common/utils/locationLevelsMap';
-import { SortOption } from '@frontend/components/SortControls';
 import ThemesModal from '@frontend/modules/find-statistics/components/ThemesModal';
-import { PublicationSortOption } from '@frontend/modules/find-statistics/utils/publicationSortOptions';
+import { SearchDataSortOption } from '@frontend/modules/search-data/utils/searchDataSortOptions';
 import ExpandableFilterGroup from '@frontend/modules/search-data/components/ExpandableFilterGroup';
 import styles from '@frontend/modules/search-data/components/SearchDataFilters.module.scss';
 import ThemesAndReleasesFilterGroup from '@frontend/modules/search-data/components/ThemesAndReleasesFilterGroup';
@@ -28,8 +28,6 @@ export type FilterChangeHandler = ({
   nextValue: string;
 }) => void;
 
-type SortOptionType = PublicationSortOption;
-
 interface Props {
   dataSetType?: DataSetType;
   geographicLevels?: GeographicLevelCode[];
@@ -42,14 +40,14 @@ interface Props {
   publicationTree: Theme[];
   releaseTypes?: ReleaseType[];
   releaseTypeOptions: CheckboxOption[];
-  sortBy: SortOptionType;
-  sortOptions: SortOption[];
+  sortBy: SearchDataSortOption;
+  sortOptions: RadioOption<SearchDataSortOption>[];
   themeIds?: string[];
   themes: ThemeSummary[];
   themeOptions: CheckboxOption[];
   onChange: FilterChangeHandler;
   onChangeBatch: (updates: Record<string, string[]>) => void;
-  onSortChange: (nextSortBy: SortOptionType) => void;
+  onSortChange: (nextSortBy: SearchDataSortOption) => void;
 }
 
 export default function Filters({
@@ -242,7 +240,7 @@ export default function Filters({
       )}
 
       <ExpandableFilterGroup id={`${formId}-sortBy-group`} label="Sort by">
-        <FormRadioGroup<SortOptionType>
+        <FormRadioGroup<SearchDataSortOption>
           formGroupClass="govuk-!-margin-top-0"
           id={`${formId}-sortBy`}
           legend="Sort by"
@@ -251,7 +249,9 @@ export default function Filters({
           options={sortOptions}
           small
           value={sortBy}
-          onChange={event => onSortChange(event.target.value as SortOptionType)}
+          onChange={event =>
+            onSortChange(event.target.value as SearchDataSortOption)
+          }
         />
       </ExpandableFilterGroup>
 
