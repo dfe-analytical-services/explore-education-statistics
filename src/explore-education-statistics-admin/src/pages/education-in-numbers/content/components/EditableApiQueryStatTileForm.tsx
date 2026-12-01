@@ -36,6 +36,7 @@ export default function EditableApiQueryStatTileForm({
           version: apiQueryStatTile?.version,
           query: apiQueryStatTile?.query,
         }}
+
         validationSchema={Yup.object<ApiQueryStatTileFormValues>({
           title: Yup.string().required('Enter a title').max(100),
           dataSetId: Yup.string().required('Enter the dataSetId').length(36),
@@ -53,6 +54,7 @@ export default function EditableApiQueryStatTileForm({
                   ? `editableApiQueryStatTileForm-${apiQueryStatTile.id}`
                   : 'editableApiQueryStatTileForm-create'
               }
+              parseAxiosErrors
               onSubmit={onSubmit}
             >
               <div className={styles.textTile}>
