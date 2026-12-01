@@ -28,6 +28,7 @@ public class ReleaseRolloverService(
     ContentDbContext context,
     StatisticsDbContext statisticsDbContext,
     IFootnoteRepository footnoteRepository,
+    IRolloverReviewService rolloverReviewService,
     IUserService userService,
     IReleaseVersionService releaseVersionService,
     IGuidGenerator guidGenerator,
@@ -280,6 +281,16 @@ public class ReleaseRolloverService(
         }
         await context.SaveChangesAsync();
 
+        foreach (var (templateDataBlockVersionId, newDataBlockVersion) in newDataBlockVersionsByTemplateId)
+        {
+            await rolloverReviewService.FlagForReview(
+                releaseVersionId: newReleaseVersionId,
+                itemType: RolloverReviewItemType.DataBlock,
+                itemId: newDataBlockVersion.Id,
+                sourceItemId: templateDataBlockVersionId
+            );
+        }
+
         return newDataBlockVersionsByTemplateId;
     }
 
@@ -458,6 +469,13 @@ public class ReleaseRolloverService(
 
             context.ReleaseFiles.Add(BuildNewReleaseFile(templateDataReleaseFile, newReleaseVersionId));
             context.ReleaseFiles.Add(BuildNewReleaseFile(templateMetadataReleaseFile, newReleaseVersionId));
+
+            // Only the Data file is reviewed - its Metadata file goes wherever the Data file goes.
+            await rolloverReviewService.FlagForReview(
+                releaseVersionId: newReleaseVersionId,
+                itemType: RolloverReviewItemType.DataFile,
+                itemId: templateDataReleaseFile.FileId
+            );
         }
 
         return templateDataReleaseFiles
@@ -519,11 +537,9 @@ public class ReleaseRolloverService(
         await statisticsDbContext.SaveChangesAsync();
     }
 
-    private async Task<Dictionary<Guid, Guid>> CopyFootnotes(Guid templateReleaseVersionId, Guid newReleaseVersionId)
+    private async Task CopyFootnotes(Guid templateReleaseVersionId, Guid newReleaseVersionId)
     {
         var templateFootnotes = await footnoteRepository.GetFootnotes(templateReleaseVersionId);
-
-        var newFootnoteIdToTemplateFootnoteId = new Dictionary<Guid, Guid>();
 
         foreach (var templateFootnote in templateFootnotes)
         {
@@ -544,9 +560,12 @@ public class ReleaseRolloverService(
                 order: templateFootnote.Order
             );
 
-            newFootnoteIdToTemplateFootnoteId[newFootnote.Id] = templateFootnote.Id;
+            await rolloverReviewService.FlagForReview(
+                releaseVersionId: newReleaseVersionId,
+                itemType: RolloverReviewItemType.Footnote,
+                itemId: newFootnote.Id,
+                sourceItemId: templateFootnote.Id
+            );
         }
-
-        return newFootnoteIdToTemplateFootnoteId;
     }
 }

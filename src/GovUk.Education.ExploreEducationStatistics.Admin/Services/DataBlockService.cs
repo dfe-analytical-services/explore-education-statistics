@@ -31,6 +31,7 @@ public class DataBlockService : IDataBlockService
     private readonly IMapper _mapper;
     private readonly IPrivateBlobCacheService _privateCacheService;
     private readonly ICacheKeyService _cacheKeyService;
+    private readonly IRolloverReviewService _rolloverReviewService;
 
     public DataBlockService(
         ContentDbContext context,
@@ -39,7 +40,8 @@ public class DataBlockService : IDataBlockService
         IUserService userService,
         IMapper mapper,
         IPrivateBlobCacheService privateCacheService,
-        ICacheKeyService cacheKeyService
+        ICacheKeyService cacheKeyService,
+        IRolloverReviewService rolloverReviewService
     )
     {
         _context = context;
@@ -49,6 +51,7 @@ public class DataBlockService : IDataBlockService
         _mapper = mapper;
         _privateCacheService = privateCacheService;
         _cacheKeyService = cacheKeyService;
+        _rolloverReviewService = rolloverReviewService;
     }
 
     public async Task<Either<ActionResult, DataBlockVersionViewModel>> Create(
@@ -117,7 +120,18 @@ public class DataBlockService : IDataBlockService
 
                 await RemoveChartFileReleaseLinks(deletePlan);
             })
-            .OnSuccess(() => DeleteDependentDataBlocks(deletePlan));
+            .OnSuccess(() => DeleteDependentDataBlocks(deletePlan))
+            .OnSuccessDo(async () =>
+            {
+                foreach (var dependentDataBlock in deletePlan.DependentDataBlocks)
+                {
+                    await _rolloverReviewService.RemoveReviewItem(
+                        releaseVersionId: deletePlan.ReleaseId,
+                        itemType: RolloverReviewItemType.DataBlock,
+                        itemId: dependentDataBlock.Id
+                    );
+                }
+            });
     }
 
     public async Task<Either<ActionResult, Unit>> RemoveChartFile(Guid releaseVersionId, Guid fileId)
