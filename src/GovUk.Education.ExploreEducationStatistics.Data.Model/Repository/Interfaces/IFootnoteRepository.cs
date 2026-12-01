@@ -16,11 +16,11 @@ public interface IFootnoteRepository
 
     Task CopyFootnotes(Guid sourceReleaseVersionId, Guid targetReleaseVersionId);
 
-    Task<List<Footnote>> GetFilteredFootnotes(
+    Task<List<Footnote>> GetFootnotesForSelection(
         Guid releaseVersionId,
         Guid subjectId,
-        IEnumerable<Guid> filterItemIds,
-        IEnumerable<Guid> indicatorIds
+        IList<FilterItem> filterItems,
+        IReadOnlyCollection<Guid> indicatorIds
     );
 
     Task<Footnote> GetFootnote(Guid footnoteId);
