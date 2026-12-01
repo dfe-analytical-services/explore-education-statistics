@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using static GovUk.Education.ExploreEducationStatistics.Common.Utils.ComparerUtils;
 using static GovUk.Education.ExploreEducationStatistics.Common.Validators.ValidationUtils;
 using ReleaseVersion = GovUk.Education.ExploreEducationStatistics.Content.Model.ReleaseVersion;
+using RolloverReviewItemType = GovUk.Education.ExploreEducationStatistics.Content.Model.RolloverReviewItemType;
 using Unit = GovUk.Education.ExploreEducationStatistics.Common.Model.Unit;
 
 namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
@@ -30,6 +31,7 @@ public class FootnoteService : IFootnoteService
     private readonly IFootnoteRepository _footnoteRepository;
     private readonly IReleaseSubjectRepository _releaseSubjectRepository;
     private readonly IStorageDataSetResolver _storageDataSetResolver;
+    private readonly IRolloverReviewService _rolloverReviewService;
 
     public FootnoteService(
         StatisticsDbContext context,
@@ -39,7 +41,8 @@ public class FootnoteService : IFootnoteService
         IFootnoteRepository footnoteRepository,
         IReleaseSubjectRepository releaseSubjectRepository,
         IPersistenceHelper<StatisticsDbContext> statisticsPersistenceHelper,
-        IStorageDataSetResolver storageDataSetResolver
+        IStorageDataSetResolver storageDataSetResolver,
+        IRolloverReviewService rolloverReviewService
     )
     {
         _context = context;
@@ -50,6 +53,7 @@ public class FootnoteService : IFootnoteService
         _releaseSubjectRepository = releaseSubjectRepository;
         _statisticsPersistenceHelper = statisticsPersistenceHelper;
         _storageDataSetResolver = storageDataSetResolver;
+        _rolloverReviewService = rolloverReviewService;
     }
 
     public async Task<Either<ActionResult, Footnote>> CreateFootnote(
@@ -113,6 +117,12 @@ public class FootnoteService : IFootnoteService
             .OnSuccessVoid(async footnote =>
             {
                 await _footnoteRepository.DeleteFootnote(releaseVersionId: releaseVersionId, footnoteId: footnote.Id);
+
+                await _rolloverReviewService.RemoveReviewItem(
+                    releaseVersionId: releaseVersionId,
+                    itemType: RolloverReviewItemType.Footnote,
+                    itemId: footnote.Id
+                );
 
                 await _dataBlockService.InvalidateCachedDataBlocks(releaseVersionId);
             });
