@@ -400,6 +400,7 @@ public class ReleaseVersionServicePermissionTests
             userPreReleaseRoleRepository,
             userPublicationRoleRepository,
             Mock.Of<IReleaseSlugValidator>(),
+            Mock.Of<IRolloverReviewService>(),
             Mock.Of<ILogger<ReleaseVersionService>>()
         );
     }

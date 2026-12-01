@@ -440,6 +440,13 @@ public abstract class ReleaseRolloverServiceTests
 
                 // The new DataBlock's LatestDraftVersion points at the new DataBlockVersion, not the template's.
                 Assert.Equal(newDataBlockVersion.Id, newDataBlockVersion.DataBlock.LatestDraftVersionId);
+
+                var reviewItem = await context.RolloverReviewItems.SingleAsync();
+                Assert.Equal(newReleaseVersionId, reviewItem.ReleaseVersionId);
+                Assert.Equal(RolloverReviewItemType.DataBlock, reviewItem.ItemType);
+                Assert.Equal(newDataBlockVersion.Id, reviewItem.ItemId);
+                Assert.Equal(templateDataBlockVersion.Id, reviewItem.SourceItemId);
+                Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
             }
         }
 
@@ -1481,6 +1488,24 @@ public abstract class ReleaseRolloverServiceTests
 
                 Assert.Single(newReleaseFiles, releaseFile => releaseFile.FileId == templateDataFile2.Id);
                 Assert.Single(newReleaseFiles, releaseFile => releaseFile.FileId == templateMetaFile2.Id);
+
+                // Only the Data files are flagged for review, not their Metadata files.
+                var reviewItems = await context.RolloverReviewItems.ToListAsync();
+                Assert.Equal(2, reviewItems.Count);
+                Assert.All(
+                    reviewItems,
+                    reviewItem =>
+                    {
+                        Assert.Equal(newReleaseVersionId, reviewItem.ReleaseVersionId);
+                        Assert.Equal(RolloverReviewItemType.DataFile, reviewItem.ItemType);
+                        Assert.Null(reviewItem.SourceItemId);
+                        Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
+                    }
+                );
+                Assert.Equal(
+                    new[] { templateDataFile1.Id, templateDataFile2.Id }.Order(),
+                    reviewItems.Select(reviewItem => reviewItem.ItemId).Order()
+                );
             }
 
             await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
@@ -1601,6 +1626,7 @@ public abstract class ReleaseRolloverServiceTests
                         releaseFile.ReleaseVersionId == newReleaseVersionId
                     )
                 );
+                Assert.Empty(context.RolloverReviewItems);
             }
 
             await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
@@ -1825,6 +1851,35 @@ public abstract class ReleaseRolloverServiceTests
                     new[] { subject1.Id, subject2.Id }.OrderBy(id => id),
                     newSharedFootnote.Subjects.Select(subjectFootnote => subjectFootnote.SubjectId).OrderBy(id => id)
                 );
+
+                await using var context = InMemoryApplicationDbContext(contentDbContextId);
+                var reviewItems = await context.RolloverReviewItems.ToListAsync();
+                Assert.Equal(3, reviewItems.Count);
+                Assert.All(
+                    reviewItems,
+                    reviewItem =>
+                    {
+                        Assert.Equal(newReleaseVersionId, reviewItem.ReleaseVersionId);
+                        Assert.Equal(RolloverReviewItemType.Footnote, reviewItem.ItemType);
+                        Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
+                    }
+                );
+                Assert.Equal(
+                    footnoteOnSubjectOnly.Id,
+                    Assert
+                        .Single(reviewItems, reviewItem => reviewItem.ItemId == newSubjectOnlyFootnote.Id)
+                        .SourceItemId
+                );
+                Assert.Equal(
+                    footnoteOnFilterAndIndicator.Id,
+                    Assert
+                        .Single(reviewItems, reviewItem => reviewItem.ItemId == newFilterAndIndicatorFootnote.Id)
+                        .SourceItemId
+                );
+                Assert.Equal(
+                    footnoteSharedAcrossSubjects.Id,
+                    Assert.Single(reviewItems, reviewItem => reviewItem.ItemId == newSharedFootnote.Id).SourceItemId
+                );
             }
         }
 
@@ -1981,6 +2036,7 @@ public abstract class ReleaseRolloverServiceTests
             context: contentDbContext,
             statisticsDbContext: effectiveStatisticsDbContext,
             footnoteRepository: footnoteRepository ?? new FootnoteRepository(effectiveStatisticsDbContext),
+            rolloverReviewService: new RolloverReviewService(contentDbContext),
             userService: userService.Object,
             releaseVersionService: releaseVersionService ?? Mock.Of<IReleaseVersionService>(Strict),
             guidGenerator: new SequentialGuidGenerator(),

@@ -29,6 +29,8 @@ using static GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils
 using static Moq.MockBehavior;
 using DataStorageVersion = GovUk.Education.ExploreEducationStatistics.Content.Model.DataStorageVersion;
 using File = GovUk.Education.ExploreEducationStatistics.Content.Model.File;
+using RolloverReviewItem = GovUk.Education.ExploreEducationStatistics.Content.Model.RolloverReviewItem;
+using RolloverReviewItemType = GovUk.Education.ExploreEducationStatistics.Content.Model.RolloverReviewItemType;
 
 namespace GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services;
 
@@ -1756,6 +1758,13 @@ public class FootnoteServiceTests
             await statisticsDbContext.SaveChangesAsync();
         }
 
+        var otherFootnoteReviewItem = new RolloverReviewItem
+        {
+            ReleaseVersionId = releaseVersion.Id,
+            ItemType = RolloverReviewItemType.Footnote,
+            ItemId = Guid.NewGuid(),
+        };
+
         await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
         {
             contentDbContext.Add(
@@ -1764,6 +1773,15 @@ public class FootnoteServiceTests
                     .WithId(releaseVersion.Id)
                     .WithRelease(_fixture.DefaultRelease())
                     .Generate()
+            );
+            contentDbContext.RolloverReviewItems.AddRange(
+                new RolloverReviewItem
+                {
+                    ReleaseVersionId = releaseVersion.Id,
+                    ItemType = RolloverReviewItemType.Footnote,
+                    ItemId = footnote.Id,
+                },
+                otherFootnoteReviewItem
             );
             await contentDbContext.SaveChangesAsync();
         }
@@ -1796,6 +1814,12 @@ public class FootnoteServiceTests
             Assert.Empty(statisticsDbContext.FilterGroupFootnote);
             Assert.Empty(statisticsDbContext.FilterItemFootnote);
             Assert.Empty(statisticsDbContext.IndicatorFootnote);
+        }
+
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            // Only the deleted footnote's rollover review item is removed.
+            Assert.Equal(otherFootnoteReviewItem.Id, Assert.Single(contentDbContext.RolloverReviewItems).Id);
         }
     }
 
@@ -2954,7 +2978,8 @@ public class FootnoteServiceTests
         IDataBlockService? dataBlockService = null,
         IReleaseSubjectRepository? releaseSubjectRepository = null,
         IPersistenceHelper<StatisticsDbContext>? statisticsPersistenceHelper = null,
-        IStorageDataSetResolver? storageDataSetResolver = null
+        IStorageDataSetResolver? storageDataSetResolver = null,
+        IRolloverReviewService? rolloverReviewService = null
     )
     {
         var contentContext = contentDbContext ?? new Mock<ContentDbContext>().Object;
@@ -2969,7 +2994,13 @@ public class FootnoteServiceTests
             footnoteRepository,
             releaseSubjectRepository ?? new ReleaseSubjectRepository(statisticsDbContext),
             statisticsPersistenceHelper ?? new PersistenceHelper<StatisticsDbContext>(statisticsDbContext),
-            storageDataSetResolver ?? BuildStorageDataSetResolver(contentContext, statisticsDbContext)
+            storageDataSetResolver ?? BuildStorageDataSetResolver(contentContext, statisticsDbContext),
+            rolloverReviewService
+                ?? (
+                    contentDbContext is null
+                        ? Mock.Of<IRolloverReviewService>()
+                        : new RolloverReviewService(contentDbContext)
+                )
         );
     }
 }

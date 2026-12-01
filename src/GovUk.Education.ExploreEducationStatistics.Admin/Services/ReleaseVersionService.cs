@@ -909,7 +909,7 @@ public class ReleaseVersionService(
                     new PrivateSubjectMetaCacheKey(releaseVersionId: releaseVersionId, subjectId: deletePlan.SubjectId)
                 );
 
-                // DeleteReleaseSubject only deletes footnotes that aren't also linked to another subject.
+                // Deleting the data set only deletes footnotes that aren't also linked to another subject.
                 var remainingFootnoteIds = await statisticsDbContext
                     .Footnote.Where(footnote => deletePlan.FootnoteIds.Contains(footnote.Id))
                     .Select(footnote => footnote.Id)
