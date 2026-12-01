@@ -108,9 +108,8 @@ const HomePageRedesign = ({ latestReleases }: Props) => {
                 ))}
               </ol>
             )}
-            {/* TODO: remove ?prototype=true when making prototype live */}
             <Link
-              to="/search-releases?prototype=true"
+              to="/find-statistics"
               onClick={() => logLinkClick('Find statistics')}
             >
               Explore all of our statistical releases
@@ -202,11 +201,7 @@ const HomePageRedesign = ({ latestReleases }: Props) => {
                 If you have any specific statistical or subject-related queries,
                 contact the team or named statistician listed in the 'Contact
                 us' sections of the pages found under{' '}
-                {/* TODO: remove ?prototype=true when making prototype live */}
-                <Link to="/search-releases?prototype=true">
-                  Find statistics and data
-                </Link>
-                .
+                <Link to="/find-statistics">Find statistics and data</Link>.
               </p>
               <p>
                 For any further queries, contact the {nameMidSentence} team:

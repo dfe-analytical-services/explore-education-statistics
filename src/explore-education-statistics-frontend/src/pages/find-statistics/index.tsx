@@ -1,4 +1,4 @@
 export {
   default,
   getServerSideProps,
-} from '@frontend/modules/find-statistics/FindStatisticsPage';
+} from '@frontend/modules/search-data/SearchDataPage';

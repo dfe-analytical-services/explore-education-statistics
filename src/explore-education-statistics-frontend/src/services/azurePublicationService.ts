@@ -1,7 +1,6 @@
 import { PublicationListSummary } from '@common/services/publicationService';
 import { PaginatedList } from '@common/services/types/pagination';
 import { SortDirection } from '@common/services/types/sort';
-import { FacetResult } from '@azure/search-documents';
 import { frontendApi } from '@common/services/api';
 
 export interface AzurePublicationSearchResult {
@@ -33,12 +32,6 @@ export interface AzurePublicationSuggestResult {
   title: string;
 }
 
-export interface PaginatedListWithAzureFacets<T> extends PaginatedList<T> {
-  facets: {
-    [propertyName: string]: FacetResult[];
-  };
-}
-
 export type AzureOrderByParam =
   'published asc' | 'published desc' | 'title asc' | undefined;
 
@@ -54,17 +47,11 @@ export interface AzurePublicationListRequest {
 }
 
 const azurePublicationService = {
-  async listPublications(
-    params: AzurePublicationListRequest,
-  ): Promise<PaginatedListWithAzureFacets<PublicationListSummary>> {
-    return frontendApi.post(`/search-publications`, { searchOptions: params });
-  },
   async suggestPublications(
     params: AzurePublicationListRequest,
   ): Promise<AzurePublicationSuggestResult[]> {
     return frontendApi.post(`/suggest-publications`, { searchOptions: params });
   },
-  // Used for the 'search data' prototype
   async listStatisticalReleases(
     params: AzurePublicationListRequest & { latestReleases?: boolean },
   ): Promise<PaginatedList<PublicationListSummary>> {

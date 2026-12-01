@@ -2,7 +2,6 @@ import Button from '@common/components/Button';
 import { FormRadioGroup, FormSelect } from '@common/components/form';
 import { useMobileMedia } from '@common/hooks/useMedia';
 import styles from '@frontend/components/SortControls.module.scss';
-import { DataSetFileSortOption } from '@frontend/modules/data-catalogue/utils/dataSetFileSortOptions';
 import { PublicationSortOption } from '@frontend/modules/find-statistics/utils/publicationSortOptions';
 import classNames from 'classnames';
 import React from 'react';
@@ -12,7 +11,7 @@ export interface SortOption {
   value: PublicationSortOption;
 }
 
-type OptionType = PublicationSortOption | DataSetFileSortOption;
+type OptionType = PublicationSortOption;
 
 const formId = 'sortControlsForm';
 const fieldId = `${formId}-sortBy`;
