@@ -2,13 +2,7 @@
 module.exports = {
   siteUrl: process.env.PROD_PUBLIC_URL,
   sitemapSize: 5000,
-  exclude: [
-    '/server-sitemap.xml',
-    '/search-data',
-    '/search-releases',
-    '/prototype',
-    '/prototype/*',
-  ],
+  exclude: ['/server-sitemap.xml', '/prototype', '/prototype/*'],
   generateRobotsTxt: true,
   robotsTxtOptions: {
     policies: [

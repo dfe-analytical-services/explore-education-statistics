@@ -9,42 +9,57 @@ Force Tags          GeneralPublic    Dev    PreProd    Prod
 
 
 *** Test Cases ***
-Navigate to Find Statistics page
-    environment variable should be set    PUBLIC_URL
+Navigate to statistical releases search
     user navigates to public find statistics page
-    user waits until h1 is visible    Find statistics and data
+    user checks page contains link with text and url
+    ...    Data sets
+    ...    /data-catalogue
+    ...    css:nav[aria-label="Search mode"]
 
-Validate Related information section and links does not exist
-    user checks page does not contain element    css:[aria-labelledby="related-information"]
+Validate help and related information
+    user waits until h2 is visible    Help and related information
+    user checks page contains button    What are statistical releases?
+    user checks page contains button    What is data?
+    user checks page contains link with text and url    Glossary    /glossary
 
-Validate themes filters exist
-    user waits until page finishes loading
-    user scrolls to element    id:filters-form-theme
-    user checks select contains option    id:filters-form-theme    All themes
-    user checks selected option label    id:filters-form-theme    All themes
+Validate combined search filters and sort controls
+    user waits until h2 is visible    Filter and sort
+    user checks page contains button    Published by
+    user checks page contains button    Theme
+    user checks page contains button    Release types
+    user clicks button    Theme    id:filters-form-theme-group
+    user checks page contains element    css:input[name="themeId"][type="checkbox"]
+    user clicks button    Release types    id:filters-form-release-type-group
+    user checks page contains element    css:input[name="releaseType"][type="checkbox"]
+    user clicks button    Sort by    id:filters-form-sortBy-group
+    user checks radio is checked    Newest
+    user checks page contains radio    Oldest
+    user checks page contains radio    A to Z
+    user checks page does not contain button    Geographic level
+    user checks page does not contain button    Show latest or all releases
 
-Validate release type filters exist
-    user checks select contains option    id:filters-form-release-type    All release types
-    user checks selected option label    id:filters-form-release-type    All release types
-
-Validate sort controls exist
-    user checks select contains option    id:filters-form-sortBy    Newest
-    user checks select contains option    id:filters-form-sortBy    Oldest
-    user checks select contains option    id:filters-form-sortBy    A to Z
-
-Validate publications list exists and all publications are shown
-    user checks page contains element    testid:publicationsList
-    user checks page contains    showing all publications
-
-Search publications
-    user clicks element    id:search
-    user presses keys    pupil absence
+Search indexed statistical releases
+    user enters text into element    id:search    pupil absence
     user clicks button    Search
-    user checks page contains button    pupil absence
-    user checks page does not contain    Cannot load publications
-    user checks page does not contain    showing all publications
+    user waits until page contains button    pupil absence
+    user waits until page finishes loading
+    user checks page does not contain    Cannot load releases
+    user waits until page contains element    css:#searchResults > li
+    user checks page contains radio    Relevance
+    user checks radio is checked    Relevance
 
-Validate search is reset by clearing search term
+Validate search is reset by removing the search filter
     user clicks button    pupil absence
     user waits until page does not contain button    pupil absence
-    user checks page contains    showing all publications
+    user waits until page finishes loading
+    user checks page contains element    testid:publicationsList
+    user checks radio is checked    Newest
+
+Switch to the data sets tab
+    user clicks link containing text    Data sets    css:nav[aria-label="Search mode"]
+    user waits until url contains    /data-catalogue
+    user waits until element contains
+    ...    css:nav[aria-label="Search mode"] a[aria-current="page"]
+    ...    Data sets
+    user waits until h1 is visible    Explore our education statistics
+    user checks page contains button    Geographic level

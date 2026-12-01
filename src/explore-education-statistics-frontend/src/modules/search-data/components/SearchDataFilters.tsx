@@ -35,7 +35,7 @@ interface Props {
   geographicLevels?: GeographicLevelCode[];
   geographicLevelOptions: CheckboxOption[];
   includeDataFilters: boolean;
-  latestDataOnly?: boolean;
+  latestOnly?: boolean;
   organisationIds?: string[];
   organisationOptions: CheckboxOption[];
   publicationIds?: string[];
@@ -57,7 +57,7 @@ export default function Filters({
   geographicLevels,
   geographicLevelOptions,
   includeDataFilters,
-  latestDataOnly,
+  latestOnly,
   organisationIds,
   organisationOptions,
   publicationIds,
@@ -166,7 +166,7 @@ export default function Filters({
             id={`${formId}-showLatest`}
             legend="Show latest or all releases"
             legendHidden
-            name="latestDataOnly"
+            name="latestOnly"
             options={[
               { label: 'Show latest releases only', value: 'true' },
               {
@@ -176,10 +176,10 @@ export default function Filters({
             ]}
             small
             order={[]}
-            value={latestDataOnly ? 'true' : 'false'}
+            value={latestOnly ? 'true' : 'false'}
             onChange={e => {
               onChange({
-                filterType: 'latestDataOnly',
+                filterType: 'latestOnly',
                 nextValue: e.target.value,
               });
             }}

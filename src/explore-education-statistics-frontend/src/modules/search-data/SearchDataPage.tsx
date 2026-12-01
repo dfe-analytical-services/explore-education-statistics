@@ -32,6 +32,7 @@ import SearchDataSearchForm from '@frontend/modules/search-data/components/Searc
 import StatisticalReleasesGuidanceModal from '@frontend/modules/search-data/components/StatisticalReleasesGuidanceModal';
 import styles from '@frontend/modules/search-data/SearchDataPage.module.scss';
 import { getParamsFromQuery } from '@frontend/modules/search-data/utils/createDataSetListRequest';
+import getLegacyDataCatalogueQuery from '@frontend/modules/search-data/utils/getLegacyDataCatalogueQuery';
 import {
   SearchDataFilter,
   searchDataFilters,
@@ -43,7 +44,6 @@ import publicationQueries from '@frontend/queries/publicationQueries';
 import themeQueries from '@frontend/queries/themeQueries';
 import { DataSetType } from '@frontend/services/dataSetFileService';
 import { logEvent } from '@frontend/services/googleAnalyticsService';
-import getPublicEnv from '@frontend/utils/publicEnv';
 import {
   dehydrate,
   keepPreviousData,
@@ -56,17 +56,18 @@ import compact from 'lodash/compact';
 import omit from 'lodash/omit';
 import { GetServerSideProps, NextPage } from 'next';
 import { useRouter } from 'next/router';
-import { ParsedUrlQuery } from 'querystring';
+import { ParsedUrlQuery, stringify } from 'querystring';
 import { useState } from 'react';
 
 const defaultPageTitle = 'Explore our education statistics';
 
-type RoutePath = 'search-releases' | 'search-data';
+const publicationsSearchPath = '/find-statistics';
+const dataSetsSearchPath = '/data-catalogue';
 
 export interface SearchDataPageQuery {
   dataSetType?: DataSetType;
   geographicLevel?: GeographicLevelCode | GeographicLevelCode[];
-  latestDataOnly?: string;
+  latestOnly?: string;
   organisationId?: string | string[];
   page?: number;
   publicationId?: string | string[];
@@ -105,8 +106,7 @@ const SearchDataPage: NextPage = () => {
   const [pageTitle, setPageTitle] = useState<string>(defaultPageTitle);
   const [isLinkCopied, showLinkCopied] = useCopySuccess();
 
-  const currentRoute = router.pathname as RoutePath;
-  const isPublicationsSearch = currentRoute.includes('search-releases');
+  const isPublicationsSearch = router.pathname === publicationsSearchPath;
 
   const analyticsCategory = isPublicationsSearch
     ? 'Find statistics and data'
@@ -189,7 +189,7 @@ const SearchDataPage: NextPage = () => {
   const {
     dataSetType,
     geographicLevels,
-    latestDataOnly,
+    latestOnly,
     organisationIds,
     publicationIds,
     releaseTypes,
@@ -260,7 +260,7 @@ const SearchDataPage: NextPage = () => {
     !isPublicationsSearch && dataSetType === 'api';
   // Filtering by a release ignores the latest data only filter.
   const isFilteredAllReleases =
-    !isPublicationsSearch && !latestDataOnly && !isFilteredByRelease;
+    !isPublicationsSearch && !latestOnly && !isFilteredByRelease;
   const isFilteredByGeographicLevel =
     !isPublicationsSearch && selectedGeographicLevels.length > 0;
   const isFilteredByPublicationId =
@@ -463,7 +463,7 @@ const SearchDataPage: NextPage = () => {
 
     // Latest data only can't apply to a specific release version,
     // so switching to it removes the release filter.
-    if (filterType === 'latestDataOnly' && nextValue === 'true') {
+    if (filterType === 'latestOnly' && nextValue === 'true') {
       newQuery = omit(newQuery, 'releaseVersionId');
     }
 
@@ -576,7 +576,7 @@ const SearchDataPage: NextPage = () => {
               <li>
                 <Link
                   to={{
-                    pathname: '/search-releases',
+                    pathname: publicationsSearchPath,
                     query: omit(router.query, 'page'),
                   }}
                   shallow
@@ -591,7 +591,7 @@ const SearchDataPage: NextPage = () => {
               <li>
                 <Link
                   to={{
-                    pathname: '/search-data',
+                    pathname: dataSetsSearchPath,
                     query: omit(router.query, 'page'),
                   }}
                   shallow
@@ -619,7 +619,7 @@ const SearchDataPage: NextPage = () => {
               geographicLevels={geographicLevels}
               geographicLevelOptions={geographicLevelOptions}
               includeDataFilters={!isPublicationsSearch}
-              latestDataOnly={latestDataOnly && !isFilteredByRelease}
+              latestOnly={latestOnly && !isFilteredByRelease}
               organisationIds={organisationIds}
               organisationOptions={organisationOptions}
               publicationIds={publicationIds}
@@ -645,7 +645,7 @@ const SearchDataPage: NextPage = () => {
                 geographicLevels={geographicLevels}
                 geographicLevelOptions={geographicLevelOptions}
                 includeDataFilters={!isPublicationsSearch}
-                latestDataOnly={latestDataOnly && !isFilteredByRelease}
+                latestOnly={latestOnly && !isFilteredByRelease}
                 organisationIds={organisationIds}
                 organisationOptions={organisationOptions}
                 publicationIds={publicationIds}
@@ -784,7 +784,7 @@ const SearchDataPage: NextPage = () => {
                   filterType="Releases"
                   name="all"
                   onClick={() =>
-                    handleResetFilter({ filterType: 'latestDataOnly' })
+                    handleResetFilter({ filterType: 'latestOnly' })
                   }
                 />
               )}
@@ -906,13 +906,24 @@ export const getServerSideProps: GetServerSideProps = async ({
   query,
   resolvedUrl,
 }) => {
-  if (getPublicEnv('APP_ENV') === 'Production' && query.prototype !== 'true') {
-    return {
-      notFound: true,
-    };
-  }
+  const isPublicationsSearch =
+    resolvedUrl.split('?')[0] === publicationsSearchPath;
 
-  const isPublicationsSearch = resolvedUrl.startsWith('/search-releases');
+  if (!isPublicationsSearch) {
+    const legacyQuery = getLegacyDataCatalogueQuery(query);
+
+    if (legacyQuery) {
+      const queryString = stringify(legacyQuery);
+      return {
+        redirect: {
+          destination: queryString
+            ? `${dataSetsSearchPath}?${queryString}`
+            : dataSetsSearchPath,
+          permanent: true,
+        },
+      };
+    }
+  }
 
   const { publicationsQuery, dataSetsQuery } = getSearchQueries(
     query,

@@ -27,7 +27,7 @@ export function createDataSetSuggestRequest(
   const {
     dataSetType,
     geographicLevels,
-    latestDataOnly,
+    latestOnly,
     organisationIds,
     publicationIds,
     releaseTypes,
@@ -41,7 +41,7 @@ export function createDataSetSuggestRequest(
   const filter = buildODataFilter({
     dataSetType,
     geographicLevels,
-    latestDataOnly,
+    latestOnly,
     organisationIds,
     publicationIds,
     releaseTypes,
@@ -66,7 +66,7 @@ export default function createDataSetListRequest(
   const {
     dataSetType,
     geographicLevels,
-    latestDataOnly,
+    latestOnly,
     organisationIds,
     publicationIds,
     releaseTypes,
@@ -81,7 +81,7 @@ export default function createDataSetListRequest(
   const filter = buildODataFilter({
     dataSetType,
     geographicLevels,
-    latestDataOnly,
+    latestOnly,
     organisationIds,
     publicationIds,
     releaseTypes,
@@ -107,7 +107,7 @@ export default function createDataSetListRequest(
 interface SearchFilters {
   geographicLevels?: string[];
   dataSetType: string;
-  latestDataOnly?: boolean;
+  latestOnly?: boolean;
   organisationIds?: string[];
   publicationIds?: string[];
   releaseTypes?: string[];
@@ -170,7 +170,7 @@ function buildODataFilter(filters: SearchFilters): string | undefined {
     );
   }
 
-  if (filters.latestDataOnly && !isFilteredByRelease) {
+  if (filters.latestOnly && !isFilteredByRelease) {
     conditions.push(odata`latestData eq true`);
   }
 
@@ -217,7 +217,7 @@ export function getParamsFromQuery(query: SearchDataPageQuery) {
     dataSetType: query.dataSetType === 'api' ? 'api' : ('all' as DataSetType),
     geographicLevels:
       validGeographicLevels.length > 0 ? validGeographicLevels : undefined,
-    latestDataOnly: !query.latestDataOnly || query.latestDataOnly !== 'false',
+    latestOnly: !query.latestOnly || query.latestOnly !== 'false',
     organisationIds: getAsArray(query.organisationId),
     page: getFirst(query.page),
     publicationIds: getAsArray(query.publicationId),
