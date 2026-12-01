@@ -1,7 +1,7 @@
 export const searchDataFilters = [
   'dataSetType',
   'geographicLevel',
-  'latestDataOnly',
+  'latestOnly',
   'organisationId',
   'publicationId',
   'releaseType',

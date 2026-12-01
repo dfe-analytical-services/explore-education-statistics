@@ -191,12 +191,12 @@ describe('SearchDataFilters', () => {
     });
 
     test('calls onChange when a Show Latest radio is selected', async () => {
-      render(<Filters {...defaultProps} latestDataOnly />);
+      render(<Filters {...defaultProps} latestOnly />);
 
       await userEvent.click(screen.getByLabelText('Show all releases'));
 
       expect(defaultProps.onChange).toHaveBeenCalledWith({
-        filterType: 'latestDataOnly',
+        filterType: 'latestOnly',
         nextValue: 'false',
       });
     });

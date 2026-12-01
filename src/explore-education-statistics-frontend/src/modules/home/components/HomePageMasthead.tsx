@@ -28,10 +28,9 @@ const HomePageMasthead = () => {
                 {organisation.nameWithArticle}
               </p>
 
-              {/* TODO: remove ?prototype=true when making prototype live */}
               <SearchDataSearchForm
                 method="get"
-                action="/search-releases?prototype=true"
+                action="/find-statistics"
                 fromHomepage
               />
             </div>
@@ -46,20 +45,12 @@ const HomePageMasthead = () => {
               </h2>
               <ul className="govuk-list">
                 <li>
-                  {/* TODO: remove ?prototype=true when making prototype live */}
-                  <Link
-                    to="/search-releases?prototype=true"
-                    className={styles.link}
-                  >
+                  <Link to="/find-statistics" className={styles.link}>
                     Explore publications
                   </Link>
                 </li>
                 <li>
-                  {/* TODO: remove ?prototype=true when making prototype live */}
-                  <Link
-                    to="/search-data?prototype=true"
-                    className={styles.link}
-                  >
+                  <Link to="/data-catalogue" className={styles.link}>
                     Browse data catalogue
                   </Link>
                 </li>

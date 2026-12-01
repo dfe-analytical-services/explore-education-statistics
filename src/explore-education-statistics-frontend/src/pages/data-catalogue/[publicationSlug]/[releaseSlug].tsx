@@ -1,4 +1,4 @@
 export {
   default,
   getServerSideProps,
-} from '@frontend/modules/data-catalogue/DataCataloguePage';
+} from '@frontend/modules/data-catalogue/DataCatalogueSlugRedirectPage';
