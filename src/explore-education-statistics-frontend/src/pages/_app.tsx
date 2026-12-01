@@ -7,17 +7,20 @@ import {
   useApplicationInsights,
 } from '@common/contexts/ApplicationInsightsContext';
 import { NetworkActivityContextProvider } from '@common/contexts/NetworkActivityContext';
+import { TenantContextProvider } from '@common/contexts/TenantContext';
 import composeProviders from '@common/hocs/composeProviders';
 import useMounted from '@common/hooks/useMounted';
 import { Dictionary } from '@common/types';
 import { useCookies } from '@frontend/hooks/useCookies';
+import getCurrentTenant from '@frontend/utils/getCurrentTenant';
 import getPublicEnv from '@frontend/utils/publicEnv';
 import NextApp, { AppContext, AppProps } from 'next/app';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import React, { ReactNode, useEffect, useState } from 'react';
 import {
-  Hydrate,
+  DehydratedState,
+  HydrationBoundary,
   QueryClient,
   QueryClientProvider as BaseQueryClientProvider,
 } from '@tanstack/react-query';
@@ -44,7 +47,7 @@ const ApplicationInsightsTracking = () => {
   return null;
 };
 
-type Props = AppProps<{ dehydratedState: unknown }> & {
+type Props = AppProps<{ dehydratedState?: DehydratedState }> & {
   cookies: Dictionary<string>;
 };
 
@@ -76,9 +79,9 @@ export default function App({ Component, pageProps, cookies }: Props) {
 
       <ApplicationInsightsTracking />
 
-      <Hydrate state={pageProps.dehydratedState}>
+      <HydrationBoundary state={pageProps.dehydratedState}>
         <Component {...pageProps} />
-      </Hydrate>
+      </HydrationBoundary>
     </Providers>
   );
 }
@@ -93,10 +96,19 @@ App.getInitialProps = async (appContext: AppContext) => {
 };
 
 const Providers = composeProviders(
+  TenantProvider,
   ApplicationInsightsContextProvider,
   NetworkActivityContextProvider,
   QueryClientProvider,
 );
+
+function TenantProvider({ children }: { children?: ReactNode }) {
+  return (
+    <TenantContextProvider tenant={getCurrentTenant()}>
+      {children}
+    </TenantContextProvider>
+  );
+}
 
 function ApplicationInsightsContextProvider({
   children,

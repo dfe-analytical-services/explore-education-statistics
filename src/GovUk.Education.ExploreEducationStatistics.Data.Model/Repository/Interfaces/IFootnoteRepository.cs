@@ -6,19 +6,21 @@ public interface IFootnoteRepository
     Task<Footnote> CreateFootnote(
         Guid releaseVersionId,
         string content,
-        IReadOnlySet<Guid> filterIds,
-        IReadOnlySet<Guid> filterGroupIds,
-        IReadOnlySet<Guid> filterItemIds,
-        IReadOnlySet<Guid> indicatorIds,
+        List<FilterFootnote> filterLinks,
+        List<FilterGroupFootnote> filterGroupLinks,
+        List<FilterItemFootnote> filterItemLinks,
+        List<IndicatorFootnote> indicatorLinks,
         IReadOnlySet<Guid> subjectIds,
         int order
     );
 
-    Task<List<Footnote>> GetFilteredFootnotes(
+    Task CopyFootnotes(Guid sourceReleaseVersionId, Guid targetReleaseVersionId);
+
+    Task<List<Footnote>> GetFootnotesForSelection(
         Guid releaseVersionId,
         Guid subjectId,
-        IEnumerable<Guid> filterItemIds,
-        IEnumerable<Guid> indicatorIds
+        IList<FilterItem> filterItems,
+        IReadOnlyCollection<Guid> indicatorIds
     );
 
     Task<Footnote> GetFootnote(Guid footnoteId);

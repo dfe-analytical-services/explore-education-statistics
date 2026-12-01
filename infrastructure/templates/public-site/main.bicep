@@ -24,6 +24,9 @@ param autoscaleAppServices bool
 @description('Whether to spread the App Service plan\'s instances across availability zones.')
 param zoneRedundant bool
 
+@description('Whether the App Service and its deploy slot use their user-assigned managed identity rather than system-assigned ones.')
+param useUserAssignedIdentity bool = false
+
 @description('The origins supported for CORS calls to this App Service.')
 param allowedOrigins string[]
 
@@ -45,6 +48,10 @@ The existing appsettings for the production slot, fetched by the pipeline before
 prevent infrastructure deploys from overriding application-specific appsettings back to their original values.
 ''')
 param existingProdAppSettings object = {}
+
+@secure()
+@description('The existing appsettings for the staging slot, fetched by the pipeline before deployment. Used to prevent infrastructure deploys from overriding application-specific appsettings back to their original values.')
+param existingStagingSlotAppSettings object = {}
 
 module appServicePlanModule '../common/components/app-service-plan/app-service-plan.bicep' = {
   name: 'publicSiteAppServicePlanModule'
@@ -81,6 +88,7 @@ module appInsightsModule '../common/components/monitoring/appInsights.bicep' = {
 module appServiceModule '../common/components/app-service/app-service.bicep' = {
   name: 'publicSiteAppServiceModuleDeploy'
   params: {
+    userAssignedIdentityName: useUserAssignedIdentity ? resourceNames.publicSite.identity : ''
     appServiceName: resourceNames.publicSite.appService
     kind: 'app,linux,container'
     operatingSystem: 'Linux'
@@ -95,7 +103,6 @@ module appServiceModule '../common/components/app-service/app-service.bicep' = {
     appInsightsName: appInsightsModule.outputs.applicationInsightsName
     detailedErrors: detailedErrors
     autoscaleEnabled: autoscaleAppServices
-    swapSlotEnabled: false
     healthCheckPath: '/health'
     allowedOrigins: allowedOrigins
     alerts: deployAlerts ? {
@@ -109,6 +116,7 @@ module appServiceModule '../common/components/app-service/app-service.bicep' = {
     websitePort: 3000
     applicationAppSettings: {}
     existingProdAppSettings: existingProdAppSettings
+    existingStagingSlotAppSettings: existingStagingSlotAppSettings
     tagValues: tagValues
   }
 }
@@ -117,12 +125,22 @@ module searchIndexDataReaderRoleAssignmentModule '../common/components/search/se
   name: 'publicSiteSearchIndexDataReaderRoleAssignmentModuleDeploy'
   params: {
     searchServiceName: resourceNames.search.service
-    principalIds: [appServiceModule.outputs.appServiceSystemIdentityId]
-    roleAssignmentNameOverride: guid(
+    principalIds: [appServiceModule.outputs.appServiceIdentityPrincipalId]
+    roleAssignmentNameOverride: useUserAssignedIdentity ? null : guid(
       resourceId('Microsoft.Search/searchServices', resourceNames.search.service),
       resourceId('Microsoft.Web/sites', appServiceModule.outputs.appServiceName),
       subscriptionResourceId('Microsoft.Authorization/roleDefinitions', builtInRoleDefinitionIds.SearchIndexDataReader)
     )
+    role: 'Search Index Data Reader'
+  }
+}
+
+// TODO EES-7502 - remove once every environment has moved to the ELZ and the public site uses its user-assigned identity.
+module stagingSlotSearchIndexDataReaderRoleAssignmentModule '../common/components/search/searchServiceRoleAssignment.bicep' = if (!useUserAssignedIdentity) {
+  name: 'publicSiteStagingSlotSearchReaderRoleAssignmentDeploy'
+  params: {
+    searchServiceName: resourceNames.search.service
+    principalIds: [appServiceModule.outputs.stagingSlotSystemIdentityPrincipalId]
     role: 'Search Index Data Reader'
   }
 }
