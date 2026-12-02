@@ -42,7 +42,6 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.OpenApi;
 using Newtonsoft.Json;
 using static GovUk.Education.ExploreEducationStatistics.Common.Utils.StartupUtils;
-using IPublicationService = GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces.IPublicationService;
 using IReleaseService = GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces.IReleaseService;
 using ReleaseService = GovUk.Education.ExploreEducationStatistics.Content.Services.ReleaseService;
 
@@ -183,7 +182,6 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
         services.AddTransient<IIndicatorRepository, IndicatorRepository>();
         services.AddTransient<IDataSetFileService, DataSetFileService>();
         services.AddTransient<IPublicationRepository, PublicationRepository>();
-        services.AddTransient<IPublicationService, PublicationService>();
         services.AddTransient<IPublicationsService, PublicationsService>();
         services.AddTransient<ITimePeriodService, TimePeriodService>();
         services.AddTransient<IDataGuidanceDataSetService, DataGuidanceDataSetService>();
