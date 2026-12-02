@@ -186,6 +186,7 @@ public abstract class TableBuilderMetaControllerTests(TableBuilderMetaController
             var response = await UpdateFilters(releaseFile, OptimisedTestUsers.Bau, releaseVersionId: Guid.NewGuid());
 
             response.AssertNotFound();
+            Assert.Null((await GetReleaseFile(releaseFile.Id)).FilterSequence);
         }
 
         [Fact]
@@ -297,6 +298,7 @@ public abstract class TableBuilderMetaControllerTests(TableBuilderMetaController
             );
 
             response.AssertNotFound();
+            Assert.Null((await GetReleaseFile(releaseFile.Id)).IndicatorSequence);
         }
 
         [Fact]
