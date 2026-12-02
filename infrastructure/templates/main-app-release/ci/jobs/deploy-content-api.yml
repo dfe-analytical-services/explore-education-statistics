@@ -21,6 +21,17 @@ jobs:
       templateFile: $(Build.SourcesDirectory)/infrastructure/templates/main-app-release/appsettings/content-api/content-api-appsettings.bicep
       paramFile: $(Build.SourcesDirectory)/infrastructure/templates/main-app-release/appsettings/content-api/parameters/appsettings-${{ parameters.bicepParamFile }}.bicepparam
       bicepConfigDeployName: ContentApiBicepConfig$(Build.BuildNumber)
+      # The Content API's public hostname. Production only accepts traffic routed through Azure Front Door
+      # (see restrictOriginToFrontDoor), so its health checks go through this rather than the App Service's
+      # default hostname. Pre-Production's hostname is "cont.", not "content." - see publisher-appsettings.bicep.
+      ${{ if eq(parameters.environment, 'Dev') }}:
+        contentApiHostName: content.dev.explore-education-statistics.service.gov.uk
+      ${{ elseif eq(parameters.environment, 'Test') }}:
+        contentApiHostName: content.test.explore-education-statistics.service.gov.uk
+      ${{ elseif eq(parameters.environment, 'Pre-Prod') }}:
+        contentApiHostName: cont.pre-production.explore-education-statistics.service.gov.uk
+      ${{ elseif eq(parameters.environment, 'Prod') }}:
+        contentApiHostName: content.explore-education-statistics.service.gov.uk
     strategy:
       runOnce:
         deploy:
@@ -56,3 +67,4 @@ jobs:
                 deployedAt: $(deployedAt)
                 environment: ${{ parameters.environment }}
                 slotSwappingBehaviour: ${{ parameters.slotSwappingBehaviour }}
+                productionHostName: $(contentApiHostName)

@@ -19,6 +19,12 @@ parameters:
   - name: slotName
     type: string
     default: ''
+  # Optional. The hostname to call when targeting production. Leave blank to call the app's
+  # default "<appName>.azurewebsites.net" hostname. Set this when production only accepts traffic
+  # through Azure Front Door, e.g. the Content API's public custom domain. Ignored when slotName is set.
+  - name: productionHostName
+    type: string
+    default: ''
   - name: healthCheckPath
     type: string
     default: /api/health
@@ -47,6 +53,8 @@ steps:
         host="${{ parameters.appName }}.azurewebsites.net"
         if [ -n "${{ parameters.slotName }}" ]; then
           host="${{ parameters.appName }}-${{ parameters.slotName }}.azurewebsites.net"
+        elif [ -n "${{ parameters.productionHostName }}" ]; then
+          host="${{ parameters.productionHostName }}"
         fi
 
         expectedDeployedAt="${{ parameters.deployedAt }}"
