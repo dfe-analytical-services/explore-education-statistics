@@ -24,6 +24,8 @@ param contentApiConfigParam = {
     tier: 'Standard'
     name: 'S1'
   }
+  // The Content API's DNS has been cut over to Azure Front Door, so only accept traffic routed through it.
+  restrictOriginToFrontDoor: true
 }
 
 param dataApiConfigParam = {
@@ -59,11 +61,6 @@ param publicSiteConfigParam = {
     tier: 'PremiumV3'
     name: 'P0V3'
   }
-}
-
-// The Content API's DNS has been cut over to Azure Front Door, so only accept traffic routed through it.
-param contentApiConfigParam = {
-  restrictOriginToFrontDoor: true
 }
 
 // Alerts each fire on a Total strictly greater than the threshold. Services not listed (importer,
