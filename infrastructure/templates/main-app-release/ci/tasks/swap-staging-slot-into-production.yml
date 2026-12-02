@@ -14,6 +14,11 @@ parameters:
   # the main slot is serving that deploy once the swap completes.
   - name: deployedAt
     type: string
+  # Optional. The hostname to call when checking production after the swap. Leave blank to call
+  # the app's default "<appName>.azurewebsites.net" hostname. See wait-for-app-service-restart.yml.
+  - name: productionHostName
+    type: string
+    default: ''
 
 steps:
   - task: AzureCLI@2
@@ -39,4 +44,5 @@ steps:
       resourceGroupName: ${{ parameters.resourceGroupName }}
       healthCheckPath: ${{ parameters.healthCheckPath }}
       deployedAt: ${{ parameters.deployedAt }}
+      productionHostName: ${{ parameters.productionHostName }}
       maxAttempts: 20
