@@ -2,8 +2,8 @@
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb.Interfaces;
 using Microsoft.Extensions.Configuration;

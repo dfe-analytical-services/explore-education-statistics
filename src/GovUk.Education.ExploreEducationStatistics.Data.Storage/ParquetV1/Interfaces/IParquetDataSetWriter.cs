@@ -1,7 +1,7 @@
 #nullable enable
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Interfaces;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
 
 /// <summary>
 /// Writes a data set as a set of parquet files in the Public API's format.

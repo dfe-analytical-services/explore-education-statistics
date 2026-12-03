@@ -1,5 +1,5 @@
 #nullable enable
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
 
 namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils;
 

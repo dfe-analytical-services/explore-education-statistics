@@ -1,7 +1,7 @@
 #nullable enable
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Tables;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Tables;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Interfaces;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
 
 public interface IParquetDataSetPathResolver
 {

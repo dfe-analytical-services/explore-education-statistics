@@ -1,7 +1,7 @@
 #nullable enable
 using Microsoft.Extensions.DependencyInjection;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 
 public class ParquetV1DataSetWriterFactory(IServiceProvider serviceProvider)
 {
