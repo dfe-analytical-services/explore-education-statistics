@@ -30,7 +30,7 @@ param defaultCacheStaleWhileRevalidateSeconds int = 30
 param publicApiUrl string
 
 @description('The tenant (brand) key for the public site e.g. "ees". Supplied by the pipeline from the environment\'s variable group ("tenant"). Production must always use "ees"!')
-@allowed(['ees'])
+@allowed(['ees', 'egs'])
 param tenant string = 'ees'
 
 @description('''
