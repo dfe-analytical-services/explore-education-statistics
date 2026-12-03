@@ -30,11 +30,9 @@ describe('getCurrentTenant', () => {
     expect(getCurrentTenant()).toBe(eesTenant);
   });
 
-  test('throws when TENANT is an unknown key', () => {
+  test('returns the EES tenant when TENANT is an unknown key', () => {
     process.env.TENANT = 'not-a-tenant';
 
-    expect(() => getCurrentTenant()).toThrow(
-      "Unknown tenant key: 'not-a-tenant'",
-    );
+    expect(getCurrentTenant()).toBe(eesTenant);
   });
 });
