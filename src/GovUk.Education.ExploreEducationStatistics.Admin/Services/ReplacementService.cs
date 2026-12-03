@@ -250,6 +250,7 @@ public class ReplacementService(
         // locations
         dataBlockVersion.Query.LocationIds = dataBlockVersion
             .Query.LocationIds.Select(originalLocationId => locationTargets[originalLocationId])
+            .Distinct()
             .ToList();
     }
 
@@ -339,6 +340,16 @@ public class ReplacementService(
                 locationTargets
             );
         });
+
+        tableHeaders.Columns = DistinctTableHeaders(tableHeaders.Columns);
+        tableHeaders.Rows = DistinctTableHeaders(tableHeaders.Rows);
+        tableHeaders.ColumnGroups = tableHeaders.ColumnGroups.Select(DistinctTableHeaders).ToList();
+        tableHeaders.RowGroups = tableHeaders.RowGroups.Select(DistinctTableHeaders).ToList();
+    }
+
+    private static List<TableHeader> DistinctTableHeaders(List<TableHeader> tableHeaders)
+    {
+        return tableHeaders.DistinctBy(tableHeader => (tableHeader.Type, tableHeader.Value)).ToList();
     }
 
     private static void ReplaceDataBlockTableHeaders(
@@ -461,6 +472,10 @@ public class ReplacementService(
                 }
             }
         });
+
+        mapChart.Map.DataSetConfigs = mapChart
+            .Map.DataSetConfigs.DistinctBy(dataSetConfig => ChartDataSetKey(dataSetConfig.DataSet))
+            .ToList();
     }
 
     private static void ReplaceChartLegendDataSets(
@@ -517,6 +532,11 @@ public class ReplacementService(
                 }
             }
         });
+
+        if (chart.Legend != null)
+        {
+            chart.Legend.Items = chart.Legend.Items.DistinctBy(item => ChartDataSetKey(item.DataSet)).ToList();
+        }
     }
 
     private static void ReplaceChartMajorAxisDataSets(
@@ -573,6 +593,24 @@ public class ReplacementService(
                     }
                 }
             });
+
+        var majorAxis = chart.Axes?.GetValueOrDefault("major");
+
+        if (majorAxis != null)
+        {
+            majorAxis.DataSets = majorAxis.DataSets.DistinctBy(dataSet => ChartDataSetKey(dataSet)).ToList();
+        }
+    }
+
+    private static (Guid?, string, string?, Guid?, string?) ChartDataSetKey(ChartBaseDataSet dataSet)
+    {
+        return (
+            dataSet.Indicator,
+            string.Join(",", dataSet.Filters.Order()),
+            dataSet.Location?.Level,
+            dataSet.Location?.Value,
+            dataSet.TimePeriod
+        );
     }
 
     private async Task ReplaceLinksForFootnote(
