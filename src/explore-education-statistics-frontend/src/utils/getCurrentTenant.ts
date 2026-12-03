@@ -1,12 +1,14 @@
-import eesTenant from '@common/tenants/eesTenant';
+import { getTenant } from '@common/tenants';
 import { Tenant } from '@common/tenants/types';
+import getPublicEnv from '@frontend/utils/publicEnv';
 
 /**
- * Returns the tenant for the current environment, outside React.
+ * Returns the tenant (brand) for the current environment, chosen by the
+ * `TENANT` env var. Returns the EES tenant if it is empty, and throws if it
+ * is an unknown key.
  *
- * For now this always returns the EES tenant. BP2-T2 will change this to
- * read the `TENANT` env var / app setting.
+ * Use this outside React. Components should use `useTenant()` instead.
  */
 export default function getCurrentTenant(): Tenant {
-  return eesTenant;
+  return getTenant(getPublicEnv('TENANT'));
 }

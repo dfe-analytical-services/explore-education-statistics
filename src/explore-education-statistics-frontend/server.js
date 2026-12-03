@@ -7,8 +7,16 @@ const basicAuth = require('express-basic-auth');
 const helmet = require('helmet');
 
 const seoRedirects = require('./redirects');
+const tenantKeys = require('./tenantKeys');
 
 loadEnvConfig(__dirname);
+
+// Check that the configured tenant is one that we support.
+if (process.env.TENANT && !tenantKeys.includes(process.env.TENANT)) {
+  throw new Error(
+    `Unknown TENANT '${process.env.TENANT}'. Expected one of: ${tenantKeys.join(', ')}`,
+  );
+}
 
 if (process.env.APPINSIGHTS_INSTRUMENTATIONKEY) {
   appInsights
