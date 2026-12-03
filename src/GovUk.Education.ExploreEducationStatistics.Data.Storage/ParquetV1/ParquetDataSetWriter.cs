@@ -1,19 +1,18 @@
 #nullable enable
-using Dapper;
 using GovUk.Education.ExploreEducationStatistics.Common.DuckDb;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Tables;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Tables;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Utils;
 using InterpolatedSql.Dapper;
 using Microsoft.Extensions.Logging;
-using static GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.ParquetSqlUtils;
+using static GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.ParquetSqlUtils;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 
 public class ParquetDataSetWriter(IParquetDataSetPathResolver pathResolver, ILogger<ParquetDataSetWriter> logger)
     : IParquetDataSetWriter

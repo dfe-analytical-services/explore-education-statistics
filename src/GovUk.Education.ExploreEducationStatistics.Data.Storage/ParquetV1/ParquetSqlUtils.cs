@@ -1,5 +1,5 @@
 #nullable enable
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 
 public static class ParquetSqlUtils
 {

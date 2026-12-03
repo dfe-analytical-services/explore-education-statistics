@@ -3,7 +3,7 @@ using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Tables;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Tables;
 
 public static class DataTable
 {

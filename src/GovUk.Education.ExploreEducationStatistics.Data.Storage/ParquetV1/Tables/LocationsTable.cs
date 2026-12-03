@@ -3,7 +3,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Tables;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Tables;
 
 public static partial class LocationsTable
 {

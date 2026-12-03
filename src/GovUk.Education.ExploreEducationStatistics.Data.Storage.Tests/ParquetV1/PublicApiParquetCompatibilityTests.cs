@@ -2,11 +2,11 @@
 using Dapper;
 using GovUk.Education.ExploreEducationStatistics.Common.DuckDb;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Tables;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Tables;
 using Xunit;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Parquet;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.ParquetV1;
 
 /// <summary>
 /// Checks that the parquet files can be read by the Public API's queries without changes, by comparing them with

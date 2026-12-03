@@ -2,13 +2,13 @@
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils;
 using Microsoft.Extensions.Logging.Abstractions;
 using static GovUk.Education.ExploreEducationStatistics.Common.Model.TimeIdentifier;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Parquet;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.ParquetV1;
 
 /// <summary>
 /// A small data set written to parquet files in a temporary directory, which is deleted on disposal.

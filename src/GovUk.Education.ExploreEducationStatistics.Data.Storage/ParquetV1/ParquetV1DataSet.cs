@@ -10,13 +10,13 @@ using GovUk.Education.ExploreEducationStatistics.Common.Model.Data.Query;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Tables;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Tables;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Utils;
 using InterpolatedSql.Dapper;
-using static GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.ParquetSqlUtils;
+using static GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.ParquetSqlUtils;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 
 /// <summary>
 /// Reads a data set from parquet files written by <see cref="ParquetDataSetWriter" />.

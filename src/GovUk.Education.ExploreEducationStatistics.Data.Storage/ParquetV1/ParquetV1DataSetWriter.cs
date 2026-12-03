@@ -3,10 +3,10 @@ using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 
 /// <summary>
 /// Writes a data set's indicators, filters and locations as parquet files as soon as each is known, and stages its

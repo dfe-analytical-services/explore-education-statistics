@@ -1,5 +1,5 @@
 #nullable enable
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Tables;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Tables;
 
 public static class FilterOptionsTable
 {

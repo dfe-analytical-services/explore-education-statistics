@@ -6,7 +6,7 @@ using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using Xunit;
 using static GovUk.Education.ExploreEducationStatistics.Common.Model.TimeIdentifier;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Parquet;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.ParquetV1;
 
 public abstract class ParquetV1DataSetTests : IDisposable
 {

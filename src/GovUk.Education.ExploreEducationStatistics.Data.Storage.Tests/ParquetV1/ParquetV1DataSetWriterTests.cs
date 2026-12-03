@@ -2,11 +2,11 @@
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
 using GovUk.Education.ExploreEducationStatistics.Common.Services;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 using Xunit;
 using static GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils.StorageDataSetTestUtils;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Parquet;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.ParquetV1;
 
 public abstract class ParquetV1DataSetWriterTests : IDisposable
 {

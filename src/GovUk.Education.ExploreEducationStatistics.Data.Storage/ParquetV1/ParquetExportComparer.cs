@@ -4,9 +4,9 @@ using System.Text;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet.Tables;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Tables;
 
-namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet;
+namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 
 /// <summary>
 /// Compares a data set exported from StatsDB to parquet files with the StatsDB data set it was exported from.
