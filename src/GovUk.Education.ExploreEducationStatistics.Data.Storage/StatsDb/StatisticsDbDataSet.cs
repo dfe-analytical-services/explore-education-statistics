@@ -5,6 +5,7 @@ using GovUk.Education.ExploreEducationStatistics.Common.Model.Data.Query;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.Parquet;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Utils;
 using Microsoft.EntityFrameworkCore;
@@ -20,12 +21,15 @@ public class StatisticsDbDataSet(
     IAllObservationsMatchedFilterItemsStrategy allObservationsMatchedFilterItemsStrategy,
     ISparseObservationsMatchedFilterItemsStrategy sparseObservationsMatchedFilterItemsStrategy,
     IDenseObservationsMatchedFilterItemsStrategy denseObservationsMatchedFilterItemsStrategy,
-    ILogger<StatisticsDbDataSet> logger
+    ILogger<StatisticsDbDataSet> logger,
+    ParquetV1DataSet? parquetCopy = null
 ) : IStorageDataSet
 {
     private const int PercentageObservationsFoundToUseDenseStrategy = 75;
 
     public Guid SubjectId { get; } = subjectId;
+
+    public ParquetV1DataSet? ParquetCopy { get; } = parquetCopy;
 
     public async Task<List<Observation>> ListObservations(
         IEnumerable<Guid> filterItemIds,
@@ -199,6 +203,11 @@ public class StatisticsDbDataSet(
         await context.Observation.Where(o => o.SubjectId == SubjectId).ExecuteDeleteAsync(cancellationToken);
         await context.Filter.Where(f => f.SubjectId == SubjectId).ExecuteDeleteAsync(cancellationToken);
         await context.IndicatorGroup.Where(ig => ig.SubjectId == SubjectId).ExecuteDeleteAsync(cancellationToken);
+
+        if (ParquetCopy is not null)
+        {
+            await ParquetCopy.Delete(cancellationToken);
+        }
     }
 
     /// <summary>
