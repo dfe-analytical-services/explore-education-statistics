@@ -47,7 +47,7 @@ jobs:
                 templateFile: $(templateFile)
                 paramFile: $(paramFile)
                 bicepConfigDeployName: $(bicepConfigDeployName)
-                additionalParameters: basicAuthEnabled=${{ parameters.basicAuthEnabled }}
+                additionalParameters: basicAuthEnabled=${{ parameters.basicAuthEnabled }} tenant=$(tenant)
 
             - ${{ if or(eq(parameters.slotSwappingBehaviour, 'Swap'), and(ne(parameters.slotSwappingBehaviour, 'No swap'), or(eq(parameters.environment, 'Pre-Prod'), eq(parameters.environment, 'Prod')))) }}:
                 - template: ../tasks/deploy-public-site-container.yml

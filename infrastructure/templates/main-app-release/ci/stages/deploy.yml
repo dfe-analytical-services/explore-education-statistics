@@ -36,6 +36,10 @@ stages:
     lockBehavior: sequential
     condition: ${{ parameters.condition }}
     variables:
+      # The default brand (tenant) key. A variable group's "tenant" overrides this if defined.
+      # Otherwise, the default is "ees".
+      - name: tenant
+        value: ees
       - group: Common - ${{ parameters.environment }}
     jobs:
       - template: ../jobs/deploy-admin.yml
