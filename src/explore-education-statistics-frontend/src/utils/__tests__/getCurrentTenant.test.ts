@@ -1,4 +1,5 @@
 import eesTenant from '@common/tenants/eesTenant';
+import egsTenant from '@common/tenants/egsTenant';
 import getCurrentTenant from '@frontend/utils/getCurrentTenant';
 
 describe('getCurrentTenant', () => {
@@ -13,6 +14,12 @@ describe('getCurrentTenant', () => {
   });
 
   test('returns the tenant for the TENANT key', () => {
+    process.env.TENANT = 'egs';
+
+    expect(getCurrentTenant()).toBe(egsTenant);
+  });
+
+  test('returns the EES tenant when TENANT is `ees`', () => {
     process.env.TENANT = 'ees';
 
     expect(getCurrentTenant()).toBe(eesTenant);

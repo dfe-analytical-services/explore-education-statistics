@@ -1,4 +1,4 @@
-export type TenantKey = 'ees';
+export type TenantKey = 'ees' | 'egs';
 
 /**
  * Service names leave out the word "service", which templates add where
