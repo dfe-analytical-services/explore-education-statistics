@@ -29,7 +29,7 @@ public class StorageDataSetResolver(
 
         var subjectId = dataFile.SubjectId.Value;
 
-        return CreateStorageDataSet(subjectId, dataFile.DataStorageVersion)
+        return BuildStorageDataSet(subjectId, dataFile.DataStorageVersion)
             ?? throw new InvalidOperationException($"No data storage version recorded for data file {dataFile.Id}");
     }
 
@@ -40,10 +40,10 @@ public class StorageDataSetResolver(
             .Select(file => file.DataStorageVersion)
             .SingleOrDefaultAsync(cancellationToken);
 
-        return CreateStorageDataSet(subjectId, dataStorageVersion);
+        return BuildStorageDataSet(subjectId, dataStorageVersion);
     }
 
-    private IStorageDataSet? CreateStorageDataSet(Guid subjectId, DataStorageVersion? dataStorageVersion)
+    private IStorageDataSet? BuildStorageDataSet(Guid subjectId, DataStorageVersion? dataStorageVersion)
     {
         return dataStorageVersion switch
         {
