@@ -103,11 +103,10 @@ public class ParquetDataSetService(
         await dataSetWriter.StartObservations(filters, indicators, resumeFromCsvRow: null, cancellationToken);
 
         await using var statisticsDbContext = dbContextSupplier.CreateDbContext<StatisticsDbContext>();
+        // EF buffers the whole result set under a retrying execution strategy, so stream through a context without one.
+        await using var streamingStatisticsDbContext = dbContextSupplier.CreateDbContextDelegate<StatisticsDbContext>();
 
-        // @MarkFix This isn't streamed. The context's retrying execution strategy makes EF buffer the whole result set,
-        // which is a row per observation filter item for the entire data set. Page it by observation id instead, or
-        // run it on a context without the retrying strategy.
-        var observations = statisticsDbContext
+        var observations = streamingStatisticsDbContext
             .Observation.AsNoTracking()
             .Include(observation => observation.FilterItems)
             .Where(observation => observation.SubjectId == subjectId)
