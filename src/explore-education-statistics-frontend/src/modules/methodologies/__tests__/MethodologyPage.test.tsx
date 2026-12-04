@@ -1,5 +1,6 @@
 import MethodologyPage from '@frontend/pages/methodology/[methodology]';
 import render from '@common-test/render';
+import testTenant from '@common-test/testTenant';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
@@ -57,6 +58,20 @@ describe('MethodologyPage', () => {
     expect(relatedInformationLinks[3]).toHaveTextContent(
       'Education statistics: glossary',
     );
+  });
+
+  test('renders the glossary link using the subject from a different tenant', () => {
+    render(<MethodologyPage data={testMethodology} />, { tenant: testTenant });
+
+    const relatedInformationNav = screen.getByRole('navigation', {
+      name: 'Related information',
+    });
+
+    expect(
+      within(relatedInformationNav).getByRole('link', {
+        name: 'Testing statistics: glossary',
+      }),
+    ).toHaveAttribute('href', '/glossary');
   });
 
   test('renders the methodology content', () => {
