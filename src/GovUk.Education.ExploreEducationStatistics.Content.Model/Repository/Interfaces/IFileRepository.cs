@@ -5,6 +5,9 @@ namespace GovUk.Education.ExploreEducationStatistics.Content.Model.Repository.In
 
 public interface IFileRepository
 {
+    // At least the data processor's functionTimeout, so a claim this old can't belong to an export still running.
+    public static readonly TimeSpan ParquetExportClaimTimeout = TimeSpan.FromHours(4);
+
     public Task Delete(Guid id);
 
     public Task<File> Get(Guid id);
@@ -18,4 +21,8 @@ public interface IFileRepository
         Guid createdById,
         Guid? newFileId = null
     );
+
+    Task<bool> ClaimParquetExport(Guid id, DateTime now, CancellationToken cancellationToken = default);
+
+    Task ReleaseParquetExport(Guid id, CancellationToken cancellationToken = default);
 }
