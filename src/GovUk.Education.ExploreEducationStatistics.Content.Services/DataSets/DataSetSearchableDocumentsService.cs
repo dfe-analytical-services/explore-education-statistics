@@ -48,7 +48,7 @@ public class DataSetSearchableDocumentsService(ContentDbContext contentDbContext
     public async Task<DataSetSearchableDocumentKeyDto[]> GetDataSetSearchableDocumentKeys(
         CancellationToken cancellationToken = default
     ) =>
-        await DataSetReleaseFilesOf(contentDbContext.ReleaseVersions.LatestReleaseVersions(publishedOnly: true))
+        await DataSetReleaseFilesOfLatestPublishedReleaseVersions()
             .Select(rf => new DataSetSearchableDocumentKeyDto
             {
                 PublicationId = rf.ReleaseVersion.Release.PublicationId,
@@ -60,7 +60,7 @@ public class DataSetSearchableDocumentsService(ContentDbContext contentDbContext
     public async Task<DataSetSearchableDocumentPublicationDto[]> GetDataSetSearchableDocumentPublications(
         CancellationToken cancellationToken = default
     ) =>
-        await DataSetReleaseFilesOf(contentDbContext.ReleaseVersions.LatestReleaseVersions(publishedOnly: true))
+        await DataSetReleaseFilesOfLatestPublishedReleaseVersions()
             .Select(rf => new DataSetSearchableDocumentPublicationDto
             {
                 PublicationId = rf.ReleaseVersion.Release.PublicationId,
@@ -86,6 +86,16 @@ public class DataSetSearchableDocumentsService(ContentDbContext contentDbContext
 
     private IQueryable<ReleaseFile> DataSetReleaseFilesOf(IQueryable<ReleaseVersion> releaseVersions) =>
         DataSetReleaseFiles().Join(releaseVersions, rf => rf.ReleaseVersionId, rv => rv.Id, (rf, _) => rf);
+
+    private IQueryable<ReleaseFile> DataSetReleaseFilesOfLatestPublishedReleaseVersions() =>
+        DataSetReleaseFilesOf(contentDbContext.ReleaseVersions.LatestReleaseVersions(publishedOnly: true))
+            // When publishing a release version, the Publisher saves the release version's Published date first and
+            // the publication's LatestPublishedReleaseVersionId afterwards, in separate calls with no transaction.
+            // For a publication's first release version, this means there's a moment where the release version is
+            // published but the publication has no LatestPublishedReleaseVersionId yet.
+            // Excluding publications in this state keeps the results consistent with the other endpoints that use
+            // GetPublicationBySlug, which for validation only finds publications with a LatestPublishedReleaseVersionId.
+            .Where(rf => rf.ReleaseVersion.Release.Publication.LatestPublishedReleaseVersionId != null);
 
     private static async Task<DataSetSearchableDocumentDto[]> GetDataSetSearchableDocuments(
         IQueryable<ReleaseFile> releaseFiles,

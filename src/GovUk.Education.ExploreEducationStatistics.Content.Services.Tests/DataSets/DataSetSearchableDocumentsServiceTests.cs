@@ -804,6 +804,34 @@ public abstract class DataSetSearchableDocumentsServiceTests
         }
 
         [Fact]
+        public async Task WhenPublicationIsBeingPublishedForTheFirstTime_ExcludesPublication()
+        {
+            // Arrange
+            // The Publisher is in the process of publishing the release version but the publication's latest published release
+            // version has not been saved yet.
+            Publication publication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+            publication.LatestPublishedReleaseVersion = null;
+            publication.LatestPublishedReleaseVersionId = null;
+
+            var contextId = await SeedDatabase(
+                [publication],
+                GenerateDataSetReleaseFiles(publication.Releases[0].Versions[0])
+            );
+
+            await using var context = InMemoryContentDbContext(contextId);
+            var sut = BuildService(context);
+
+            // Act
+            var actual = await sut.GetDataSetSearchableDocumentKeys();
+
+            // Assert
+            Assert.Empty(actual);
+        }
+
+        [Fact]
         public async Task WhenNoDataSets_ReturnsEmpty()
         {
             // Arrange
@@ -898,6 +926,34 @@ public abstract class DataSetSearchableDocumentsServiceTests
             ];
 
             Assert.Equal(expected, actual);
+        }
+
+        [Fact]
+        public async Task WhenPublicationIsBeingPublishedForTheFirstTime_ExcludesPublication()
+        {
+            // Arrange
+            // The Publisher is in the process of publishing the release version but the publication's latest published release
+            // version has not been saved yet.
+            Publication publication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+            publication.LatestPublishedReleaseVersion = null;
+            publication.LatestPublishedReleaseVersionId = null;
+
+            var contextId = await SeedDatabase(
+                [publication],
+                GenerateDataSetReleaseFiles(publication.Releases[0].Versions[0])
+            );
+
+            await using var context = InMemoryContentDbContext(contextId);
+            var sut = BuildService(context);
+
+            // Act
+            var actual = await sut.GetDataSetSearchableDocumentPublications();
+
+            // Assert
+            Assert.Empty(actual);
         }
 
         [Fact]
