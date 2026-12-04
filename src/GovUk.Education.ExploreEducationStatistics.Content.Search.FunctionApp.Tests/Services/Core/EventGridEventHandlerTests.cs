@@ -12,9 +12,6 @@ public class EventGridEventHandlerTests
     private EventGridEventHandler GetSut() => new(_loggerMockBuilder.Build());
 
     [Fact]
-    public void Can_instantiate_SUT() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task GivenEvent_WhenHasPayload_ThenHandlerIsCalledWithPayload()
     {
         // ARRANGE

@@ -14,9 +14,6 @@ public class OnReleaseVersionPublishedFunctionTests
     private OnReleaseVersionPublishedFunction GetSut() =>
         new(new EventGridEventHandler(new NullLogger<EventGridEventHandler>()));
 
-    [Fact]
-    public void Can_instantiate_Sut() => Assert.NotNull(GetSut());
-
     [Theory]
     [MemberData(nameof(TheoryDatas.Blank.Strings), MemberType = typeof(TheoryDatas.Blank))]
     public async Task GivenEvent_WhenPayloadDoesNotContainPublicationSlug_ThenEmptyIsReturned(string? blankString)

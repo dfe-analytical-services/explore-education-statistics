@@ -29,9 +29,6 @@ public class RemoveDataSetDocumentsFunctionTests
         );
 
     [Fact]
-    public void CanInstantiateSut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task WhenMessageHasPublicationIdOnly_ThenDataSetDocumentsOfPublicationRemoved()
     {
         var message = new RemoveDataSetDocumentsMessageDto { PublicationId = PublicationId };
