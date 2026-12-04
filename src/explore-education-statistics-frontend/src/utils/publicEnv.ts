@@ -19,6 +19,7 @@ export interface PublicEnv {
   PUBLIC_API_BASE_URL: string;
   PUBLIC_API_DOCS_URL: string;
   PUBLIC_URL: string;
+  TENANT: string;
 }
 
 export type PublicEnvKey = keyof PublicEnv;
@@ -33,6 +34,7 @@ export const publicEnvKeys = [
   'PUBLIC_API_BASE_URL',
   'PUBLIC_API_DOCS_URL',
   'PUBLIC_URL',
+  'TENANT',
 ] as const satisfies readonly PublicEnvKey[];
 
 export const publicEnvElementId = '__PUBLIC_ENV__';
