@@ -1,4 +1,6 @@
 import Accordion from '@common/components/Accordion';
+import { useTenant } from '@common/contexts/TenantContext';
+import upperFirst from 'lodash/upperFirst';
 import AccordionSection from '@common/components/AccordionSection';
 import Details from '@common/components/Details';
 import FormattedDate from '@common/components/FormattedDate';
@@ -26,6 +28,10 @@ interface Props {
 }
 
 const MethodologyPage: NextPage<Props> = ({ data }) => {
+  const {
+    service: { subjectMidSentence },
+  } = useTenant();
+
   const owningPublication = data.publications.find(
     publication => publication.owner === true,
   );
@@ -135,7 +141,9 @@ const MethodologyPage: NextPage<Props> = ({ data }) => {
                 <Link to="/find-statistics">Find statistics and data</Link>
               </li>
               <li>
-                <Link to="/glossary">Education statistics: glossary</Link>
+                <Link to="/glossary">
+                  {upperFirst(subjectMidSentence)} statistics: glossary
+                </Link>
               </li>
             </ul>
 

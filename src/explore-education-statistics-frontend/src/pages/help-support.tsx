@@ -1,5 +1,6 @@
 import { useTenant } from '@common/contexts/TenantContext';
 import InsetText from '@common/components/InsetText';
+import upperFirst from 'lodash/upperFirst';
 import formatOrganisationPossessive from '@common/tenants/utils/formatOrganisationPossessive';
 import Link from '@frontend/components/Link';
 import Page from '@frontend/components/Page';
@@ -7,7 +8,7 @@ import React from 'react';
 
 function HelpSupportPage() {
   const {
-    service: { nameStartSentence, nameMidSentence },
+    service: { nameStartSentence, nameMidSentence, subjectMidSentence },
     organisation,
     contactEmail,
     officialStatisticsStandardsUrl,
@@ -35,7 +36,8 @@ function HelpSupportPage() {
                 new tab)
               </a>{' '}
               to make it easier for you to find, access, navigate and understand
-              the range of education-related statistics and data it provides.
+              the range of {subjectMidSentence}-related statistics and data it
+              provides.
             </p>
             <p>
               All the statistics and data published this service are produced in
@@ -78,13 +80,17 @@ function HelpSupportPage() {
               To find out about the methodology behind the specific statistics
               and data set currently published via the service and how and why
               they're collected and published browse our{' '}
-              <Link to="/methodology">Education statistics: methodology</Link>{' '}
+              <Link to="/methodology">
+                {upperFirst(subjectMidSentence)} statistics: methodology
+              </Link>{' '}
               section.
             </p>
             <p>
-              For a list of definitions and terms used across education
-              statistics and data visit our{' '}
-              <Link to="/glossary">Education statistics: glossary</Link>{' '}
+              For a list of definitions and terms used across{' '}
+              {subjectMidSentence} statistics and data visit our{' '}
+              <Link to="/glossary">
+                {upperFirst(subjectMidSentence)} statistics: glossary
+              </Link>{' '}
               section.
             </p>
           </section>
