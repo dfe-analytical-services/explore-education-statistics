@@ -165,9 +165,10 @@ public class ParquetDataSetWriter(IParquetDataSetPathResolver pathResolver, ILog
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var filterItemIdsByFilterId = observation
-                .FilterItems.Where(item => item.FilterId.HasValue)
-                .ToDictionary(item => item.FilterId!.Value, item => item.FilterItemId);
+            var filterItemIdsByFilterId = observation.FilterItems.ToDictionary(
+                item => item.FilterId!.Value,
+                item => item.FilterItemId
+            );
 
             var row = appender
                 .CreateRow()
