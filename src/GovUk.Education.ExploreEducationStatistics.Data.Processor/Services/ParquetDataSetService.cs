@@ -20,6 +20,7 @@ public class ParquetDataSetService(
     IDbContextSupplier dbContextSupplier,
     StatisticsDbDataSetFactory statisticsDbDataSetFactory,
     ParquetV1DataSetWriterFactory parquetV1DataSetWriterFactory,
+    ParquetV1DataSetFactory parquetV1DataSetFactory,
     IFileRepository fileRepository,
     DateTimeProvider dateTimeProvider,
     ILogger<ParquetDataSetService> logger
@@ -59,6 +60,19 @@ public class ParquetDataSetService(
         try
         {
             await WriteParquetFiles(contentDbContext, file, subjectId, cancellationToken);
+        }
+        catch
+        {
+            try
+            {
+                await parquetV1DataSetFactory.Create(subjectId).Delete();
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Failed to delete the partial parquet export of data file {FileId}", fileId);
+            }
+
+            throw;
         }
         finally
         {

@@ -135,7 +135,7 @@ public abstract class ParquetDataSetServiceTests : IDisposable
         }
 
         [Fact]
-        public async Task StagedCountDiffersFromStatsDb_ThrowsWithoutSettingHasParquet()
+        public async Task StagedCountDiffersFromStatsDb_ThrowsAndDeletesParquetFiles()
         {
             var file = await SeedDataSet(hasParquet: false);
 
@@ -181,6 +181,8 @@ public abstract class ParquetDataSetServiceTests : IDisposable
             );
 
             VerifyAllMocks(fileRepository);
+
+            Assert.False(Directory.Exists(_testDataSet.PathResolver.DirectoryPath(_testDataSet.SubjectId)));
 
             await using var contentDbContext = InMemoryContentDbContext(_contentDbContextId);
             Assert.False(contentDbContext.Files.Single(f => f.Id == file.Id).HasParquet);
@@ -257,6 +259,7 @@ public abstract class ParquetDataSetServiceTests : IDisposable
                 writer,
                 _testDataSet.PathResolver
             ),
+            BuildParquetV1DataSetFactory(_testDataSet.PathResolver),
             fileRepository ?? Mock.Of<IFileRepository>(Strict),
             new DateTimeProvider(_now),
             Mock.Of<ILogger<ParquetDataSetService>>()
