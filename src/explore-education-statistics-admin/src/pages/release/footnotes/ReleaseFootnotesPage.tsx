@@ -1,7 +1,9 @@
 import Button from '@common/components/Button';
 import ButtonLink from '@admin/components/ButtonLink';
 import Link from '@admin/components/Link';
+import RolloverReviewBanner from '@admin/pages/release/components/RolloverReviewBanner';
 import FootnotesList from '@admin/pages/release/footnotes/components/FootnotesList';
+import releaseVersionQueries from '@admin/queries/releaseVersionQueries';
 import {
   releaseDataRoute,
   releaseFootnotesCreateRoute,
@@ -14,6 +16,7 @@ import LoadingSpinner from '@common/components/LoadingSpinner';
 import WarningMessage from '@common/components/WarningMessage';
 import useAsyncHandledRetry from '@common/hooks/useAsyncHandledRetry';
 import useToggle from '@common/hooks/useToggle';
+import { useQueryClient } from '@tanstack/react-query';
 import classNames from 'classnames';
 import React from 'react';
 import { generatePath, useParams } from 'react-router';
@@ -22,6 +25,7 @@ const ReleaseFootnotesPage = () => {
   const { publicationId, releaseVersionId } =
     useParams<ReleaseRouteParams>() as ReleaseRouteParams;
   const [isReordering, toggleIsReordering] = useToggle(false);
+  const queryClient = useQueryClient();
 
   const { value: canUpdateRelease = false, isLoading: isPermissionLoading } =
     useAsyncHandledRetry(
@@ -128,6 +132,11 @@ const ReleaseFootnotesPage = () => {
             setFootnotes({
               value: footnotes?.filter(f => f.id !== footnote.id),
             });
+            await queryClient.invalidateQueries({
+              queryKey:
+                releaseVersionQueries.getRolloverReviewSummary(releaseVersionId)
+                  .queryKey,
+            });
           }}
           onReorder={handleReorder}
         />
@@ -146,6 +155,7 @@ const ReleaseFootnotesPage = () => {
           critical to understanding the data in the table or chart it refers to.
         </p>
       </InsetText>
+      <RolloverReviewBanner tab="footnotes" />
       {!canUpdateRelease && (
         <WarningMessage>
           This release has been approved, and can no longer be updated.

@@ -1,6 +1,8 @@
 import DataUploadsPermissions from '@admin/pages/release/data/types/dataUploadsPermissions';
 import { useAuthContext } from '@admin/contexts/AuthContext';
+import RolloverReviewBanner from '@admin/pages/release/components/RolloverReviewBanner';
 import releaseDataFileQueries from '@admin/queries/releaseDataFileQueries';
+import releaseVersionQueries from '@admin/queries/releaseVersionQueries';
 import dataReplacementService from '@admin/services/dataReplacementService';
 import permissionService from '@admin/services/permissionService';
 import releaseDataFileService, {
@@ -217,8 +219,14 @@ export default function ReleaseDataUploadsSection({
       setAllDataFiles(files =>
         files?.filter(dataFile => dataFile.id !== deletedFileId),
       );
+
+      await queryClient.invalidateQueries({
+        queryKey:
+          releaseVersionQueries.getRolloverReviewSummary(releaseVersionId)
+            .queryKey,
+      });
     },
-    [setAllDataFiles],
+    [queryClient, releaseVersionId, setAllDataFiles],
   );
 
   const handleDeleteUpload = refreshDataFileLists;
@@ -251,6 +259,8 @@ export default function ReleaseDataUploadsSection({
       <h2>Add data file to release</h2>
 
       <DataUploadsGuidance />
+
+      <RolloverReviewBanner tab="dataUploads" />
 
       {canUpdateRelease ? (
         <DataFileUploadForm
