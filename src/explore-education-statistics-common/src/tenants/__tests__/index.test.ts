@@ -1,4 +1,5 @@
 import eesTenant from '@common/tenants/eesTenant';
+import egsTenant from '@common/tenants/egsTenant';
 import { getTenant, isTenantKey, tenants } from '@common/tenants/index';
 import { Tenant } from '@common/tenants/types';
 
@@ -24,6 +25,7 @@ describe('tenants', () => {
   describe('isTenantKey', () => {
     test('returns true for a known tenant key', () => {
       expect(isTenantKey('ees')).toBe(true);
+      expect(isTenantKey('egs')).toBe(true);
     });
 
     test('returns false for an unknown tenant key', () => {
@@ -48,6 +50,10 @@ describe('tenants', () => {
 
     test('returns the EES tenant for the `ees` key', () => {
       expect(getTenant('ees')).toBe(eesTenant);
+    });
+
+    test('returns the EGS tenant for the `egs` key', () => {
+      expect(getTenant('egs')).toBe(egsTenant);
     });
 
     test('throws for an unknown key', () => {
