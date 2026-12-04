@@ -3,6 +3,8 @@ import RelatedInformation from '@common/components/RelatedInformation';
 import themeService, { MethodologyTheme } from '@common/services/themeService';
 import { logEvent } from '@frontend/services/googleAnalyticsService';
 import Accordion from '@common/components/Accordion';
+import { useTenant } from '@common/contexts/TenantContext';
+import upperFirst from 'lodash/upperFirst';
 import Link from '@frontend/components/Link';
 import Page from '@frontend/components/Page';
 import PageSearchFormWithAnalytics from '@frontend/components/PageSearchFormWithAnalytics';
@@ -16,24 +18,28 @@ interface Props {
 }
 
 const MethodologyIndexPage: NextPage<Props> = ({ themes = [] }) => {
+  const {
+    service: { subjectMidSentence },
+  } = useTenant();
+
   return (
     <Page
       title="Methodologies"
       pageMeta={{
-        description:
-          'Browse to find out about the methodology behind specific education statistics and data',
+        description: `Browse to find out about the methodology behind specific ${subjectMidSentence} statistics and data`,
       }}
     >
       <div className="govuk-grid-row">
         <div className="govuk-grid-column-two-thirds">
           <p className="govuk-body-l">
-            Browse to find out about the methodology behind specific education
-            statistics and data and how and why they're collected and published.
+            Browse to find out about the methodology behind specific{' '}
+            {subjectMidSentence} statistics and data and how and why they're
+            collected and published.
           </p>
           {themes.length > 0 && (
             <PageSearchFormWithAnalytics
               elementSelectors={['li', 'h2']}
-              inputLabel="Search to find the methodology behind specific education statistics and data."
+              inputLabel={`Search to find the methodology behind specific ${subjectMidSentence} statistics and data.`}
             />
           )}
         </div>
@@ -44,7 +50,9 @@ const MethodologyIndexPage: NextPage<Props> = ({ themes = [] }) => {
                 <Link to="/find-statistics">Find statistics and data</Link>
               </li>
               <li>
-                <Link to="/glossary">Education statistics: glossary</Link>
+                <Link to="/glossary">
+                  {upperFirst(subjectMidSentence)} statistics: glossary
+                </Link>
               </li>
             </ul>
           </RelatedInformation>
