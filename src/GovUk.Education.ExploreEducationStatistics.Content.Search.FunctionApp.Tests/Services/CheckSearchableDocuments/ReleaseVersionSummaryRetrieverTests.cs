@@ -21,14 +21,15 @@ public class ReleaseVersionSummaryRetrieverTests
         // Arrange
         var publications = Enumerable
             .Range(0, 3)
-            .Select(i => new PublicationInfo
+            .Select(i => new ReleaseDocumentPublication
             {
+                PublicationId = Guid.NewGuid(),
                 PublicationSlug = $"publication-slug-{i}",
                 LatestReleaseSlug = $"release-slug-{i}",
             })
             .ToArray();
 
-        _contentApiClient.WhereHasPublications(publications);
+        _contentApiClient.WhereHasReleaseDocumentPublications(publications);
 
         var sut = GetSut();
 
@@ -53,14 +54,15 @@ public class ReleaseVersionSummaryRetrieverTests
         // Arrange
         var publications = Enumerable
             .Range(0, 3)
-            .Select(i => new PublicationInfo
+            .Select(i => new ReleaseDocumentPublication
             {
+                PublicationId = Guid.NewGuid(),
                 PublicationSlug = $"publication-slug-{i}",
                 LatestReleaseSlug = $"release-slug-{i}",
             })
             .ToArray();
 
-        _contentApiClient.WhereHasPublications(publications);
+        _contentApiClient.WhereHasReleaseDocumentPublications(publications);
 
         // Given duff data, this call can fail
         _contentApiClient.WhereGetReleaseVersionSummaryThrows(

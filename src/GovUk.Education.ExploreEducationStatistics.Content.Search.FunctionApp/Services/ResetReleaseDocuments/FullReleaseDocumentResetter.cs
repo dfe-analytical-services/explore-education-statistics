@@ -14,9 +14,9 @@ public class FullReleaseDocumentResetter(
     {
         logger.LogInformation("Executing Full Release Document Reset");
 
-        // Get list of all live publications before deleting anything, so that a failure to get them does not leave an
-        // empty container
-        var publications = await contentApiClient.GetAllLivePublicationInfos(cancellationToken);
+        // Get the publications which have release documents before deleting anything, so that a failure to get them
+        // does not leave an empty container
+        var publications = await contentApiClient.GetReleaseDocumentPublications(cancellationToken: cancellationToken);
 
         // Delete all release documents
         var removed = await releaseDocumentRemover.RemoveAllReleaseDocuments(cancellationToken);

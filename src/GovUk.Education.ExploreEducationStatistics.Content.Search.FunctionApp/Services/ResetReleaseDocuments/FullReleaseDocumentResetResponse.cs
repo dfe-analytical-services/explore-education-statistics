@@ -7,7 +7,7 @@ public record FullReleaseDocumentResetResponse
     /// <summary>
     /// The publications whose release documents need to be created again.
     /// </summary>
-    public required PublicationInfo[] Publications { get; init; }
+    public required ReleaseDocumentPublication[] Publications { get; init; }
 
     public required int RemovedBlobCount { get; init; }
 }
