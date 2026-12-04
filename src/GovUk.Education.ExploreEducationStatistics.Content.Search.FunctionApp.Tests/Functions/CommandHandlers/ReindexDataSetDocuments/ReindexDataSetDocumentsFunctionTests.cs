@@ -25,9 +25,6 @@ public class ReindexDataSetDocumentsFunctionTests
         );
 
     [Fact]
-    public void CanInstantiateSut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task WhenMessageReceived_ThenDataSetIndexerRun()
     {
         await GetSut()

@@ -13,9 +13,6 @@ public class OnPublicationLatestPublishedReleaseReorderedFunctionTests
     private OnPublicationLatestPublishedReleaseReorderedFunction GetSut() =>
         new(new EventGridEventHandler(new NullLogger<EventGridEventHandler>()));
 
-    [Fact]
-    public void Can_instantiate_Sut() => Assert.NotNull(GetSut());
-
     [Theory]
     [MemberData(nameof(TheoryDatas.Blank.Bools), MemberType = typeof(TheoryDatas.Blank))]
     public async Task GivenEvent_WhenPayloadContainsSlugAndPublicationIsNotArchived_ThenRefreshReleaseDocumentsReturned(

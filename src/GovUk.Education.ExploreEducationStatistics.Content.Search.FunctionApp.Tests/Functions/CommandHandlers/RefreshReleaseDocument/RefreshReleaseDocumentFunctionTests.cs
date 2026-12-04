@@ -14,9 +14,6 @@ public class RefreshReleaseDocumentFunctionTests
         new(_releaseDocumentCreatorMockBuilder.Build(), new TestableCommandHandler());
 
     [Fact]
-    public void Can_instantiate_SUT() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task WhenMessageWithPublicationSlug_ThenDocumentCreatorCalled()
     {
         // ARRANGE

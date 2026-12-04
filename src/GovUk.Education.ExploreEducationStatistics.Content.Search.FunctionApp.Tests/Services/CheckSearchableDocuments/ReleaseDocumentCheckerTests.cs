@@ -21,9 +21,6 @@ public class ReleaseDocumentCheckerTests
         );
 
     [Fact]
-    public void Can_instantiate_Sut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task WhenChecked_ThenBlobsAreListedForReleaseDocumentsContainer()
     {
         // Arrange

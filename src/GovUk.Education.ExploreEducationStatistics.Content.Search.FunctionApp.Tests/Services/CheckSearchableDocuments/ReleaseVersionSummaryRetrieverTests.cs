@@ -13,9 +13,6 @@ public class ReleaseVersionSummaryRetrieverTests
         new(() => _contentApiClient.Build(), new NullLogger<ReleaseVersionSummaryRetriever>());
 
     [Fact]
-    public void CanInstantiateSut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task GivenSomePublications_WhenGetAllPublishedReleaseVersionSummaries_ThenReturnsPublicationsAndReleaseInformation()
     {
         // Arrange

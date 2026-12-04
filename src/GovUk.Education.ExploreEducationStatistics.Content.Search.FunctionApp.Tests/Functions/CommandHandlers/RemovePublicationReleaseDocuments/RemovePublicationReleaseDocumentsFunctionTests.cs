@@ -18,9 +18,6 @@ public class RemovePublicationReleaseDocumentsFunctionTests
         );
 
     [Fact]
-    public void CanInstantiateSut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task WhenMessageContainsSlug_ThenDocumentRemoverCalled()
     {
         var command = new RemovePublicationReleaseDocumentsMessageDto { PublicationSlug = "publication-slug" };

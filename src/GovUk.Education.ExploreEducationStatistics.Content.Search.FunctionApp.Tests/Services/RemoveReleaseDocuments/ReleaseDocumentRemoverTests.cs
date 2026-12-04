@@ -17,12 +17,6 @@ public class ReleaseDocumentRemoverTests
             Microsoft.Extensions.Options.Options.Create(_appOptions)
         );
 
-    public class BasicTests : ReleaseDocumentRemoverTests
-    {
-        [Fact]
-        public void CanInstantiateSut() => Assert.NotNull(GetSut());
-    }
-
     public class RemovePublicationReleaseDocumentsTests : ReleaseDocumentRemoverTests
     {
         [Fact]
