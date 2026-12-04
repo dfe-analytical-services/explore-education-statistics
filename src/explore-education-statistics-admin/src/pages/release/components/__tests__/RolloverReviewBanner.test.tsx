@@ -177,7 +177,51 @@ describe('RolloverReviewBanner', () => {
   });
 
   describe('Footnotes tab', () => {
-    test('shows both messages using the footnote counts', async () => {
+    test('shows only the data file message when every footnote is waiting on its data file', async () => {
+      releaseVersionService.getRolloverReviewSummary.mockResolvedValue({
+        ...nothingToReview,
+        footnotes: {
+          awaitingDataFile: 2,
+          dataFilesAwaited: 1,
+          readyToValidate: 0,
+        },
+      });
+
+      renderBanner('footnotes');
+
+      const banner = await screen.findByTestId('rollover-action-banner');
+      expect(within(banner).getAllByRole('listitem')).toHaveLength(1);
+
+      const link = within(banner).getByRole('link', {
+        name: '1 unchanged data file copied from Academic year 2024/25, please validate before updating 2 footnotes',
+      });
+      expect(link).toHaveAttribute(
+        'href',
+        '/publication/publication-1/release/release-1/data#data-uploads',
+      );
+    });
+
+    test('shows only the footnotes message when none are waiting on a data file', async () => {
+      releaseVersionService.getRolloverReviewSummary.mockResolvedValue({
+        ...nothingToReview,
+        footnotes: {
+          awaitingDataFile: 0,
+          dataFilesAwaited: 0,
+          readyToValidate: 1,
+        },
+      });
+
+      renderBanner('footnotes');
+
+      const banner = await screen.findByTestId('rollover-action-banner');
+      expect(within(banner).getAllByRole('listitem')).toHaveLength(1);
+      expect(within(banner).queryByRole('link')).not.toBeInTheDocument();
+      expect(banner).toHaveTextContent(
+        '1 footnote unchanged from rollover, please check highlighted footnotes',
+      );
+    });
+
+    test('shows both messages when some footnotes are waiting and some are ready', async () => {
       releaseVersionService.getRolloverReviewSummary.mockResolvedValue({
         ...nothingToReview,
         footnotes: {
@@ -203,9 +247,16 @@ describe('RolloverReviewBanner', () => {
     });
 
     test('renders nothing once no footnotes need review', async () => {
-      releaseVersionService.getRolloverReviewSummary.mockResolvedValue(
-        nothingToReview,
-      );
+      releaseVersionService.getRolloverReviewSummary.mockResolvedValue({
+        ...nothingToReview,
+        // Not shown on this tab.
+        dataFilesNeedingReview: 1,
+        dataBlocks: {
+          awaitingDataFile: 1,
+          dataFilesAwaited: 1,
+          readyToValidate: 1,
+        },
+      });
 
       renderBanner('footnotes');
 
