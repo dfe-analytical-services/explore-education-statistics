@@ -1,10 +1,12 @@
 import ButtonLink from '@admin/components/ButtonLink';
 import Link from '@admin/components/Link';
+import RolloverReviewBanner from '@admin/pages/release/components/RolloverReviewBanner';
 import DataBlockDeletePlanModal from '@admin/pages/release/datablocks/components/DataBlockDeletePlanModal';
 import FeaturedTablesTable from '@admin/pages/release/datablocks/components/FeaturedTablesTable';
 import dataBlockQueries from '@admin/queries/dataBlockQueries';
 import featuredTableQueries from '@admin/queries/featuredTableQueries';
 import permissionQueries from '@admin/queries/permissionQueries';
+import releaseVersionQueries from '@admin/queries/releaseVersionQueries';
 import {
   releaseDataBlockCreateRoute,
   releaseDataBlockEditRoute,
@@ -95,6 +97,11 @@ const ReleaseDataBlocksPage = () => {
         queryClient.invalidateQueries({
           queryKey: listFeaturedTablesQuery.queryKey,
         }),
+        queryClient.invalidateQueries({
+          queryKey:
+            releaseVersionQueries.getRolloverReviewSummary(releaseVersionId)
+              .queryKey,
+        }),
       ]);
     },
     [
@@ -103,6 +110,7 @@ const ReleaseDataBlocksPage = () => {
       listDataBlocksQuery.queryKey,
       listFeaturedTablesQuery.queryKey,
       queryClient,
+      releaseVersionId,
     ],
   );
 
@@ -173,6 +181,8 @@ const ReleaseDataBlocksPage = () => {
           publication is selected via the table builder.
         </p>
       </InsetText>
+
+      <RolloverReviewBanner tab="dataBlocks" />
 
       {canUpdateRelease && dataBlocks.length > 5 && (
         <ButtonLink to={createPath}>Create data block</ButtonLink>
