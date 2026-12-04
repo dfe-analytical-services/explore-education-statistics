@@ -83,7 +83,7 @@ describe('ReleaseExploreDataPage', () => {
       }),
     ).toHaveAttribute(
       'href',
-      '/data-catalogue?themeId=test-theme-id&publicationId=publication-summary-1&releaseVersionId=release-version-summary-1',
+      '/data-catalogue?publicationId=publication-summary-1&releaseVersionId=release-version-summary-1',
     );
 
     const featuredTablesSection = screen.getByTestId('featured-tables-section');
@@ -262,7 +262,7 @@ describe('ReleaseExploreDataPage', () => {
       }),
     ).toHaveAttribute(
       'href',
-      '/data-catalogue?themeId=test-theme-id&publicationId=publication-summary-1&releaseVersionId=release-version-summary-1',
+      '/data-catalogue?publicationId=publication-summary-1&releaseVersionId=release-version-summary-1',
     );
 
     expect(

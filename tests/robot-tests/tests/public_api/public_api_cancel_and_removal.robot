@@ -170,18 +170,14 @@ Get public release link
 Verify newly published release is public
     user navigates to public release page    ${PUBLIC_RELEASE_LINK}    ${PUBLICATION_NAME}    ${RELEASE_NAME}
 
-User navigates to data catalogue page
-    user navigates to data catalogue page on public frontend
+Verify the 1st data set is available by API on the public data set page
+    user goes to explore and download data and navigates to data set details page    ${SUBJECT_NAME_1}
+    user checks testid element contains    API data set version-value    1.0
 
-Search for API data set
-    user clicks element    id:searchForm-search
-    user presses keys    ${PUBLICATION_NAME}
-    user clicks radio    API data sets only
-
-    user waits until page finishes loading
-    user clicks radio    Newest
-    user checks page contains link    ${SUBJECT_NAME_1}
-    user checks list item contains    testid:data-set-file-list    1    ${SUBJECT_NAME_1}
+Verify the 2nd data set is not available by API on the public data set page
+    user navigates to public release page    ${PUBLIC_RELEASE_LINK}    ${PUBLICATION_NAME}    ${RELEASE_NAME}
+    user goes to explore and download data and navigates to data set details page    ${SUBJECT_NAME_2}
+    user checks page does not contain element    testid:API data set version-value
 
 Verify API status shows API Live for the 1st data file after publishing
     user navigates to published release page from dashboard    ${PUBLICATION_NAME}    ${RELEASE_NAME}

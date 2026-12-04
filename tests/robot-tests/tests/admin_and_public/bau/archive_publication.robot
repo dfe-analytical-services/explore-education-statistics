@@ -161,29 +161,16 @@ Generate permalink for archive-publication
 
     user checks page does not contain    WARNING
 
-Check that archive-publication subject appears correctly on Data catalogue page
-    user navigates to data catalogue page on public frontend
-
-    user wait for option to be available and select it    css:select[id="filters-form-theme"]    %{TEST_THEME_NAME}
-
-    user waits until select contains option    css:select[id="filters-form-publication"]
+Check archive-publication data set page shows 'Latest data' before it is superseded
+    user navigates to data set page from public release page
+    ...    ${PUBLICATION_URL_ARCHIVE}
     ...    ${PUBLICATION_NAME_ARCHIVE}
-    user checks select does not contain option
-    ...    css:select[id="filters-form-publication"]
-    ...    ${PUBLICATION_NAME_SUPERSEDE}
-
-    user wait for option to be available and select it
-    ...    css:select[id="filters-form-publication"]
-    ...    ${PUBLICATION_NAME_ARCHIVE}
-    sleep    1    # wait a moment to wait for release filter options to get updated
-    user wait for option to be available and select it
-    ...    css:select[id="filters-form-release"]
     ...    ${RELEASE_NAME_ARCHIVE}
+    ...    ${SUBJECT_NAME_ARCHIVE}
 
-    user checks page contains button    ${RELEASE_NAME_ARCHIVE}
-    user checks element contains    testid:release-info    ${RELEASE_NAME_ARCHIVE}
-    user checks element contains    testid:release-info    This is the latest data
-    user waits until page contains    ${SUBJECT_NAME_ARCHIVE}
+    user waits until page contains title caption    Data set from ${PUBLICATION_NAME_ARCHIVE}
+    user checks summary list contains    Release    ${RELEASE_NAME_ARCHIVE}    id:dataSetDetails
+    user checks element contains    testid:data-set-file-info-row    Latest data    exact_match=${True}
 
 Navigate to superseding-publication release on Admin site
     user navigates to draft release page from dashboard
@@ -267,47 +254,28 @@ Check public data tables page contains superseding-publication's subject
 
     user checks page contains    ${SUBJECT_NAME_SUPERSEDE}
 
-Check data catalogue page contains archive and superseding publication subjects
-    user navigates to data catalogue page on public frontend
-
-    user wait for option to be available and select it    css:select[id="filters-form-theme"]    %{TEST_THEME_NAME}
-
-    user checks select contains option    css:select[id="filters-form-publication"]    ${PUBLICATION_NAME_ARCHIVE}
-    user checks select contains option    css:select[id="filters-form-publication"]    ${PUBLICATION_NAME_SUPERSEDE}
-
-    user wait for option to be available and select it
-    ...    css:select[id="filters-form-publication"]
+Check superseding-publication data set page shows 'Latest data'
+    user navigates to data set page from public release page
+    ...    ${PUBLICATION_URL_SUPERSEDE}
     ...    ${PUBLICATION_NAME_SUPERSEDE}
-    sleep    1    # wait a moment to wait for release filter options to get updated
-    user wait for option to be available and select it
-    ...    css:select[id="filters-form-release"]
     ...    ${RELEASE_NAME_SUPERSEDE}
+    ...    ${SUBJECT_NAME_SUPERSEDE}
 
-    user checks page contains button    ${RELEASE_NAME_SUPERSEDE}
-    user checks element contains    testid:release-info    ${RELEASE_NAME_SUPERSEDE}
+    user waits until page contains title caption    Data set from ${PUBLICATION_NAME_SUPERSEDE}
+    user checks summary list contains    Release    ${RELEASE_NAME_SUPERSEDE}    id:dataSetDetails
+    user checks element contains    testid:data-set-file-info-row    Latest data    exact_match=${True}
+    user checks element does not contain    testid:data-set-file-info-row    Not the latest data
 
-    user checks element does not contain    testid:release-info    This is not the latest data
-    user checks element contains    testid:release-info    This is the latest data
-    user waits until page contains    ${SUBJECT_NAME_SUPERSEDE}
-
-    user wait for option to be available and select it
-    ...    css:select[id="filters-form-publication"]
+Check archive-publication data set page shows 'Not the latest data' after it is superseded
+    user navigates to data set page from public release page
+    ...    ${PUBLICATION_URL_ARCHIVE}
     ...    ${PUBLICATION_NAME_ARCHIVE}
-    sleep    1    # wait a moment to wait for release filter options to get updated
-    user wait for option to be available and select it
-    ...    css:select[id="filters-form-release"]
     ...    ${RELEASE_NAME_ARCHIVE}
+    ...    ${SUBJECT_NAME_ARCHIVE}
 
-    user checks page contains button    ${RELEASE_NAME_ARCHIVE}
-    user checks element contains    testid:release-info    ${RELEASE_NAME_ARCHIVE}
-    user checks element does not contain    testid:release-info    This is the latest data
-    user checks element contains    testid:release-info    This is not the latest data
-    user waits until page contains    ${SUBJECT_NAME_ARCHIVE}
-
-Check data set page shows 'Not the latest data' for archived publication subject
-    user clicks link containing text    ${SUBJECT_NAME_ARCHIVE}
-    user waits until page contains    Data set from ${PUBLICATION_NAME_ARCHIVE}
-    user checks page contains    Not the latest data
+    user waits until page contains title caption    Data set from ${PUBLICATION_NAME_ARCHIVE}
+    user checks summary list contains    Release    ${RELEASE_NAME_ARCHIVE}    id:dataSetDetails
+    user checks element contains    testid:data-set-file-info-row    Not the latest data
 
 Check archive-publication permalink has out-of-date warning
     [Documentation]    Failing due to https://dfedigital.atlassian.net/browse/EES-4269
@@ -388,34 +356,25 @@ Check public data tables page is correct after archive-publication has been unar
 
     user checks page contains    ${SUBJECT_NAME_ARCHIVE}
 
-Check data catalogue page is correct after archive-publication has been unarchived
+Check data set pages show 'Latest data' after archive-publication has been unarchived
     [Documentation]    Failing due to https://dfedigital.atlassian.net/browse/EES-4269
     [Tags]    Failing
 
-    user navigates to data catalogue page on public frontend
+    user navigates to data set page from public release page
+    ...    ${PUBLICATION_URL_ARCHIVE}
+    ...    ${PUBLICATION_NAME_ARCHIVE}
+    ...    ${RELEASE_NAME_ARCHIVE}
+    ...    ${SUBJECT_NAME_ARCHIVE}
+    user checks element contains    testid:data-set-file-info-row    Latest data    exact_match=${True}
+    user checks element does not contain    testid:data-set-file-info-row    Not the latest data
 
-    user wait for option to be available and select it    id:filters-form-theme    %{TEST_THEME_NAME}
-
-    user checks select contains option    id:filters-form-publication    ${PUBLICATION_NAME_ARCHIVE}
-    user checks select contains option    id:filters-form-publication    ${PUBLICATION_NAME_SUPERSEDE}
-
-    user wait for option to be available and select it    id:filters-form-publication    ${PUBLICATION_NAME_ARCHIVE}
-    user wait for option to be available and select it    id:filters-form-release    ${RELEASE_NAME_ARCHIVE}
-
-    user checks page contains button    ${RELEASE_NAME_ARCHIVE}
-    user checks element contains    testid:release-info    ${RELEASE_NAME_ARCHIVE}
-    user checks element does not contain    testid:release-info    This is not the latest data
-    user checks element contains    testid:release-info    This is the latest data
-    user waits until page contains    ${SUBJECT_NAME_ARCHIVE}
-
-    user wait for option to be available and select it    id:filters-form-publication    ${PUBLICATION_NAME_SUPERSEDE}
-    user wait for option to be available and select it    id:filters-form-release    ${RELEASE_NAME_SUPERSEDE}
-
-    user checks page contains button    ${RELEASE_NAME_SUPERSEDE}
-    user checks element contains    testid:release-info    ${RELEASE_NAME_SUPERSEDE}
-    user checks element does not contain    testid:release-info    This is not the latest data
-    user checks element contains    testid:release-info    This is the latest data
-    user waits until page contains    ${SUBJECT_NAME_SUPERSEDE}
+    user navigates to data set page from public release page
+    ...    ${PUBLICATION_URL_SUPERSEDE}
+    ...    ${PUBLICATION_NAME_SUPERSEDE}
+    ...    ${RELEASE_NAME_SUPERSEDE}
+    ...    ${SUBJECT_NAME_SUPERSEDE}
+    user checks element contains    testid:data-set-file-info-row    Latest data    exact_match=${True}
+    user checks element does not contain    testid:data-set-file-info-row    Not the latest data
 
 Check archive-publication permalink no longer has out-of-date warning after archive-publication has been unarchived
     [Documentation]    Failing due to https://dfedigital.atlassian.net/browse/EES-4269

@@ -3,9 +3,9 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import Filters from '@frontend/modules/search-data/components/SearchDataFilters';
-import { PublicationSortOption } from '@frontend/modules/find-statistics/utils/publicationSortOptions';
+import { RadioOption } from '@common/components/form/FormRadioGroup';
+import { SearchDataSortOption } from '@frontend/modules/search-data/utils/searchDataSortOptions';
 import { testThemeSummaries } from '@frontend/modules/find-statistics/__tests__/__data__/testThemeData';
-import { SortOption } from '@frontend/components/SortControls';
 import { testPublicationTree } from '@frontend/modules/search-data/__tests__/__data__/testPublicationTree';
 import { testOrganisations } from '@frontend/modules/search-data/__tests__/__data__/testOrganisations';
 
@@ -27,12 +27,12 @@ describe('SearchDataFilters', () => {
         value: 'AccreditedOfficialStatistics',
       },
     ],
-    sortBy: 'newest' as PublicationSortOption,
+    sortBy: 'newest' as SearchDataSortOption,
     sortOptions: [
       { label: 'Newest', value: 'newest' },
       { label: 'Oldest', value: 'oldest' },
       { label: 'A to Z', value: 'title' },
-    ] as SortOption[],
+    ] as RadioOption<SearchDataSortOption>[],
     themes: testThemeSummaries,
     themeOptions: [
       { label: 'Theme 1', value: 'theme-id-1' },
@@ -191,12 +191,12 @@ describe('SearchDataFilters', () => {
     });
 
     test('calls onChange when a Show Latest radio is selected', async () => {
-      render(<Filters {...defaultProps} latestDataOnly />);
+      render(<Filters {...defaultProps} latestOnly />);
 
       await userEvent.click(screen.getByLabelText('Show all releases'));
 
       expect(defaultProps.onChange).toHaveBeenCalledWith({
-        filterType: 'latestDataOnly',
+        filterType: 'latestOnly',
         nextValue: 'false',
       });
     });

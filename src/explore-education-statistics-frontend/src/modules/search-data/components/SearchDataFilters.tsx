@@ -1,14 +1,14 @@
 import Button from '@common/components/Button';
 import { FormCheckboxGroup, FormRadioGroup } from '@common/components/form';
 import { CheckboxOption } from '@common/components/form/FormCheckboxGroup';
+import { RadioOption } from '@common/components/form/FormRadioGroup';
 import ReleaseTypesModal from '@common/modules/release/components/ReleaseTypesModal';
 import { Theme } from '@common/services/publicationService';
 import { ThemeSummary } from '@common/services/themeService';
 import { ReleaseType } from '@common/services/types/releaseType';
 import { GeographicLevelCode } from '@common/utils/locationLevelsMap';
-import { SortOption } from '@frontend/components/SortControls';
 import ThemesModal from '@frontend/modules/find-statistics/components/ThemesModal';
-import { PublicationSortOption } from '@frontend/modules/find-statistics/utils/publicationSortOptions';
+import { SearchDataSortOption } from '@frontend/modules/search-data/utils/searchDataSortOptions';
 import ExpandableFilterGroup from '@frontend/modules/search-data/components/ExpandableFilterGroup';
 import styles from '@frontend/modules/search-data/components/SearchDataFilters.module.scss';
 import ThemesAndReleasesFilterGroup from '@frontend/modules/search-data/components/ThemesAndReleasesFilterGroup';
@@ -28,28 +28,26 @@ export type FilterChangeHandler = ({
   nextValue: string;
 }) => void;
 
-type SortOptionType = PublicationSortOption;
-
 interface Props {
   dataSetType?: DataSetType;
   geographicLevels?: GeographicLevelCode[];
   geographicLevelOptions: CheckboxOption[];
   includeDataFilters: boolean;
-  latestDataOnly?: boolean;
+  latestOnly?: boolean;
   organisationIds?: string[];
   organisationOptions: CheckboxOption[];
   publicationIds?: string[];
   publicationTree: Theme[];
   releaseTypes?: ReleaseType[];
   releaseTypeOptions: CheckboxOption[];
-  sortBy: SortOptionType;
-  sortOptions: SortOption[];
+  sortBy: SearchDataSortOption;
+  sortOptions: RadioOption<SearchDataSortOption>[];
   themeIds?: string[];
   themes: ThemeSummary[];
   themeOptions: CheckboxOption[];
   onChange: FilterChangeHandler;
   onChangeBatch: (updates: Record<string, string[]>) => void;
-  onSortChange: (nextSortBy: SortOptionType) => void;
+  onSortChange: (nextSortBy: SearchDataSortOption) => void;
 }
 
 export default function Filters({
@@ -57,7 +55,7 @@ export default function Filters({
   geographicLevels,
   geographicLevelOptions,
   includeDataFilters,
-  latestDataOnly,
+  latestOnly,
   organisationIds,
   organisationOptions,
   publicationIds,
@@ -166,7 +164,7 @@ export default function Filters({
             id={`${formId}-showLatest`}
             legend="Show latest or all releases"
             legendHidden
-            name="latestDataOnly"
+            name="latestOnly"
             options={[
               { label: 'Show latest releases only', value: 'true' },
               {
@@ -176,10 +174,10 @@ export default function Filters({
             ]}
             small
             order={[]}
-            value={latestDataOnly ? 'true' : 'false'}
+            value={latestOnly ? 'true' : 'false'}
             onChange={e => {
               onChange({
-                filterType: 'latestDataOnly',
+                filterType: 'latestOnly',
                 nextValue: e.target.value,
               });
             }}
@@ -242,7 +240,7 @@ export default function Filters({
       )}
 
       <ExpandableFilterGroup id={`${formId}-sortBy-group`} label="Sort by">
-        <FormRadioGroup<SortOptionType>
+        <FormRadioGroup<SearchDataSortOption>
           formGroupClass="govuk-!-margin-top-0"
           id={`${formId}-sortBy`}
           legend="Sort by"
@@ -251,7 +249,9 @@ export default function Filters({
           options={sortOptions}
           small
           value={sortBy}
-          onChange={event => onSortChange(event.target.value as SortOptionType)}
+          onChange={event =>
+            onSortChange(event.target.value as SearchDataSortOption)
+          }
         />
       </ExpandableFilterGroup>
 
