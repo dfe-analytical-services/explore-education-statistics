@@ -9,6 +9,8 @@ import _featuredTableService, {
 } from '@admin/services/featuredTableService';
 import _permissionService from '@admin/services/permissionService';
 import render from '@common-test/render';
+import { testRelease } from '@admin/pages/release/__data__/testRelease';
+import { ReleaseVersionContextProvider } from '@admin/pages/release/contexts/ReleaseVersionContext';
 import { waitFor } from '@testing-library/dom';
 import { screen, within } from '@testing-library/react';
 import React from 'react';
@@ -668,7 +670,9 @@ describe('ReleaseDataBlocksPage', () => {
         })}
         route={releaseDataBlocksRoute.fullPath}
       >
-        <ReleaseDataBlocksPage />
+        <ReleaseVersionContextProvider releaseVersion={testRelease}>
+          <ReleaseDataBlocksPage />
+        </ReleaseVersionContextProvider>
       </TestRouterRenderer>,
     );
   };
