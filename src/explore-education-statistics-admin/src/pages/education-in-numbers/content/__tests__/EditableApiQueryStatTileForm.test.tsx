@@ -1,5 +1,6 @@
 import render from '@common-test/render';
 import { screen, waitFor, within } from '@testing-library/react';
+import { AxiosError, AxiosHeaders, AxiosResponse } from 'axios';
 import noop from 'lodash/noop';
 import React from 'react';
 import EditableApiQueryStatTileForm from '../components/EditableApiQueryStatTileForm';
@@ -250,5 +251,109 @@ describe('EditableApiQueryStatTileForm', () => {
     ).toHaveTextContent('Enter the API query JSON body');
 
     expect(handleSubmit).not.toHaveBeenCalled();
+  });
+  describe('server errors', () => {
+    function createAxiosError({
+      status = 400,
+      data,
+      contentType = 'text/plain; charset=utf-8',
+    }: {
+      status?: number;
+      data: unknown;
+      contentType?: string;
+    }) {
+      const config = { headers: new AxiosHeaders() };
+      const response: AxiosResponse = {
+        status,
+        statusText: '',
+        data,
+        headers: { 'content-type': contentType },
+        config,
+      };
+      return new AxiosError(
+        'Request failed',
+        'ERR_BAD_REQUEST',
+        config,
+        {},
+        response,
+      );
+    }
+
+    async function submitWithError(error: AxiosError) {
+      const handleSubmit = jest.fn().mockRejectedValue(error);
+
+      const { user } = render(
+        <EditableApiQueryStatTileForm
+          apiQueryStatTile={testApiQueryTile}
+          testId="test-id"
+          onCancel={noop}
+          onSubmit={handleSubmit}
+        />,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+
+      await waitFor(() => expect(handleSubmit).toHaveBeenCalledTimes(1));
+      expect(await screen.findByText('There is a problem')).toBeInTheDocument();
+
+      return within(screen.getByTestId('errorSummary'));
+    }
+
+    test('shows a plain text error message from the API', async () => {
+      const summary = await submitWithError(
+        createAxiosError({
+          data: "Version provided isn't the latest version. Latest: 1.0.2 Provided: 1.0.1",
+        }),
+      );
+
+      expect(
+        summary.getByRole('link', {
+          name: "Version provided isn't the latest version. Latest: 1.0.2 Provided: 1.0.1",
+        }),
+      ).toHaveAttribute(
+        'href',
+        `#editableApiQueryStatTileForm-${testApiQueryTile.id}-submit`,
+      );
+    });
+
+    test('strips the exception type and stack trace from a C# exception', async () => {
+      const summary = await submitWithError(
+        createAxiosError({
+          data: '\r\nSystem.ArgumentException: Cannot update details\r\n   at Some.Method() in File.cs:line 10',
+        }),
+      );
+
+      expect(
+        summary.getByRole('link', { name: 'Cannot update details' }),
+      ).toBeInTheDocument();
+    });
+
+    test('shows the fallback error if the API error body is empty', async () => {
+      const summary = await submitWithError(
+        createAxiosError({ data: ' \r\n' }),
+      );
+
+      expect(
+        summary.getByRole('link', {
+          name: 'Something went wrong whilst submitting the form',
+        }),
+      ).toBeInTheDocument();
+    });
+
+    test('shows the fallback error for non-plain text responses', async () => {
+      const summary = await submitWithError(
+        createAxiosError({
+          status: 502,
+          data: '<!DOCTYPE html><html></html>',
+          contentType: 'text/html',
+        }),
+      );
+
+      expect(
+        summary.getByRole('link', {
+          name: 'Something went wrong whilst submitting the form',
+        }),
+      ).toBeInTheDocument();
+    });
   });
 });
