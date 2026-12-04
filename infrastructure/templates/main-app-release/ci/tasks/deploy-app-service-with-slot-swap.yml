@@ -17,6 +17,10 @@ parameters:
     default: '{}'
   - name: deployedAt
     type: string
+  # Optional. See wait-for-app-service-restart.yml. The staging slot is always checked directly.
+  - name: productionHostName
+    type: string
+    default: ''
 
 steps:
   - template: deploy-app-service-to-staging-slot.yml
@@ -38,3 +42,4 @@ steps:
       resourceGroupName: ${{ parameters.resourceGroupName }}
       healthCheckPath: ${{ parameters.healthCheckPath }}
       deployedAt: ${{ parameters.deployedAt }}
+      productionHostName: ${{ parameters.productionHostName }}
