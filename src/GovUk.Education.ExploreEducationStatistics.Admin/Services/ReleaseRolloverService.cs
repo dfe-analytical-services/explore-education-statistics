@@ -147,9 +147,9 @@ public class ReleaseRolloverService(
                     newReleaseVersionId: rollover.NewReleaseVersionId,
                     rolledOverSubjectIds: rollover.RolledOverSubjectIds
                 );
-                await CopyFootnotes(
-                    templateReleaseVersionId: rollover.TemplateReleaseVersionId,
-                    newReleaseVersionId: rollover.NewReleaseVersionId
+                await footnoteRepository.CopyFootnotes(
+                    sourceReleaseVersionId: rollover.TemplateReleaseVersionId,
+                    targetReleaseVersionId: rollover.NewReleaseVersionId
                 );
             })
             .OnSuccess(rollover => releaseVersionService.GetRelease(rollover.NewReleaseVersionId));
@@ -517,36 +517,5 @@ public class ReleaseRolloverService(
         );
 
         await statisticsDbContext.SaveChangesAsync();
-    }
-
-    private async Task<Dictionary<Guid, Guid>> CopyFootnotes(Guid templateReleaseVersionId, Guid newReleaseVersionId)
-    {
-        var templateFootnotes = await footnoteRepository.GetFootnotes(templateReleaseVersionId);
-
-        var newFootnoteIdToTemplateFootnoteId = new Dictionary<Guid, Guid>();
-
-        foreach (var templateFootnote in templateFootnotes)
-        {
-            var newFootnote = await footnoteRepository.CreateFootnote(
-                releaseVersionId: newReleaseVersionId,
-                content: templateFootnote.Content,
-                filterIds: templateFootnote.Filters.Select(filterFootnote => filterFootnote.FilterId).ToHashSet(),
-                filterGroupIds: templateFootnote
-                    .FilterGroups.Select(filterGroupFootnote => filterGroupFootnote.FilterGroupId)
-                    .ToHashSet(),
-                filterItemIds: templateFootnote
-                    .FilterItems.Select(filterItemFootnote => filterItemFootnote.FilterItemId)
-                    .ToHashSet(),
-                indicatorIds: templateFootnote
-                    .Indicators.Select(indicatorFootnote => indicatorFootnote.IndicatorId)
-                    .ToHashSet(),
-                subjectIds: templateFootnote.Subjects.Select(subjectFootnote => subjectFootnote.SubjectId).ToHashSet(),
-                order: templateFootnote.Order
-            );
-
-            newFootnoteIdToTemplateFootnoteId[newFootnote.Id] = templateFootnote.Id;
-        }
-
-        return newFootnoteIdToTemplateFootnoteId;
     }
 }

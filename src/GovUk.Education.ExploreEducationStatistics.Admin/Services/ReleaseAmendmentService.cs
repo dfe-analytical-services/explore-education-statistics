@@ -37,7 +37,7 @@ public class ReleaseAmendmentService(
             .OnSuccess(originalReleaseVersion =>
                 CreateBasicReleaseAmendment(originalReleaseVersion, createdDate)
                     .OnSuccessDo(CreateStatisticsReleaseAmendment)
-                    .OnSuccessDo(amendment => CopyFootnotes(releaseVersionId, amendment.Id))
+                    .OnSuccessDo(amendment => footnoteRepository.CopyFootnotes(releaseVersionId, amendment.Id))
                     .OnSuccess(amendment => CopyFileLinks(originalReleaseVersion, amendment))
                     .OnSuccess(amendment => new IdViewModel(amendment.Id))
             );
@@ -533,45 +533,6 @@ public class ReleaseAmendmentService(
         }
 
         return Unit.Instance;
-    }
-
-    private async Task<Either<ActionResult, List<Footnote>>> CopyFootnotes(
-        Guid originalReleaseVersionId,
-        Guid amendmentReleaseVersionId
-    )
-    {
-        var originalFootnotes = await footnoteRepository.GetFootnotes(originalReleaseVersionId);
-
-        return await originalFootnotes
-            .ToAsyncEnumerable()
-            .SelectAwait(async originalFootnote =>
-            {
-                var filterIds = originalFootnote.Filters.Select(filterFootnote => filterFootnote.FilterId).ToHashSet();
-                var filterGroupIds = originalFootnote
-                    .FilterGroups.Select(filterGroupFootnote => filterGroupFootnote.FilterGroupId)
-                    .ToHashSet();
-                var filterItemIds = originalFootnote
-                    .FilterItems.Select(filterItemFootnote => filterItemFootnote.FilterItemId)
-                    .ToHashSet();
-                var indicatorIds = originalFootnote
-                    .Indicators.Select(indicatorFootnote => indicatorFootnote.IndicatorId)
-                    .ToHashSet();
-                var subjectIds = originalFootnote
-                    .Subjects.Select(subjectFootnote => subjectFootnote.SubjectId)
-                    .ToHashSet();
-
-                return await footnoteRepository.CreateFootnote(
-                    amendmentReleaseVersionId,
-                    originalFootnote.Content,
-                    filterIds: filterIds,
-                    filterGroupIds: filterGroupIds,
-                    filterItemIds: filterItemIds,
-                    indicatorIds: indicatorIds,
-                    subjectIds: subjectIds,
-                    originalFootnote.Order
-                );
-            })
-            .ToListAsync();
     }
 
     private async Task<Either<ActionResult, ReleaseVersion>> CopyFileLinks(
