@@ -1,6 +1,7 @@
 import MethodologyIndexPage from '@frontend/modules/methodologies/MethodologyIndexPage';
 import { MethodologyTheme } from '@common/services/themeService';
 import render from '@common-test/render';
+import testTenant from '@common-test/testTenant';
 import { screen, within } from '@testing-library/react';
 import React from 'react';
 
@@ -158,6 +159,26 @@ describe('MethodologyIndexPage', () => {
         name: 'Methodology 6',
       }),
     ).toHaveAttribute('href', '/methodology/methodology-6-slug');
+  });
+
+  test('describes the methodologies using the subject from a different tenant', () => {
+    render(<MethodologyIndexPage themes={testThemes} />, {
+      tenant: testTenant,
+    });
+
+    expect(
+      screen.getByText(
+        "Browse to find out about the methodology behind specific testing statistics and data and how and why they're collected and published.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(
+        'Search to find the methodology behind specific testing statistics and data.',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Testing statistics: glossary' }),
+    ).toHaveAttribute('href', '/glossary');
   });
 
   test('renders methodology index page without themes', async () => {

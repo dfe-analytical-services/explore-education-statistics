@@ -20,8 +20,38 @@ const egsTenant = {
     description:
       'The Government Statistical Service (GSS) is the community for all UK civil servants that collect, analyse, produce and communicate statistics.',
   },
-  contactEmail: 'analysis.function@ons.gov.uk',
+  contactEmail: 'Explore.GOVERNMENTSTATISTICS@education.gov.uk',
   relatedServices: [
+    {
+      title: 'Research and statistics on GOV.UK',
+      url: 'https://www.gov.uk/search/all?content_purpose_supergroup%5B%5D=research_and_statistics',
+      description:
+        'Search for research and statistics published by government departments and agencies.',
+    },
+    {
+      title: 'StatsWales',
+      url: 'https://stats.gov.wales/en-GB',
+      description:
+        'Find statistics and data about Wales, published by the Welsh Government.',
+    },
+    {
+      title: 'Data about Scotland',
+      url: 'https://data.gov.scot/',
+      description:
+        "Explore Scotland's public sector data, published by the Scottish Government.",
+    },
+    {
+      title: 'National Data Library',
+      url: 'https://www.data.gov.uk/',
+      description:
+        'Find UK public data to inform decisions and build services, on data.gov.uk.',
+    },
+    {
+      title: 'Northern Ireland Statistics and Research Agency',
+      url: 'https://www.nisra.gov.uk/statistics',
+      description:
+        'Find official statistics and research about Northern Ireland, grouped by theme.',
+    },
     {
       title: 'Office for National Statistics',
       url: 'https://www.ons.gov.uk/',
