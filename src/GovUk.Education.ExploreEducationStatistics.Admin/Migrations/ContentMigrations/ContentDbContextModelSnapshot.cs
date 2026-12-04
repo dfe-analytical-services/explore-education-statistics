@@ -737,6 +737,9 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Migrations.ContentMig
                     b.Property<bool>("HasParquet")
                         .HasColumnType("bit");
 
+                    b.Property<DateTime?>("ParquetExportStarted")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid?>("ReplacedById")
                         .HasColumnType("uniqueidentifier");
 

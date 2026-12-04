@@ -2,6 +2,7 @@
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Services;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
+using GovUk.Education.ExploreEducationStatistics.Content.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Processor.Services;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
@@ -9,6 +10,7 @@ using GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.ParquetV1;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Xunit;
+using static GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils.MockUtils;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Utils.ContentDbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Utils.StatisticsDbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils.StorageDataSetTestUtils;
@@ -21,6 +23,7 @@ public abstract class ParquetDataSetServiceTests : IDisposable
 {
     private readonly string _contentDbContextId = Guid.NewGuid().ToString();
     private readonly string _statisticsDbContextId = Guid.NewGuid().ToString();
+    private readonly DateTime _now = DateTime.UtcNow;
 
     private readonly ParquetTestDataSet _testDataSet = new();
 
@@ -33,7 +36,11 @@ public abstract class ParquetDataSetServiceTests : IDisposable
         {
             var file = await SeedDataSet(hasParquet: false);
 
-            await BuildService(_testDataSet.BuildWriter()).ExportStatsDbDataSet(file.Id);
+            var fileRepository = MockClaimableFileRepository(file.Id);
+
+            await BuildService(_testDataSet.BuildWriter(), fileRepository.Object).ExportStatsDbDataSet(file.Id);
+
+            VerifyAllMocks(fileRepository);
 
             await using (var contentDbContext = InMemoryContentDbContext(_contentDbContextId))
             {
@@ -44,7 +51,6 @@ public abstract class ParquetDataSetServiceTests : IDisposable
             }
 
             Assert.False(System.IO.File.Exists(_testDataSet.PathResolver.StagingDbPath(_testDataSet.SubjectId)));
-            Assert.False(System.IO.File.Exists(ExportLockPath()));
 
             var observations = await _testDataSet.BuildDataSet().ListObservations([], [], null);
 
@@ -72,44 +78,60 @@ public abstract class ParquetDataSetServiceTests : IDisposable
         }
 
         [Fact]
-        public async Task ExportLockHeld_DoesNothing()
+        public async Task ExportAlreadyClaimed_Throws()
         {
             var file = await SeedDataSet(hasParquet: false);
-            CreateExportLock();
 
-            await BuildService(Mock.Of<IParquetDataSetWriter>(Strict)).ExportStatsDbDataSet(file.Id);
+            var fileRepository = new Mock<IFileRepository>(Strict);
+            fileRepository
+                .Setup(r => r.ClaimParquetExport(file.Id, _now, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(false);
+
+            var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                BuildService(Mock.Of<IParquetDataSetWriter>(Strict), fileRepository.Object)
+                    .ExportStatsDbDataSet(file.Id)
+            );
+            Assert.Equal($"Data file {file.Id} is already being exported to parquet", exception.Message);
+
+            VerifyAllMocks(fileRepository);
 
             await using var contentDbContext = InMemoryContentDbContext(_contentDbContextId);
-
             Assert.False(contentDbContext.Files.Single(f => f.Id == file.Id).HasParquet);
-            Assert.True(System.IO.File.Exists(ExportLockPath()));
         }
 
         [Fact]
-        public async Task StaleExportLock_ExportsAndRemovesLock()
+        public async Task ExportFails_ReleasesClaim()
         {
             var file = await SeedDataSet(hasParquet: false);
-            CreateExportLock();
-            System.IO.File.SetLastWriteTimeUtc(ExportLockPath(), DateTime.UtcNow.AddHours(-5));
-
-            await BuildService(_testDataSet.BuildWriter()).ExportStatsDbDataSet(file.Id);
-
-            await using var contentDbContext = InMemoryContentDbContext(_contentDbContextId);
-
-            Assert.True(contentDbContext.Files.Single(f => f.Id == file.Id).HasParquet);
-            Assert.False(System.IO.File.Exists(ExportLockPath()));
-        }
-
-        [Fact]
-        public async Task ExportFails_RemovesLock()
-        {
-            var file = await SeedDataSet(hasParquet: false);
+            var fileRepository = MockClaimableFileRepository(file.Id);
 
             await Assert.ThrowsAsync<MockException>(() =>
-                BuildService(Mock.Of<IParquetDataSetWriter>(Strict)).ExportStatsDbDataSet(file.Id)
+                BuildService(Mock.Of<IParquetDataSetWriter>(Strict), fileRepository.Object)
+                    .ExportStatsDbDataSet(file.Id)
             );
 
-            Assert.False(System.IO.File.Exists(ExportLockPath()));
+            VerifyAllMocks(fileRepository);
+        }
+
+        [Fact]
+        public async Task ExportAndReleaseFail_ThrowsExportException()
+        {
+            var file = await SeedDataSet(hasParquet: false);
+
+            var fileRepository = new Mock<IFileRepository>(Strict);
+            fileRepository
+                .Setup(r => r.ClaimParquetExport(file.Id, _now, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+            fileRepository
+                .Setup(r => r.ReleaseParquetExport(file.Id, It.IsAny<CancellationToken>()))
+                .ThrowsAsync(new TimeoutException());
+
+            await Assert.ThrowsAsync<MockException>(() =>
+                BuildService(Mock.Of<IParquetDataSetWriter>(Strict), fileRepository.Object)
+                    .ExportStatsDbDataSet(file.Id)
+            );
+
+            VerifyAllMocks(fileRepository);
         }
 
         [Fact]
@@ -135,8 +157,10 @@ public abstract class ParquetDataSetServiceTests : IDisposable
                 .Setup(w => w.CountStagedObservations(_testDataSet.SubjectId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(_testDataSet.Observations.Count - 1);
 
+            var fileRepository = MockClaimableFileRepository(file.Id);
+
             var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                BuildService(writer.Object).ExportStatsDbDataSet(file.Id)
+                BuildService(writer.Object, fileRepository.Object).ExportStatsDbDataSet(file.Id)
             );
             Assert.Equal(
                 $"Staged {_testDataSet.Observations.Count - 1} observations for data file {file.Id} "
@@ -156,9 +180,10 @@ public abstract class ParquetDataSetServiceTests : IDisposable
                 Times.Never
             );
 
+            VerifyAllMocks(fileRepository);
+
             await using var contentDbContext = InMemoryContentDbContext(_contentDbContextId);
             Assert.False(contentDbContext.Files.Single(f => f.Id == file.Id).HasParquet);
-            Assert.False(System.IO.File.Exists(ExportLockPath()));
         }
 
         [Fact]
@@ -206,16 +231,17 @@ public abstract class ParquetDataSetServiceTests : IDisposable
         return file;
     }
 
-    private string ExportLockPath() =>
-        Path.Combine(_testDataSet.PathResolver.DirectoryPath(_testDataSet.SubjectId), "export.lock");
-
-    private void CreateExportLock()
+    private Mock<IFileRepository> MockClaimableFileRepository(Guid fileId)
     {
-        Directory.CreateDirectory(_testDataSet.PathResolver.DirectoryPath(_testDataSet.SubjectId));
-        System.IO.File.WriteAllText(ExportLockPath(), "");
+        var fileRepository = new Mock<IFileRepository>(Strict);
+        fileRepository.Setup(r => r.ClaimParquetExport(fileId, _now, It.IsAny<CancellationToken>())).ReturnsAsync(true);
+        fileRepository
+            .Setup(r => r.ReleaseParquetExport(fileId, It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+        return fileRepository;
     }
 
-    private ParquetDataSetService BuildService(IParquetDataSetWriter writer)
+    private ParquetDataSetService BuildService(IParquetDataSetWriter writer, IFileRepository? fileRepository = null)
     {
         var dbContextSupplier = new InMemoryDbContextSupplier(
             contentDbContextId: _contentDbContextId,
@@ -231,7 +257,8 @@ public abstract class ParquetDataSetServiceTests : IDisposable
                 writer,
                 _testDataSet.PathResolver
             ),
-            _testDataSet.PathResolver,
+            fileRepository ?? Mock.Of<IFileRepository>(Strict),
+            new DateTimeProvider(_now),
             Mock.Of<ILogger<ParquetDataSetService>>()
         );
     }

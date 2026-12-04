@@ -50,5 +50,7 @@ public partial class File : ICreatedTimestamp<DateTime?>
 
     public bool HasParquet { get; set; }
 
+    public DateTime? ParquetExportStarted { get; set; }
+
     public string Extension => Path.GetExtension(Filename).TrimStart('.');
 }

@@ -1,13 +1,14 @@
 #nullable enable
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Services;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
+using GovUk.Education.ExploreEducationStatistics.Content.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Processor.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -19,13 +20,12 @@ public class ParquetDataSetService(
     IDbContextSupplier dbContextSupplier,
     StatisticsDbDataSetFactory statisticsDbDataSetFactory,
     ParquetV1DataSetWriterFactory parquetV1DataSetWriterFactory,
-    IParquetDataSetPathResolver pathResolver,
+    IFileRepository fileRepository,
+    DateTimeProvider dateTimeProvider,
     ILogger<ParquetDataSetService> logger
 ) : IParquetDataSetService
 {
     private const int ExportBatchSize = 10_000;
-    private const string ExportLockFilename = "export.lock";
-    private static readonly TimeSpan StaleExportLockAge = TimeSpan.FromHours(4);
 
     public async Task ExportStatsDbDataSet(Guid fileId, CancellationToken cancellationToken = default)
     {
@@ -51,27 +51,25 @@ public class ParquetDataSetService(
 
         var subjectId = file.SubjectId.Value;
 
-        if (!TryAcquireExportLock(subjectId))
+        if (!await fileRepository.ClaimParquetExport(fileId, dateTimeProvider.UtcNow, cancellationToken))
         {
-            logger.LogInformation("Data file {FileId} is already being exported to parquet - skipping export", fileId);
-            return;
+            throw new InvalidOperationException($"Data file {fileId} is already being exported to parquet");
         }
 
         try
         {
-            await contentDbContext.Entry(file).ReloadAsync(cancellationToken);
-
-            if (file.HasParquet)
-            {
-                logger.LogInformation("Data file {FileId} already has parquet files - skipping export", fileId);
-                return;
-            }
-
             await WriteParquetFiles(contentDbContext, file, subjectId, cancellationToken);
         }
         finally
         {
-            System.IO.File.Delete(ExportLockPath(subjectId));
+            try
+            {
+                await fileRepository.ReleaseParquetExport(fileId);
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Failed to release the parquet export claim on data file {FileId}", fileId);
+            }
         }
     }
 
@@ -154,33 +152,4 @@ public class ParquetDataSetService(
 
         await dataSetWriter.CleanUp(cancellationToken);
     }
-
-    private bool TryAcquireExportLock(Guid subjectId)
-    {
-        var lockPath = ExportLockPath(subjectId);
-
-        Directory.CreateDirectory(pathResolver.DirectoryPath(subjectId));
-
-        if (
-            System.IO.File.Exists(lockPath)
-            && DateTime.UtcNow - System.IO.File.GetLastWriteTimeUtc(lockPath) > StaleExportLockAge
-        )
-        {
-            logger.LogWarning("Removing stale parquet export lock for subject {SubjectId}", subjectId);
-            System.IO.File.Delete(lockPath);
-        }
-
-        try
-        {
-            using var _ = new FileStream(lockPath, FileMode.CreateNew);
-            return true;
-        }
-        catch (IOException) when (System.IO.File.Exists(lockPath))
-        {
-            return false;
-        }
-    }
-
-    private string ExportLockPath(Guid subjectId) =>
-        Path.Combine(pathResolver.DirectoryPath(subjectId), ExportLockFilename);
 }

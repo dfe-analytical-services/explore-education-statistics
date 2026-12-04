@@ -2,6 +2,7 @@
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
+using GovUk.Education.ExploreEducationStatistics.Content.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Processor.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb;
@@ -14,7 +15,8 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Controllers.Api.Bau;
 
 /// <summary>
 /// Temporary endpoints for migrating data sets imported into StatsDB to parquet files. Remove these, along with
-/// ExportParquetFunction and ParquetDataSetService.ExportStatsDbDataSet in the data processor and ParquetExportComparer,
+/// ExportParquetFunction and ParquetDataSetService.ExportStatsDbDataSet in the data processor, ParquetExportComparer,
+/// and File.ParquetExportStarted with the IFileRepository parquet export claim,
 /// once every StatsDB data set has been migrated. Exported data files are marked as having parquet files, but continue to be read from StatsDB.
 /// </summary>
 [Route("api/bau/data-files")]
@@ -24,7 +26,8 @@ public class BauParquetController(
     ContentDbContext contentDbContext,
     IDataProcessorClient dataProcessorClient,
     StatisticsDbDataSetFactory statisticsDbDataSetFactory,
-    ParquetV1DataSetFactory parquetV1DataSetFactory
+    ParquetV1DataSetFactory parquetV1DataSetFactory,
+    TimeProvider timeProvider
 ) : ControllerBase
 {
     [HttpPost("{fileId:guid}/parquet")]
@@ -50,6 +53,14 @@ public class BauParquetController(
             return BadRequest($"Data file {fileId} already has parquet files");
         }
 
+        if (
+            file.ParquetExportStarted
+            >= timeProvider.GetUtcNow().UtcDateTime - IFileRepository.ParquetExportClaimTimeout
+        )
+        {
+            return BadRequest($"Data file {fileId} is already being exported to parquet");
+        }
+
         var importComplete = await contentDbContext.DataImports.AnyAsync(
             i => i.FileId == fileId && i.Status == DataImportStatus.COMPLETE,
             cancellationToken
@@ -72,11 +83,14 @@ public class BauParquetController(
         CancellationToken cancellationToken = default
     )
     {
+        var claimStaleBefore = timeProvider.GetUtcNow().UtcDateTime - IFileRepository.ParquetExportClaimTimeout;
+
         var fileIds = await contentDbContext
             .Files.Where(f =>
                 f.Type == FileType.Data
                 && f.DataStorageVersion == DataStorageVersion.StatsDB
                 && !f.HasParquet
+                && (f.ParquetExportStarted == null || f.ParquetExportStarted < claimStaleBefore)
                 && contentDbContext.DataImports.Any(i => i.FileId == f.Id && i.Status == DataImportStatus.COMPLETE)
             )
             .OrderBy(f => f.Created)

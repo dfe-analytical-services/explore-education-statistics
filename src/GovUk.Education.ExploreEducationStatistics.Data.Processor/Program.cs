@@ -6,6 +6,8 @@ using GovUk.Education.ExploreEducationStatistics.Common.Services;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
+using GovUk.Education.ExploreEducationStatistics.Content.Model.Repository;
+using GovUk.Education.ExploreEducationStatistics.Content.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Processor.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Processor.Options;
@@ -69,6 +71,7 @@ var host = new HostBuilder()
                 )
                 .AddTransient<IFileImportService, FileImportService>()
                 .AddTransient<IParquetDataSetService, ParquetDataSetService>()
+                .AddTransient<IFileRepository, FileRepository>()
                 .AddTransient<IImporterService, ImporterService>()
                 .AddTransient<IImporterMetaService, ImporterMetaService>()
                 .AddTransient<IDataImportService, DataImportService>()

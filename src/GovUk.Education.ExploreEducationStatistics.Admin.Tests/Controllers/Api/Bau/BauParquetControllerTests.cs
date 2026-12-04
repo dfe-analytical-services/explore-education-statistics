@@ -66,6 +66,32 @@ public abstract class BauParquetControllerTests
         }
 
         [Fact]
+        public async Task DataFileBeingExported_ReturnsBadRequest()
+        {
+            var file = await SeedDataFile(parquetExportStarted: DateTime.UtcNow.AddHours(-1));
+
+            var result = await BuildController().ExportDataFileToParquet(file.Id);
+
+            Assert.IsType<BadRequestObjectResult>(result);
+        }
+
+        [Fact]
+        public async Task DataFileExportClaimStale_QueuesExport()
+        {
+            var file = await SeedDataFile(parquetExportStarted: DateTime.UtcNow.AddHours(-5));
+
+            var dataProcessorClient = new Mock<IDataProcessorClient>(Strict);
+            dataProcessorClient
+                .Setup(c => c.ExportParquet(file.Id, It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+
+            var result = await BuildController(dataProcessorClient.Object).ExportDataFileToParquet(file.Id);
+
+            VerifyAllMocks(dataProcessorClient);
+            Assert.IsType<AcceptedResult>(result);
+        }
+
+        [Fact]
         public async Task ImportNotComplete_ReturnsBadRequest()
         {
             var file = await SeedDataFile(importStatus: DataImportStatus.STAGE_3);
@@ -81,15 +107,17 @@ public abstract class BauParquetControllerTests
         [Fact]
         public async Task DryRun_ListsStatsDbDataFilesWithoutParquetAndQueuesNothing()
         {
-            var file = await SeedDataFile();
+            var file = await SeedDataFile(created: DateTime.UtcNow.AddDays(-1));
+            var staleClaimFile = await SeedDataFile(parquetExportStarted: DateTime.UtcNow.AddHours(-5));
             await SeedDataFile(hasParquet: true);
             await SeedDataFile(dataStorageVersion: DataStorageVersion.ParquetV1);
             await SeedDataFile(importStatus: DataImportStatus.FAILED);
+            await SeedDataFile(parquetExportStarted: DateTime.UtcNow.AddHours(-1));
 
             var result = await BuildController().ExportDataFilesToParquet();
 
             var okResult = Assert.IsType<OkObjectResult>(result);
-            Assert.Equal([file.Id], GetFileIds(okResult));
+            Assert.Equal([file.Id, staleClaimFile.Id], GetFileIds(okResult));
         }
 
         [Fact]
@@ -158,7 +186,8 @@ public abstract class BauParquetControllerTests
         DataStorageVersion dataStorageVersion = DataStorageVersion.StatsDB,
         bool hasParquet = false,
         DataImportStatus importStatus = DataImportStatus.COMPLETE,
-        DateTime? created = null
+        DateTime? created = null,
+        DateTime? parquetExportStarted = null
     )
     {
         var file = new File
@@ -171,6 +200,7 @@ public abstract class BauParquetControllerTests
             DataStorageVersion = dataStorageVersion,
             HasParquet = hasParquet,
             Created = created ?? DateTime.UtcNow,
+            ParquetExportStarted = parquetExportStarted,
         };
 
         var metaFile = new File
@@ -206,7 +236,8 @@ public abstract class BauParquetControllerTests
             InMemoryApplicationDbContext(_contentDbContextId),
             dataProcessorClient ?? Mock.Of<IDataProcessorClient>(Strict),
             new StatisticsDbDataSetFactory(serviceProvider),
-            new ParquetV1DataSetFactory(serviceProvider)
+            new ParquetV1DataSetFactory(serviceProvider),
+            TimeProvider.System
         );
     }
 }

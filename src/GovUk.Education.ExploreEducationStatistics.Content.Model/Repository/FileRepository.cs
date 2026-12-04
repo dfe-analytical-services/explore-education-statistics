@@ -54,4 +54,24 @@ public class FileRepository : IFileRepository
 
         return file;
     }
+
+    public async Task<bool> ClaimParquetExport(Guid id, DateTime now, CancellationToken cancellationToken = default)
+    {
+        var staleBefore = now - IFileRepository.ParquetExportClaimTimeout;
+
+        var claimed = await _contentDbContext
+            .Files.Where(f =>
+                f.Id == id && !f.HasParquet && (f.ParquetExportStarted == null || f.ParquetExportStarted < staleBefore)
+            )
+            .ExecuteUpdateAsync(s => s.SetProperty(f => f.ParquetExportStarted, now), cancellationToken);
+
+        return claimed == 1;
+    }
+
+    public async Task ReleaseParquetExport(Guid id, CancellationToken cancellationToken = default)
+    {
+        await _contentDbContext
+            .Files.Where(f => f.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(f => f.ParquetExportStarted, (DateTime?)null), cancellationToken);
+    }
 }
