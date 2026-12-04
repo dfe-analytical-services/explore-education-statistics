@@ -348,9 +348,7 @@ Navigate to api data set on public frontend website
     user clicks link    Explore and download data
     user waits until h2 is visible    Explore data used in this release
     user waits until h2 is visible    Data sets: download or create tables
-    user clicks link    Data catalogue
-    user waits until h1 is visible    Data catalogue
-    user clicks link    ${PUBLICATION_NAME} - Subject 1
+    user clicks data set information page link for subject    ${PUBLICATION_NAME} - Subject 1
     user waits until h2 is visible    Data set details
 
 Verify the highest patch version is displayed in the data set public frontend page
