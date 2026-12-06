@@ -2,6 +2,7 @@
 using System.Diagnostics.CodeAnalysis;
 using GovUk.Education.ExploreEducationStatistics.Common.Converters;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
+using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using Newtonsoft.Json;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.DataImportStatus;
 
@@ -83,10 +84,11 @@ public class DataImport
 
     /// <summary>
     /// Determines if a file import consists exclusively of one geographic level.
+    /// Campus data is treated as part of its parent level, so School + Campus counts as a sole level.
     /// </summary>
     public bool HasSoleGeographicLevel()
     {
-        return GeographicLevels is { Count: 1 };
+        return GeographicLevels is not null && GeographicLevels.IsSoleGeographicLevel();
     }
 
     public override string ToString()

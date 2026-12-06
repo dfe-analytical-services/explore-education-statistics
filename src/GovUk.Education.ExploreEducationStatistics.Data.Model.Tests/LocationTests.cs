@@ -36,6 +36,53 @@ public class LocationTests
     }
 
     [Fact]
+    public void Campus_ToLocationAttribute_ReturnsCampus()
+    {
+        var campus = new Campus("C0781702", "Other campus");
+
+        var location = new Location
+        {
+            Id = Guid.NewGuid(),
+            Country = _england,
+            School = new School("130843", "Test school"),
+            Campus = campus,
+            GeographicLevel = GeographicLevel.Campus,
+        };
+
+        Assert.Equal(campus, location.ToLocationAttribute());
+
+        var attributes = location.GetAttributes().ToHashSet();
+        Assert.Equal(3, attributes.Count);
+        Assert.Contains(campus, attributes);
+    }
+
+    [Fact]
+    public void Campus_LocationsWithDifferentCampusesOfSameSchool_AreNotEqual()
+    {
+        var id = Guid.NewGuid();
+        var school = new School("130843", "Test school");
+
+        var mainSite = new Location
+        {
+            Id = id,
+            School = school,
+            Campus = new Campus("M0781701", "Main site"),
+            GeographicLevel = GeographicLevel.Campus,
+        };
+
+        var otherCampus = new Location
+        {
+            Id = id,
+            School = school,
+            Campus = new Campus("C0781702", "Other campus"),
+            GeographicLevel = GeographicLevel.Campus,
+        };
+
+        Assert.NotEqual(mainSite, otherCampus);
+        Assert.NotEqual(mainSite.GetHashCode(), otherCampus.GetHashCode());
+    }
+
+    [Fact]
     public void GetLocationAttributesHierarchical_NoLocations()
     {
         var hierarchies = new Dictionary<GeographicLevel, List<string>>

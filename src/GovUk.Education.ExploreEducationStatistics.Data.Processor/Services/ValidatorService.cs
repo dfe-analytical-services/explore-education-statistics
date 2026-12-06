@@ -350,11 +350,9 @@ public class ValidatorService : IValidatorService
 
     private static int GetImportableRowCount(Dictionary<GeographicLevel, int> rowCountByGeographicLevel)
     {
-        var geographicLevels = rowCountByGeographicLevel.Keys.ToList();
-
-        if (geographicLevels.Count == 1)
+        if (rowCountByGeographicLevel.Keys.ToList().IsSoleGeographicLevel())
         {
-            return rowCountByGeographicLevel[geographicLevels.First()];
+            return rowCountByGeographicLevel.Values.Sum();
         }
 
         // Exclude the counts of any 'solo' levels.

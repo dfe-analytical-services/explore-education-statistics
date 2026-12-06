@@ -8,6 +8,7 @@ using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Functions;
+using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
@@ -1596,6 +1597,220 @@ public class ProcessorStage3Tests
             await context.Observation.AddRangeAsync(observations);
             await context.SaveChangesAsync();
         }
+    }
+
+    [Fact]
+    public async Task ProcessStage3_SchoolAndCampusRows_AllRowsImported()
+    {
+        // A file containing only School and Campus rows counts as a sole geographic level,
+        // so the School and Campus rows are all imported.
+        var import = _fixture
+            .DefaultDataImport()
+            .WithSubjectId(_subject.Id)
+            .WithDefaultFiles("school-and-campus-rows", metaSet: false)
+            .WithStatus(STAGE_3)
+            .WithTotalRows(8)
+            .WithExpectedImportedRows(8)
+            .WithGeographicLevels([GeographicLevel.School, GeographicLevel.Campus])
+            .Generate();
+
+        var country = new Country("E92000001", "England");
+        var school = new School("130843", "Test college");
+
+        var schoolAndCampusLocations = new List<Location>
+        {
+            new()
+            {
+                Id = Guid.NewGuid(),
+                GeographicLevel = GeographicLevel.School,
+                Country = country,
+                School = school,
+            },
+            new()
+            {
+                Id = Guid.NewGuid(),
+                GeographicLevel = GeographicLevel.Campus,
+                Country = country,
+                School = school,
+                Campus = new Campus("M0781701", "Main site"),
+            },
+            new()
+            {
+                Id = Guid.NewGuid(),
+                GeographicLevel = GeographicLevel.Campus,
+                Country = country,
+                School = school,
+                Campus = new Campus("C0781702", "Other campus"),
+            },
+            new()
+            {
+                Id = Guid.NewGuid(),
+                GeographicLevel = GeographicLevel.Campus,
+                Country = country,
+                School = school,
+                Campus = new Campus("S0781700", "Unassigned students"),
+            },
+        };
+
+        await RunStage3Import(import, schoolAndCampusLocations);
+
+        await using var contentDbContext = InMemoryContentDbContext(_contentDbContextId);
+        await using var statisticsDbContext = InMemoryStatisticsDbContext(_statisticsDbContextId);
+
+        var dataImport = await contentDbContext.DataImports.SingleAsync();
+
+        Assert.Equal(8, dataImport.ImportedRows);
+        Assert.Equal(COMPLETE, dataImport.Status);
+
+        var observations = await statisticsDbContext.Observation.ToListAsync();
+
+        Assert.Equal(8, observations.Count);
+
+        // Each campus row is imported against its own campus location, and the blank-campus row against the school.
+        var locationIdsByCsvRow = observations.ToDictionary(o => o.CsvRow, o => o.LocationId);
+        Assert.Equal(schoolAndCampusLocations[0].Id, locationIdsByCsvRow[2]);
+        Assert.Equal(schoolAndCampusLocations[1].Id, locationIdsByCsvRow[3]);
+        Assert.Equal(schoolAndCampusLocations[2].Id, locationIdsByCsvRow[4]);
+        Assert.Equal(schoolAndCampusLocations[3].Id, locationIdsByCsvRow[5]);
+
+        var file = contentDbContext
+            .Files.Include(f => f.DataSetFileVersionGeographicLevels)
+            .Single(f => f.Type == FileType.Data && f.SubjectId == import.File.SubjectId);
+
+        file.DataSetFileVersionGeographicLevels.Select(gl => (gl.GeographicLevel, gl.CsvOnly))
+            .OrderBy(gl => gl.GeographicLevel)
+            .ToList()
+            .AssertDeepEqualTo([(GeographicLevel.School, false), (GeographicLevel.Campus, false)]);
+    }
+
+    [Fact]
+    public async Task ProcessStage3_MixedLevelsWithSchoolAndCampusRows_SchoolAndCampusRowsIgnored()
+    {
+        // A file containing other levels as well as School and Campus rows isn't a sole geographic level,
+        // so the School and Campus rows are ignored and recorded as CSV only.
+        var import = _fixture
+            .DefaultDataImport()
+            .WithSubjectId(_subject.Id)
+            .WithDefaultFiles("ignored-school-and-campus-rows", metaSet: false)
+            .WithStatus(STAGE_3)
+            .WithTotalRows(8)
+            .WithExpectedImportedRows(4)
+            .WithGeographicLevels([GeographicLevel.LocalAuthority, GeographicLevel.School, GeographicLevel.Campus])
+            .Generate();
+
+        await RunStage3Import(import, []);
+
+        await using var contentDbContext = InMemoryContentDbContext(_contentDbContextId);
+        await using var statisticsDbContext = InMemoryStatisticsDbContext(_statisticsDbContextId);
+
+        var dataImport = await contentDbContext.DataImports.SingleAsync();
+
+        Assert.Equal(4, dataImport.ImportedRows);
+        Assert.Equal(COMPLETE, dataImport.Status);
+
+        var observations = await statisticsDbContext.Observation.Include(o => o.Location).ToListAsync();
+
+        Assert.Equal(4, observations.Count);
+        observations.ForEach(o => Assert.Equal(GeographicLevel.LocalAuthority, o.Location.GeographicLevel));
+
+        var file = contentDbContext
+            .Files.Include(f => f.DataSetFileVersionGeographicLevels)
+            .Single(f => f.Type == FileType.Data && f.SubjectId == import.File.SubjectId);
+
+        file.DataSetFileVersionGeographicLevels.Select(gl => (gl.GeographicLevel, gl.CsvOnly))
+            .OrderBy(gl => gl.GeographicLevel)
+            .ToList()
+            .AssertDeepEqualTo([
+                (GeographicLevel.LocalAuthority, false),
+                (GeographicLevel.School, true),
+                (GeographicLevel.Campus, true),
+            ]);
+    }
+
+    private async Task RunStage3Import(DataImport import, List<Location> additionalLocations)
+    {
+        // The school and campus files only have the first filter and indicator.
+        _subject.Filters.RemoveAt(1);
+        _subject.IndicatorGroups[0].Indicators.RemoveAt(1);
+
+        await using (var contentDbContext = InMemoryContentDbContext(_contentDbContextId))
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(_statisticsDbContextId))
+        {
+            await contentDbContext.DataImports.AddAsync(import);
+            await contentDbContext.SaveChangesAsync();
+
+            await statisticsDbContext.Subject.AddAsync(_subject);
+            await statisticsDbContext.Location.AddRangeAsync(_locations);
+            await statisticsDbContext.Location.AddRangeAsync(additionalLocations);
+            await statisticsDbContext.SaveChangesAsync();
+        }
+
+        var privateBlobStorageService = new Mock<IPrivateBlobStorageService>(Strict);
+
+        var resourcesPath = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "Resources");
+
+        privateBlobStorageService.SetupGetDownloadStreamWithFilePath(
+            PrivateReleaseFiles,
+            import.File.Path(),
+            Path.Combine(resourcesPath, import.File.Filename)
+        );
+
+        var dbContextSupplier = new InMemoryDbContextSupplier(
+            contentDbContextId: _contentDbContextId,
+            statisticsDbContextId: _statisticsDbContextId
+        );
+
+        var databaseHelper = new InMemoryDatabaseHelper(dbContextSupplier);
+
+        var dataImportService = new DataImportService(dbContextSupplier, Mock.Of<ILogger<DataImportService>>());
+
+        var importerLocationCache = new ImporterLocationCache(Mock.Of<ILogger<ImporterLocationCache>>());
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(_statisticsDbContextId))
+        {
+            importerLocationCache.LoadLocations(statisticsDbContext);
+        }
+
+        var guidGenerator = new SequentialGuidGenerator();
+
+        var importerService = new ImporterService(
+            new AppOptions { RowsPerBatch = 5000 }.ToOptionsWrapper(),
+            guidGenerator,
+            dataImportService,
+            Mock.Of<ILogger<ImporterService>>()
+        );
+
+        var fileImportService = new FileImportService(
+            Mock.Of<ILogger<FileImportService>>(),
+            privateBlobStorageService.Object,
+            dataImportService,
+            new DataSetMappingService(dbContextSupplier, Mock.Of<IStorageDataSetResolver>(Strict)),
+            importerService
+        );
+
+        var processorService = new ProcessorService(
+            Mock.Of<ILogger<ProcessorService>>(Strict),
+            privateBlobStorageService.Object,
+            fileImportService,
+            new ImporterMetaService(guidGenerator),
+            dataImportService,
+            Mock.Of<IValidatorService>(Strict),
+            BuildStorageDataSetWriterResolver(
+                InMemoryStatisticsDbContext(_statisticsDbContextId),
+                databaseHelper,
+                importerLocationCache,
+                guidGenerator,
+                new TestObservationBatchImporter()
+            )
+        );
+
+        var function = BuildFunction(processorService: processorService, dataImportService: dataImportService);
+
+        var outputMessages = await function.ProcessUploads(new ImportMessage(import.Id), new TestFunctionContext());
+
+        VerifyAllMocks(privateBlobStorageService);
+
+        Assert.Empty(outputMessages);
     }
 
     private static Processor.Functions.Processor BuildFunction(
