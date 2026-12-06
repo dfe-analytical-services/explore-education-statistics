@@ -73,6 +73,8 @@ user checks all locations are present
     user checks page contains button    MAT
     user checks page contains button    Mayoral combined authority
     user checks page contains button    Police force area
+    # Campus rows in a file with other geographic levels are CSV only.
+    user checks page does not contain button    Campus
 
 user checks all location options are present
     user clicks button    National
