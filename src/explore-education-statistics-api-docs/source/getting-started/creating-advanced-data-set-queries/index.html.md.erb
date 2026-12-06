@@ -101,6 +101,28 @@ Location codes are typically unique, but the same code may be used across multip
 This may produce unexpected results in cases where codes are re-used, so it is recommended to use
 IDs where possible to only get the exact locations you are interested in.
 
+#### Locations with campuses
+
+Some data sets contain campus (`CAMP`) data. A campus is a sub-division of a school, provider or
+institution, and each campus result also contains its parent's location.
+
+This means that filtering `locations` by a school, provider or institution returns its own results
+**and** the results for all of its campuses. To only get one or the other, combine the location with
+a `geographicLevels` facet, for example:
+
+```json
+{
+  "criteria": {
+    "locations": {
+      "eq": { "level": "SCH", "urn": "140821" }
+    },
+    "geographicLevels": {
+      "notEq": "CAMP"
+    }
+  }
+}
+```
+
 ### Facet comparators
 
 For each facet property in the query, its value should be a **comparator object**. This describes

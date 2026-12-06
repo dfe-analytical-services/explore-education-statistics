@@ -111,6 +111,7 @@ public class DataSetsController(IDataSetService dataSetService, IDataSetQuerySer
     ///
     /// The geographic levels are specified as codes, and can be one of the following:
     ///
+    /// - `CAMP` - Campus
     /// - `EDA` - English devolved area
     /// - `INST` - Institution
     /// - `LA` - Local authority
@@ -154,6 +155,16 @@ public class DataSetsController(IDataSetService dataSetService, IDataSetQuerySer
     /// - `LA|code|E08000019` matches any local authority with code `E08000019`
     /// - `REG|id|6bQgZ` matches any region with ID `6bQgZ`
     /// - `SCH|urn|140821` matches any school with URN `140821`
+    /// - `CAMP|code|C0781702` matches any campus with code `C0781702`
+    ///
+    /// ### Campuses
+    ///
+    /// A campus (`CAMP`) is a sub-division of a school, provider or institution. Campus results
+    /// also contain their parent's location, so filtering by a school, provider or institution
+    /// returns its own results **and** the results for all of its campuses.
+    ///
+    /// Use the `geographicLevels` query parameter to include or exclude campus results
+    /// e.g. `geographicLevels.notIn=CAMP` returns only the school, provider or institution results.
     ///
     /// ## Time periods
     ///
