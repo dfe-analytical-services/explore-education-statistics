@@ -2,6 +2,7 @@ import { Dictionary } from '@common/types';
 import { mapKeys } from 'lodash';
 
 export type GeographicLevelCode =
+  | 'CAMP'
   | 'EDA'
   | 'INST'
   | 'LA'
@@ -31,6 +32,13 @@ export interface LocationLevelDetails {
 }
 
 const locationLevelsMap = {
+  campus: {
+    filterLabel: 'Campus',
+    label: 'Campus',
+    plural: 'Campuses',
+    prefix: 'a',
+    code: 'CAMP',
+  },
   country: {
     filterLabel: 'National',
     label: 'Country',
