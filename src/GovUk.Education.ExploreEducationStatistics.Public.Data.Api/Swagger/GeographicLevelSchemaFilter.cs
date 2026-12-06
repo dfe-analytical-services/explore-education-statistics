@@ -24,6 +24,7 @@ public class GeographicLevelSchemaFilter : ISchemaFilter
 
                 The allowed values are:
 
+                - `CAMP` - Campus
                 - `EDA` - English devolved area
                 - `INST` - Institution
                 - `LA` - Local authority
