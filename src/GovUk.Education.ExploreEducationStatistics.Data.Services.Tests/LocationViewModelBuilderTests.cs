@@ -859,4 +859,62 @@ public class LocationViewModelBuilderTests
                     )
             );
     }
+
+    [Fact]
+    public void BuildLocationAttributeViewModels_Campuses_GroupedByParentAndDeduplicatedPerParent()
+    {
+        var schoolOne = new School("100001", "Test College One");
+        var schoolTwo = new School("100002", "Test College Two");
+
+        var locations = new List<Location>
+        {
+            new()
+            {
+                Id = Guid.NewGuid(),
+                GeographicLevel = GeographicLevel.Campus,
+                School = schoolTwo,
+                Campus = new Campus("S0000200", "Unassigned students"),
+            },
+            new()
+            {
+                Id = Guid.NewGuid(),
+                GeographicLevel = GeographicLevel.Campus,
+                School = schoolOne,
+                Campus = new Campus("S0000100", "Unassigned students"),
+            },
+            new()
+            {
+                Id = Guid.NewGuid(),
+                GeographicLevel = GeographicLevel.Campus,
+                School = schoolOne,
+                Campus = new Campus("M0000101", "Main Site"),
+            },
+        };
+
+        var result = BuildLocationAttributeViewModels(locations, hierarchies: null);
+
+        var campuses = Assert.Single(result).Value;
+        Assert.Equal(2, campuses.Count);
+
+        // Parent groups use the school's URN as their value
+        Assert.Equal("Test College One", campuses[0].Label);
+        Assert.Equal("100001", campuses[0].Value);
+        Assert.Equal(GeographicLevel.School, campuses[0].Level);
+        Assert.Null(campuses[0].Id);
+
+        Assert.Equal(2, campuses[0].Options!.Count);
+        Assert.Equal(locations[2].Id, campuses[0].Options![0].Id);
+        Assert.Equal("Main Site", campuses[0].Options![0].Label);
+        Assert.Equal("M0000101", campuses[0].Options![0].Value);
+        // Campus labels only clash within the same parent, so no code is appended
+        Assert.Equal(locations[1].Id, campuses[0].Options![1].Id);
+        Assert.Equal("Unassigned students", campuses[0].Options![1].Label);
+        Assert.Equal("S0000100", campuses[0].Options![1].Value);
+
+        Assert.Equal("Test College Two", campuses[1].Label);
+        Assert.Equal("100002", campuses[1].Value);
+        var schoolTwoCampus = Assert.Single(campuses[1].Options!);
+        Assert.Equal(locations[0].Id, schoolTwoCampus.Id);
+        Assert.Equal("Unassigned students", schoolTwoCampus.Label);
+    }
 }

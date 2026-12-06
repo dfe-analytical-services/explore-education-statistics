@@ -514,4 +514,69 @@ public class LocationTests
         Assert.Equal(locations[5].Id, localAuthorities[0].Children[0].Children[1].LocationId);
         Assert.Empty(localAuthorities[0].Children[0].Children[1].Children);
     }
+
+    [Fact]
+    public void GetLocationAttributesHierarchical_Campuses_GroupedByTheirParent()
+    {
+        var school = new School("100001", "Test College One");
+        var provider = new Provider("10000002", "Test College Two");
+        var mainSite = new Campus("M0000101", "Main Site");
+        var schoolUnassigned = new Campus("S0000100", "Unassigned students");
+        var providerUnassigned = new Campus("S0000200", "Unassigned students");
+
+        var locations = ListOf(
+            new Location
+            {
+                Id = Guid.NewGuid(),
+                School = school,
+                GeographicLevel = GeographicLevel.School,
+            },
+            new Location
+            {
+                Id = Guid.NewGuid(),
+                School = school,
+                Campus = mainSite,
+                GeographicLevel = GeographicLevel.Campus,
+            },
+            new Location
+            {
+                Id = Guid.NewGuid(),
+                School = school,
+                Campus = schoolUnassigned,
+                GeographicLevel = GeographicLevel.Campus,
+            },
+            new Location
+            {
+                Id = Guid.NewGuid(),
+                Provider = provider,
+                Campus = providerUnassigned,
+                GeographicLevel = GeographicLevel.Campus,
+            }
+        );
+
+        // No hierarchy is configured for Campus, so the parent is resolved from each location.
+        var result = locations.GetLocationAttributesHierarchical(new Dictionary<GeographicLevel, List<string>>());
+
+        var schools = result[GeographicLevel.School];
+        Assert.Single(schools);
+        Assert.Equal(school, schools[0].Attribute);
+        Assert.Empty(schools[0].Children);
+
+        var campuses = result[GeographicLevel.Campus];
+        Assert.Equal(2, campuses.Count);
+
+        Assert.Equal(school, campuses[0].Attribute);
+        Assert.Null(campuses[0].LocationId);
+        Assert.Equal(2, campuses[0].Children.Count);
+        Assert.Equal(mainSite, campuses[0].Children[0].Attribute);
+        Assert.Equal(locations[1].Id, campuses[0].Children[0].LocationId);
+        Assert.Equal(schoolUnassigned, campuses[0].Children[1].Attribute);
+        Assert.Equal(locations[2].Id, campuses[0].Children[1].LocationId);
+
+        Assert.Equal(provider, campuses[1].Attribute);
+        Assert.Null(campuses[1].LocationId);
+        Assert.Single(campuses[1].Children);
+        Assert.Equal(providerUnassigned, campuses[1].Children[0].Attribute);
+        Assert.Equal(locations[3].Id, campuses[1].Children[0].LocationId);
+    }
 }
