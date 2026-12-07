@@ -81,12 +81,10 @@ inline in `azure-pipelines-main.yml`).
 
 ## Creating scale sets in the DfE Enterprise Landing Zone (ELZ)
 
-Run `create-vmss-agent-pool-elz.sh`. The subscription, resource group and
-subnet are specific to your environment, so they aren't kept in the
-repository: set them as the `SUBSCRIPTION`, `RESOURCE_GROUP` and `SUBNET_ID`
-environment variables when you run it. The ELZ makes some tags mandatory,
-so pass every tag the scale set needs as a `"Name=value"` argument. The
-script's header comment has an example.
+Run `create-vmss-agent-pool-elz.sh`, which sets the ELZ subscription,
+resource group, location and subnet. The ELZ makes some tags mandatory, so
+pass every tag the scale set needs with `--tags`, which goes through to
+`az vmss create`. The script's header comment has an example.
 
 ## When to change `create-vmss-agent-pool.sh`
 
@@ -100,8 +98,8 @@ script's header comment has an example.
   defined once and used by both pool sizes - update them in one place here
   rather than duplicating per size.
 - **Different subscription, resource group, location or subnet**: change
-  the legacy values in `create-vmss-agent-pool-legacy.sh`, or pass different
-  ones to `create-vmss-agent-pool-elz.sh`.
+  them in the wrapper for those subscriptions,
+  `create-vmss-agent-pool-legacy.sh` or `create-vmss-agent-pool-elz.sh`.
 
 ## What's deliberately not automated here
 
