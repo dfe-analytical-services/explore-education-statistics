@@ -80,7 +80,7 @@ Show and hide the campuses of a school
     user checks page does not contain element    testid:Test College One campuses
 
 Search for a campus by name
-    user enters text into element    label:Search options for School    North
+    user enters text into element    id:locations-school-search    North
     user waits until page does not contain element    xpath:${SCHOOL_ACCORDION_XPATH}//label[text()="Test College Two"]
     ${campuses}=    user gets testid element    Test College Three campuses
     user checks element contains    ${campuses}    North Campus
@@ -89,14 +89,14 @@ Search for a campus by name
     user clicks button    Show all campuses (3) for Test College Three    ${SCHOOL_ACCORDION}
     user checks element contains    ${campuses}    Unassigned students
 
-    user clears element text    label:Search options for School
+    user clears element text    id:locations-school-search
     user waits until page contains element    xpath:${SCHOOL_ACCORDION_XPATH}//label[text()="Test College Two"]
 
 Select a school and campuses
     user clicks checkbox    Test College One
     user clicks campus checkbox    Test College Three    North Campus
     user clicks campus checkbox    Test College Three    Unassigned students
-    user checks element contains    testid:locations.school-count    3 selected
+    user checks testid element contains    locations.school-count    3 selected
 
     user clicks element    id:locationFiltersForm-submit
     user waits until table tool wizard step is available    3    Choose time period    %{WAIT_MEDIUM}
