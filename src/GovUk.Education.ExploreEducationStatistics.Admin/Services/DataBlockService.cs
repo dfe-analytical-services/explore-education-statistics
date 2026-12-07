@@ -17,8 +17,6 @@ using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationErrorMessages;
-using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationUtils;
 using ReleaseVersion = GovUk.Education.ExploreEducationStatistics.Content.Model.ReleaseVersion;
 using Unit = GovUk.Education.ExploreEducationStatistics.Common.Model.Unit;
 
@@ -62,7 +60,7 @@ public class DataBlockService : IDataBlockService
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
             .OnSuccessDo(_ =>
-                CheckDataSetAttachedToRelease(
+                CheckDataSetAttachedToReleaseVersion(
                     releaseVersionId: releaseVersionId,
                     subjectId: createRequest.Query.SubjectId
                 )
@@ -245,7 +243,7 @@ public class DataBlockService : IDataBlockService
         return await GetDataBlockVersion(dataBlockVersionId)
             .OnSuccessDo(dataBlockVersion => _userService.CheckCanUpdateReleaseVersion(dataBlockVersion.ReleaseVersion))
             .OnSuccessDo(dataBlockVersion =>
-                CheckDataSetAttachedToRelease(
+                CheckDataSetAttachedToReleaseVersion(
                     releaseVersionId: dataBlockVersion.ReleaseVersionId,
                     subjectId: updateRequest.Query.SubjectId
                 )
@@ -473,16 +471,21 @@ public class DataBlockService : IDataBlockService
             .ToList();
     }
 
-    private async Task<Either<ActionResult, Unit>> CheckDataSetAttachedToRelease(Guid releaseVersionId, Guid subjectId)
+    private async Task CheckDataSetAttachedToReleaseVersion(Guid releaseVersionId, Guid subjectId)
     {
         var dataSetAttached = await _context.ReleaseFiles.AnyAsync(rf =>
             rf.ReleaseVersionId == releaseVersionId
             && rf.File.SubjectId == subjectId
             && rf.File.Type == FileType.Data
-            && rf.File.ReplacingId == null
+            && rf.File.ReplacingId == null // just a safeguard: during a replacement, the replacing data set should never have datablocks attached - only the original data set
         );
 
-        return dataSetAttached ? Unit.Instance : ValidationActionResult(DataBlockDataSetNotAttachedToRelease);
+        if (!dataSetAttached)
+        {
+            throw new InvalidOperationException(
+                $"Data set with subject id {subjectId} is not attached to release version {releaseVersionId}"
+            );
+        }
     }
 
     private async Task<Either<ActionResult, DataBlockVersion>> GetDataBlockVersion(Guid dataBlockVersionId)

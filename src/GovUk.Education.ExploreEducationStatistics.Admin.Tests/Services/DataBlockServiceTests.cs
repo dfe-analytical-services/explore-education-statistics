@@ -22,7 +22,6 @@ using Microsoft.EntityFrameworkCore;
 using Moq;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.DbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.MapperUtils;
-using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationErrorMessages;
 using static GovUk.Education.ExploreEducationStatistics.Common.Services.CollectionUtils;
 using static GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils.MockUtils;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Utils.ContentDbUtils;
@@ -1398,27 +1397,14 @@ public class DataBlockServiceTests
     }
 
     [Fact]
-    public async Task Create_DataSetNotAttachedToRelease()
+    public async Task Create_DataSetNotFound_Throws()
     {
         ReleaseVersion releaseVersion = _fixture.DefaultReleaseVersion().WithRelease(_fixture.DefaultRelease());
-
-        var releaseFile = new ReleaseFile
-        {
-            ReleaseVersion = releaseVersion,
-            File = new File
-            {
-                Id = Guid.NewGuid(),
-                SubjectId = Guid.NewGuid(),
-                Filename = "test filename",
-                Type = FileType.Data,
-            },
-        };
 
         var contextId = Guid.NewGuid().ToString();
         await using (var context = InMemoryContentDbContext(contextId))
         {
             context.ReleaseVersions.Add(releaseVersion);
-            context.ReleaseFiles.Add(releaseFile);
             await context.SaveChangesAsync();
         }
 
@@ -1432,15 +1418,121 @@ public class DataBlockServiceTests
         await using (var context = InMemoryContentDbContext(contextId))
         {
             var service = BuildDataBlockService(context);
-            var result = await service.Create(releaseVersion.Id, createRequest);
-
-            result.AssertBadRequest(DataBlockDataSetNotAttachedToRelease);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.Create(releaseVersion.Id, createRequest));
         }
 
         await using (var context = InMemoryContentDbContext(contextId))
         {
             Assert.Empty(context.DataBlocks.ToList());
             Assert.Empty(context.DataBlockVersions.ToList());
+        }
+    }
+
+    [Fact]
+    public async Task Create_DataSetNotAttachedToReleaseVersion_Throws()
+    {
+        Release release = _fixture.DefaultRelease(publishedVersions: 1, draftVersion: true);
+
+        var otherReleaseVersion = release.Versions[0];
+        var releaseVersion = release.Versions[1];
+
+        var releaseFile = new ReleaseFile
+        {
+            ReleaseVersion = otherReleaseVersion,
+            File = new File
+            {
+                Id = Guid.NewGuid(),
+                SubjectId = Guid.NewGuid(),
+                Filename = "test filename",
+                Type = FileType.Data,
+            },
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            context.Releases.Add(release);
+            context.ReleaseFiles.Add(releaseFile);
+            await context.SaveChangesAsync();
+        }
+
+        var createRequest = new DataBlockCreateRequest
+        {
+            Heading = "Test heading",
+            Name = "Test name",
+            Query = new FullTableQueryRequest { SubjectId = releaseFile.File.SubjectId!.Value },
+        };
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var service = BuildDataBlockService(context);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.Create(releaseVersion.Id, createRequest));
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            Assert.Empty(context.DataBlocks.ToList());
+            Assert.Empty(context.DataBlockVersions.ToList());
+        }
+    }
+
+    [Fact]
+    public async Task Create_OriginalDataSetIsPendingReplacement_Success()
+    {
+        var originalSubjectId = Guid.NewGuid();
+
+        ReleaseVersion releaseVersion = _fixture.DefaultReleaseVersion().WithRelease(_fixture.DefaultRelease());
+
+        var originalFile = new File
+        {
+            Id = Guid.NewGuid(),
+            SubjectId = originalSubjectId,
+            Filename = "original.csv",
+            Type = FileType.Data,
+        };
+
+        var replacementFile = new File
+        {
+            Id = Guid.NewGuid(),
+            SubjectId = Guid.NewGuid(),
+            Filename = "replacement.csv",
+            Type = FileType.Data,
+            Replacing = originalFile,
+        };
+
+        originalFile.ReplacedBy = replacementFile;
+
+        var originalReleaseFile = new ReleaseFile { ReleaseVersion = releaseVersion, File = originalFile };
+        var replacementReleaseFile = new ReleaseFile { ReleaseVersion = releaseVersion, File = replacementFile };
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            await context.AddRangeAsync(originalReleaseFile, replacementReleaseFile);
+            await context.SaveChangesAsync();
+        }
+
+        var createRequest = new DataBlockCreateRequest
+        {
+            Heading = "Test heading",
+            Name = "Test name",
+            Query = new FullTableQueryRequest { SubjectId = originalSubjectId },
+        };
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var service = BuildDataBlockService(context);
+            var result = await service.Create(releaseVersion.Id, createRequest);
+
+            result.AssertRight();
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var dataBlockVersion = Assert.Single(context.DataBlockVersions.ToList());
+
+            Assert.Equal(releaseVersion.Id, dataBlockVersion.ReleaseVersionId);
+            Assert.Equal(originalSubjectId, dataBlockVersion.Query.SubjectId);
         }
     }
 
@@ -1712,36 +1804,21 @@ public class DataBlockServiceTests
     }
 
     [Fact]
-    public async Task Update_DataSetReplaced()
+    public async Task Update_DataSetNotFound_Throws()
     {
-        var originalSubjectId = Guid.NewGuid();
-        var replacementSubjectId = Guid.NewGuid();
-
         ReleaseVersion releaseVersion = _fixture.DefaultReleaseVersion().WithRelease(_fixture.DefaultRelease());
 
         var dataBlockVersion = _fixture
             .DefaultDataBlockVersion()
             .WithReleaseVersion(releaseVersion)
-            .WithSubjectId(replacementSubjectId)
+            .WithSubjectId(Guid.NewGuid())
             .Generate();
-
-        var replacementReleaseFile = new ReleaseFile
-        {
-            ReleaseVersion = releaseVersion,
-            File = new File
-            {
-                Id = Guid.NewGuid(),
-                SubjectId = replacementSubjectId,
-                Filename = "replacement.csv",
-                Type = FileType.Data,
-            },
-        };
 
         var contextId = Guid.NewGuid().ToString();
 
         await using (var context = InMemoryContentDbContext(contextId))
         {
-            await context.AddRangeAsync(dataBlockVersion, replacementReleaseFile);
+            await context.AddAsync(dataBlockVersion);
             await context.SaveChangesAsync();
         }
 
@@ -1749,16 +1826,16 @@ public class DataBlockServiceTests
         {
             Heading = "New heading",
             Name = "New name",
-            Query = new FullTableQueryRequest { SubjectId = originalSubjectId },
+            Query = new FullTableQueryRequest { SubjectId = Guid.NewGuid() },
         };
 
         await using (var context = InMemoryContentDbContext(contextId))
         {
             var service = BuildDataBlockService(context);
 
-            var result = await service.Update(dataBlockVersion.Id, updateRequest);
-
-            result.AssertBadRequest(DataBlockDataSetNotAttachedToRelease);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.Update(dataBlockVersion.Id, updateRequest)
+            );
         }
 
         await using (var context = InMemoryContentDbContext(contextId))
@@ -1769,83 +1846,12 @@ public class DataBlockServiceTests
 
             Assert.Equal(dataBlockVersion.Heading, savedDataBlockVersion.Heading);
             Assert.Equal(dataBlockVersion.Name, savedDataBlockVersion.Name);
-            Assert.Equal(replacementSubjectId, savedDataBlockVersion.Query.SubjectId);
+            Assert.Equal(dataBlockVersion.Query.SubjectId, savedDataBlockVersion.Query.SubjectId);
         }
     }
 
     [Fact]
-    public async Task Update_DataSetIsPendingReplacement()
-    {
-        var originalSubjectId = Guid.NewGuid();
-        var replacementSubjectId = Guid.NewGuid();
-
-        ReleaseVersion releaseVersion = _fixture.DefaultReleaseVersion().WithRelease(_fixture.DefaultRelease());
-
-        var dataBlockVersion = _fixture
-            .DefaultDataBlockVersion()
-            .WithReleaseVersion(releaseVersion)
-            .WithSubjectId(originalSubjectId)
-            .Generate();
-
-        var originalFile = new File
-        {
-            Id = Guid.NewGuid(),
-            SubjectId = originalSubjectId,
-            Filename = "original.csv",
-            Type = FileType.Data,
-        };
-
-        var replacementFile = new File
-        {
-            Id = Guid.NewGuid(),
-            SubjectId = replacementSubjectId,
-            Filename = "replacement.csv",
-            Type = FileType.Data,
-            Replacing = originalFile,
-        };
-
-        originalFile.ReplacedBy = replacementFile;
-
-        var originalReleaseFile = new ReleaseFile { ReleaseVersion = releaseVersion, File = originalFile };
-        var replacementReleaseFile = new ReleaseFile { ReleaseVersion = releaseVersion, File = replacementFile };
-
-        var contextId = Guid.NewGuid().ToString();
-
-        await using (var context = InMemoryContentDbContext(contextId))
-        {
-            await context.AddRangeAsync(dataBlockVersion, originalReleaseFile, replacementReleaseFile);
-            await context.SaveChangesAsync();
-        }
-
-        var updateRequest = new DataBlockUpdateRequest
-        {
-            Heading = "New heading",
-            Name = "New name",
-            Query = new FullTableQueryRequest { SubjectId = replacementSubjectId },
-        };
-
-        await using (var context = InMemoryContentDbContext(contextId))
-        {
-            var service = BuildDataBlockService(context);
-
-            var result = await service.Update(dataBlockVersion.Id, updateRequest);
-
-            result.AssertBadRequest(DataBlockDataSetNotAttachedToRelease);
-        }
-
-        await using (var context = InMemoryContentDbContext(contextId))
-        {
-            var savedDataBlockVersion = await context.DataBlockVersions.SingleAsync(dbv =>
-                dbv.Id == dataBlockVersion.Id
-            );
-
-            Assert.Equal(dataBlockVersion.Heading, savedDataBlockVersion.Heading);
-            Assert.Equal(originalSubjectId, savedDataBlockVersion.Query.SubjectId);
-        }
-    }
-
-    [Fact]
-    public async Task Update_OriginalDataSetIsPendingReplacement()
+    public async Task Update_OriginalDataSetIsPendingReplacement_Success()
     {
         var originalSubjectId = Guid.NewGuid();
 
@@ -1933,42 +1939,27 @@ public class DataBlockServiceTests
     }
 
     [Fact]
-    public async Task Update_DataSetReplacedInAmendment()
+    public async Task Update_DataSetNotAttachedToReleaseVersion_Throws()
     {
-        var originalSubjectId = Guid.NewGuid();
-        var replacementSubjectId = Guid.NewGuid();
-
         Release release = _fixture.DefaultRelease(publishedVersions: 1, draftVersion: true);
 
-        var previousReleaseVersion = release.Versions[0];
-        var amendmentReleaseVersion = release.Versions[1];
+        var otherReleaseVersion = release.Versions[0];
+        var releaseVersion = release.Versions[1];
 
         var dataBlockVersion = _fixture
             .DefaultDataBlockVersion()
-            .WithReleaseVersion(amendmentReleaseVersion)
-            .WithSubjectId(replacementSubjectId)
+            .WithReleaseVersion(releaseVersion)
+            .WithSubjectId(Guid.NewGuid())
             .Generate();
 
-        var originalReleaseFile = new ReleaseFile
+        var releaseFile = new ReleaseFile
         {
-            ReleaseVersion = previousReleaseVersion,
+            ReleaseVersion = otherReleaseVersion,
             File = new File
             {
                 Id = Guid.NewGuid(),
-                SubjectId = originalSubjectId,
-                Filename = "original.csv",
-                Type = FileType.Data,
-            },
-        };
-
-        var replacementReleaseFile = new ReleaseFile
-        {
-            ReleaseVersion = amendmentReleaseVersion,
-            File = new File
-            {
-                Id = Guid.NewGuid(),
-                SubjectId = replacementSubjectId,
-                Filename = "replacement.csv",
+                SubjectId = Guid.NewGuid(),
+                Filename = "test filename",
                 Type = FileType.Data,
             },
         };
@@ -1977,7 +1968,7 @@ public class DataBlockServiceTests
 
         await using (var context = InMemoryContentDbContext(contextId))
         {
-            await context.AddRangeAsync(dataBlockVersion, originalReleaseFile, replacementReleaseFile);
+            await context.AddRangeAsync(dataBlockVersion, releaseFile);
             await context.SaveChangesAsync();
         }
 
@@ -1985,16 +1976,16 @@ public class DataBlockServiceTests
         {
             Heading = "New heading",
             Name = "New name",
-            Query = new FullTableQueryRequest { SubjectId = originalSubjectId },
+            Query = new FullTableQueryRequest { SubjectId = releaseFile.File.SubjectId!.Value },
         };
 
         await using (var context = InMemoryContentDbContext(contextId))
         {
             var service = BuildDataBlockService(context);
 
-            var result = await service.Update(dataBlockVersion.Id, updateRequest);
-
-            result.AssertBadRequest(DataBlockDataSetNotAttachedToRelease);
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                service.Update(dataBlockVersion.Id, updateRequest)
+            );
         }
 
         await using (var context = InMemoryContentDbContext(contextId))
@@ -2004,7 +1995,8 @@ public class DataBlockServiceTests
             );
 
             Assert.Equal(dataBlockVersion.Heading, savedDataBlockVersion.Heading);
-            Assert.Equal(replacementSubjectId, savedDataBlockVersion.Query.SubjectId);
+            Assert.Equal(dataBlockVersion.Name, savedDataBlockVersion.Name);
+            Assert.Equal(dataBlockVersion.Query.SubjectId, savedDataBlockVersion.Query.SubjectId);
         }
     }
 
