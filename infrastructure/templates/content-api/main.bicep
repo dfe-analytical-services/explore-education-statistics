@@ -162,7 +162,9 @@ module appServiceModule '../common/components/app-service/app-service.bicep' = {
     autoscaleEnabled: autoscaleAppServices
     allowedOrigins: allowedOrigins
     firewallRules: frontDoorOriginFirewallRules
-    ipSecurityRestrictionsDefaultAction: restrictOriginToFrontDoor ? 'Deny' : null
+    // Set 'Allow' explicitly rather than leaving it unset, as an unset value leaves any existing 'Deny' in place, so
+    // turning restrictOriginToFrontDoor off would not lift the restriction.
+    ipSecurityRestrictionsDefaultAction: restrictOriginToFrontDoor ? 'Deny' : 'Allow'
     azureFileShares: analyticsEnabled ? [
       {
         storageName: analyticsStorageAccount.name
