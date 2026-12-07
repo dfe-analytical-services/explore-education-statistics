@@ -194,6 +194,11 @@ type ResourceNames = {
   }
   vnet: {
     vnet: string
+
+    @description('The resource group that the VNet is deployed within. In legacy, this is the environment\'s own resource group. In ELZ, this is a core resource group created by the the platform team. The VNet is created for us, and we add our subnets to it.')
+    resourceGroup: string
+
+    // Several private endpoint roles can name the same subnet. In the ELZ subscriptions they all share one.
     subnets: {
       // Core shared infrastructure subnets.
       applicationGateway: string
@@ -207,6 +212,12 @@ type ResourceNames = {
       notifier: string
       publisher: string
       sqlServerPrivateEndpoints: string
+
+      @description('The one subnet that every private endpoint shares. Only in the ELZ subscriptions, where each private endpoint role below also names it.')
+      privateEndpoints: string?
+
+      @description('The Public Site\'s integration subnet. Only in the ELZ subscriptions, where the Public Site can then access other resources across the VNet.')
+      publicSite: string?
 
       // Screener subnets.
       screenerFunctionApp: string
@@ -526,6 +537,7 @@ func getResourceNames(
   // TODO EES-7502 - we have a number of different naming conventions for subnets.
   vnet: {
     vnet: '${legacyResourcePrefix}-vnet-ees'
+    resourceGroup: '${legacyResourcePrefix}-${abbreviations.resourcesResourceGroups}-ees'
     subnets: {
       // Core shared infrastructure subnets.
       applicationGateway: '${newResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-agw-01'
@@ -675,6 +687,9 @@ func elzLocalName(abbreviation string, purpose string) string =>
 // hyphens and the trailing "01" from the ELZ naming convention e.g. s292d01stukscore.
 func elzStorageAccountName(environmentIdentifier string, workload string) string =>
   '${environmentIdentifier}${elzAbbreviations.storageStorageAccounts}uks${workload}'
+
+// The one subnet shared by every private endpoint in an ELZ environment.
+var elzPrivateEndpointsSubnetName = elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'pep')
 
 func getElzResourceNames(env string) ResourceNames => {
   acr: {
@@ -855,15 +870,18 @@ func getElzResourceNames(env string) ResourceNames => {
     public: elzStorageAccountName(env, 'public')
     logging: elzStorageAccountName(env, 'logging')
   }
-  // TODO EES-7502 - these keep the existing one-to-one set of subnets for now. See "Subnet migration" in
-  // infrastructure/azure-resource-update-plan-for-elz.md for the proposed consolidation into shared private endpoint
-  // subnets.
+  // See core/application/virtual-network/README.md for the layout. Every private endpoint role uses the one shared
+  // private endpoint subnet.
   vnet: {
+    // TODO EES-7425 - placeholder until the platform team, who create the VNet, give us its name.
     vnet: elzName(env, elzAbbreviations.networkVirtualNetworks, 'ees')
+
+    // The platform team's "core" resource group, which holds the VNet.
+    resourceGroup: elzPurposeName(env, elzAbbreviations.resourcesResourceGroups, 'core')
     subnets: {
       // Core shared infrastructure subnets.
       applicationGateway: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'agw')
-      eventGridCustomTopicPrivateEndpoints: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'evgtpep')
+      eventGridCustomTopicPrivateEndpoints: elzPrivateEndpointsSubnetName
 
       // Core application subnets.
       admin: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'admin')
@@ -872,31 +890,33 @@ func getElzResourceNames(env string) ResourceNames => {
       importer: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'importer')
       notifier: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'notifier')
       publisher: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'publisher')
-      sqlServerPrivateEndpoints: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'sqlpep')
+      sqlServerPrivateEndpoints: elzPrivateEndpointsSubnetName
+      privateEndpoints: elzPrivateEndpointsSubnetName
+      publicSite: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'publicsite')
 
       // Screener subnets.
       screenerFunctionApp: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'screener')
-      screenerStoragePrivateEndpoints: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'screenerpep')
+      screenerStoragePrivateEndpoints: elzPrivateEndpointsSubnetName
 
       // Public API subnets.
       publicApiDataProcessor: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'papiprocessor')
-      publicApiDataProcessorPrivateEndpoints: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'papiprocessorpep')
-      publicApiStoragePrivateEndpoints: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'papistpep')
+      publicApiDataProcessorPrivateEndpoints: elzPrivateEndpointsSubnetName
+      publicApiStoragePrivateEndpoints: elzPrivateEndpointsSubnetName
       containerAppEnvironment: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'cae')
-      psqlFlexibleServer: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'psql')
+      psqlFlexibleServer: elzPrivateEndpointsSubnetName
 
       // NL Search subnets.
       nlSearchFunctionApp: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'nlsearch')
-      nlSearchFunctionAppPrivateEndpoints: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'nlsearchpep')
+      nlSearchFunctionAppPrivateEndpoints: elzPrivateEndpointsSubnetName
 
       // Search subnets.
       searchDocsFunctionApp: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'searchdocs')
-      searchDocsFunctionAppPrivateEndpoints: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'searchdocspep')
-      searchStoragePrivateEndpoints: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'searchstpep')
+      searchDocsFunctionAppPrivateEndpoints: elzPrivateEndpointsSubnetName
+      searchStoragePrivateEndpoints: elzPrivateEndpointsSubnetName
 
       // Analytics subnets.
       analyticsFunctionApp: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'analytics')
-      analyticsStoragePrivateEndpoints: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'analyticsstpep')
+      analyticsStoragePrivateEndpoints: elzPrivateEndpointsSubnetName
     }
   }
   keyVault: {

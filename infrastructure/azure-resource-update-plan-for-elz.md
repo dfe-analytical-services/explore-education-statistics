@@ -46,9 +46,9 @@ The steps for setting up each ELZ environment in Azure DevOps and Azure are reco
 | 18 | Hostnames | The Content API uses `cont.` in every environment: `cont.dev.`, `cont.test.`, `cont.pre-production.` and `cont.` for Prod, all on `explore-education-statistics.service.gov.uk`. Only Pre-Prod uses it today. See [section 6.11](#611-content-api-hostnames). | Decided |
 | 19 | Redundancy | No failover as the service doesn't demand it. Geo-redundant copies and backups that need no secondary deployment, and zone redundancy within UK South only where it costs little, in Pre-Prod and Prod. No active secondary region. See [section 6.10](#610-redundancy). | Decided |
 | 20 | Durable Functions | The data processor keeps the Azure Storage backend for orchestration state, but connects to it with its managed identity instead of connection strings. See [section 6.12](#612-data-processor-durable-functions-storage). | Decided |
-| 21 | Network | Subnet layout: one integration subnet per App Service plan sized to twice its maximum instance count, one shared private endpoint subnet, dedicated App Gateway and Container Apps subnets, in a /21 per environment. See [section 5](#5-subnet-migration). | Decided |
+| 21 | Network | Subnet layout: one integration subnet per App Service plan sized to twice its maximum instance count (/27 or /28), one shared /25 private endpoint subnet, dedicated App Gateway (/26) and Container Apps (/24) subnets, in a /22 per environment. The platform team create the VNet, in a resource group of their own, and we add our subnets to it. See [section 5](#5-subnet-migration). | Decided |
 | 22 | Network | VNet and subnet address ranges come from the `.bicepparam` files (EES-7425). | Done |
-| 23 | Network | ELZ IP ranges. Allocated so far: Dev `10.226.192.0/24`, Test `10.221.192.0/24`, Pre-Prod `10.216.192.0/25`, Prod `10.216.192.128/25`. Too small for the layout in [section 5](#5-subnet-migration); requesting a /21 per environment (a /22 is the minimum). | Blocked (platform team) |
+| 23 | Network | ELZ IP ranges: a /22 per environment, in the core `parameters/elz/` param files. We asked for /21s after the first allocation (/24s and /25s) proved too small, and were given /22s, so the [section 5](#5-subnet-migration) layout was shrunk to fit. | Done |
 | 24 | Secrets | Only store secrets that something reads. Storage account connection strings are only written to Key Vault when a `connectionStringSecretName` is supplied, and storage access keys are never stored. Anything that needs a key directly (e.g. Azure Files mounts) uses `listKeys()` at deploy time. Values that aren't sensitive (e.g. managed identity connection strings, internal URLs) are passed as plain values, not through Key Vault, where they can be derived by other means. | Decided |
 | 25 | Naming | The `01` instance number is only used on resources we could run two of for the same purpose (apps, plans, App Insights, Key Vault, SQL and PostgreSQL servers, VNet, App Gateway, Front Door profile and endpoint, Search, Container Apps environment, Data Factory, vaults, identities, alerts). Resources named by their purpose drop it: Event Grid topics and subscriptions, backup and WAF policies, the Front Door security policy, Front Door custom domains, origin groups, origins and routes, subnets and file shares. e.g. `s292d01evgt-uks-publicationchanged`, `snet-uks-admin` (see decision 26 for the prefix). | Decided |
 | 26 | Naming | Policies and child resources drop the environment prefix too, since their names only need to be unique within their parent or resource group: `{type}-uks-{purpose}`. Covers WAF policies, backup policies, the Front Door security policy, Front Door custom domains, origin groups, origins and routes, Event Grid subscriptions, subnets and file shares, e.g. `waf-uks-agwglobal`, `snet-uks-admin`, `fdfpuksees`. Event Grid topics keep the prefix because their endpoints must be unique within the region. Top-level resources keep it so they're distinguishable across environments in alerts, cost reports and Log Analytics. | Decided |
@@ -64,19 +64,19 @@ Status: **Done** (merged), **In progress** (in review or uncommitted), **To do**
 | 1 | Move the VNet and subnet address ranges into the core `.bicepparam` files | Done | EES-7425 |
 | 2 | Build the shared naming module `common/resource-names.bicep`, reproducing today's names exactly | In progress | Stack #7429; first PRs merged |
 | 3 | Move every pipeline (Bicep and YAML) onto the shared names, verified with identical snapshots | In progress | Stack #7429. YAML pipelines use `get-resource-names.yml` |
-| 4 | Add the `elz` flag to `ResourceNamingContext`, the ELZ abbreviations (`abbreviations-elz.bicep`) and `getElzResourceNames()` | In progress | Legacy output verified unchanged. ELZ output matches [section 4](#4-resource-naming) except the interim subnets |
+| 4 | Add the `elz` flag to `ResourceNamingContext`, the ELZ abbreviations (`abbreviations-elz.bicep`) and `getElzResourceNames()` | In progress | Legacy output verified unchanged. ELZ output matches [section 4](#4-resource-naming) and [section 5](#5-subnet-migration) |
 | 5 | Make the Robot UI tests job pick its Key Vault name from the `elz` flag | In progress | Interim Bash step; see [follow-up 1](#9-follow-up-work) |
 | 6 | Pass the `elz` flag into every template's naming context, and create the `parameters/elz/` param files | In progress | All 14 templates take `param elz bool = false`. 56 ELZ param files each extend their legacy file and set `elz = true`. The new `common/ci/tasks/choose-elz-or-legacy-bicepparam-files.yml` step switches each deploy job's `$(paramFile)` to `elz/` when the variable group's `elz` is `true`. Verified by snapshot: legacy output unchanged; all 56 ELZ param files deploy-snapshot with ELZ names |
 | 7 | Let `get-resource-names.yml` take the `elz` flag | In progress | Sets `RESOURCE_NAMES_ELZ=true` only when the variable group's `elz` is exactly `true` |
 | 8 | Add `elz: true` and `subscription` to the s292 environments' variable groups | To do | Once the environments exist |
 | 9 | Send the questions in [section 8](#8-open-questions) to the platform team | To do | Draft message written |
-| 10 | Get ELZ IP ranges big enough for the [section 5](#5-subnet-migration) layout: a /21 per environment | Blocked | The /24s (Dev, Test) and /25s (Pre-Prod, Prod) allocated so far are too small. Reply sent to the platform team asking for /21s |
-| 10a | Put the ELZ IP ranges into the `parameters/elz/` param files, using the [section 5](#5-subnet-migration) layout | To do | Once action 10 is unblocked |
+| 10 | Get ELZ IP ranges big enough for the [section 5](#5-subnet-migration) layout | Done | A /22 per environment. We asked for /21s; the layout was shrunk to fit a /22 |
+| 10a | Put the ELZ IP ranges into the `parameters/elz/` param files, using the [section 5](#5-subnet-migration) layout | In progress | EES-7425. Each environment's core `parameters/elz/` file sets the subnet ranges and no VNet range |
 | 11 | Apply naming decisions 7-9 (App Gateway child names, Key Vault certificate and secret names, storage connection-string secret names) in `getElzResourceNames()` | In progress | Core, public, Importer, Notifier, Publisher and Screener storage modules now take their connection-string secret name from `resourceNames`. Legacy output verified unchanged |
 | 11a | Move the Key Vault secret names that are still hardcoded into `resourceNames`, so they follow the `elz` flag | In progress | About 15 in Bicep (e.g. `ees-alerts-slackconfig`, `ees-sql-admin-password`) and the Robot tests and Public API pipeline YAML. Done: the Public API and Data Processor App Registration client ID secrets, which `public-api/main.bicep` and `deploy-data-processor.yml` now read from `resourceNames`, matching Admin's app settings (EES-7886). Before this, the ELZ needed them under both the legacy and ELZ names |
 | 11b | Stop storing unused secrets: `storage-account.bicep` takes `connectionStringSecretName` (was `connectionStringSecretNameOverride`), stores the connection string only when it's supplied, and never stores access keys | In progress | Removes 16 access-key secrets and 3 unused connection strings (Public API data, Analytics and screener logs storage) per environment. Verified by snapshot: nothing else changes |
 | 11c | Stop using Key Vault for values that aren't secret where they can be derived by other means: the three PostgreSQL connection strings (managed identity, no password) are built with `publicDataDbConnectionString()` in `common/functions.bicep`, and Admin reads the Public API's private URL from the Container App itself | In progress | Removes 4 secrets per environment, and `publisher.publicDataDbConnectionString` and `publicApiContainerAppPrivateUrl` from `resourceNames`. The data processor's pipeline sets its connection string from the new `dataProcessorPsqlConnectionString` output. Verified by snapshot: the apps' connection strings and the Admin private URL match what the secrets held |
-| 12 | Change the `ResourceNames` subnets and the VNet module to the [section 5](#5-subnet-migration) layout (15 subnets, one shared `snet-uks-pep`) | To do | The layout is decided; doesn't need the IP ranges |
+| 12 | Change the `ResourceNames` subnets and the VNet module to the [section 5](#5-subnet-migration) layout (15 subnets, one shared `snet-uks-pep`), and add our subnets to the platform team's VNet in its own resource group | In progress | EES-7425. The VNet is in the platform team's `core` resource group (`vnet.resourceGroup`, `{environment}rg-uks-core`). Its name (`vnet.vnet` in `getElzResourceNames()`) is a placeholder until they give us theirs ([question 1](#8-open-questions)). Verified by snapshot for Dev and Prod: legacy deploys the same resources, with subnet IDs that now name their resource group (`{prefix}-rg-ees`) explicitly; ELZ core creates no VNet and 15 subnets in the VNet's resource group, and the app templates look them up there. Still to do: `privateEndpointNetworkPolicies` and Application Security Groups on `snet-uks-pep`, NSGs (the ELZ rejects a subnet without one, so these are needed before `deploySubnets` is used in ELZ), no service endpoints on the ELZ integration subnets, and the Public Site's VNet integration |
 | 13 | Move names still built inside modules into `resourceNames`: private endpoints, alerts, the private DNS VNet link, the resource group | To do | They won't follow the `elz` flag until then |
 | 14 | Remove the subscription allow-lists, e.g. the `@allowed` list in `frontDoor.bicep` | To do | Decision 12 |
 | 15 | Create the shared tooling resource group for the Container Registry and agent VMSS, and agree its name and network connection | To do | Decision 13; open question 6 |
@@ -105,7 +105,7 @@ Status: **Done** (merged), **In progress** (in review or uncommitted), **To do**
 
 One row per entry in `resourceNames`, generated from `getResourceNamesForEnvironment()` on the flag branch. "NEW" marks entries added since the first version of this table. Other environments swap `d01` for `t01`, `p01`, etc. Subnets are in [section 5](#5-subnet-migration).
 
-Names that aren't in `resourceNames` yet, so aren't listed here: the private DNS VNet link (`s101d01-vnet-ees-database-vnetlink`), the resource group (`s101d01-rg-ees`), and the pipeline runners' VNet and subnet.
+Names that aren't in `resourceNames` yet, so aren't listed here: the private DNS VNet link (`s101d01-vnet-ees-database-vnetlink`), and the pipeline runners' VNet and subnet.
 
 ### Shared / core
 
@@ -319,52 +319,49 @@ Decision 8 drops the `ees-` prefix and puts the workload name first; decision 9 
 
 ## 5. Subnet migration
 
-**Layout: Decided** ([decision 21](#1-key-decisions)). **Address ranges: Blocked**. The ranges allocated so far are too small for it ([decision 23](#1-key-decisions)).
+**Layout: Decided** ([decision 21](#1-key-decisions)). **Address ranges: Done**, a /22 per environment ([decision 23](#1-key-decisions)).
 
-- **One integration subnet per App Service plan**, delegated to `Microsoft.Web/serverFarms` and holding nothing else, so NSG rules can tell the apps apart. Each is sized to twice the app's maximum instance count, because changing a plan's size briefly doubles its instances †:
-  - /26 (59 usable, up to 29 instances) for the apps capped at 15 instances: Content API, Data API and NL Search;
-  - /27 (27 usable, up to 13 instances) for the rest, which are capped at 2 or 5.
-- **One shared private endpoint subnet**, `snet-uks-pep`, replaces the 10 per-workload private endpoint subnets. Set `privateEndpointNetworkPolicies` on it and put each private endpoint in an Application Security Group, so NSG rules can still target individual endpoints.
-- **Dedicated subnets** for the App Gateway (/26, autoscale capped at 10) and the Container Apps environment (/24; it can't be resized once created).
-- **A /21 per environment.** The subnets use about half of it, and the rest is one continuous spare range for growth.
+The platform team create each environment's VNet, in their `core` resource group. The core template adds our subnets to it, and every template looks the VNet up there. `vnet.resourceGroup` in `resourceNames` names the VNet's resource group: the environment's own in legacy (`{prefix}-rg-ees`), and the platform team's `core` resource group in ELZ. The core template's `createVNet` param, `false` in its `parameters/elz/` files, stops it creating the VNet, so it only adds our subnets.
 
-† From Azure's App Service networking guidance as we understand it; check against current docs.
+- **One integration subnet per App Service plan**, delegated to `Microsoft.Web/serverFarms` and holding nothing else, so NSG rules can tell the apps apart. Each is sized to twice the plan's maximum instance count, because changing a plan's size briefly doubles its instances, and a subnet can't be resized once an app is integrated with it †:
+  - /27 (27 usable, up to 13 instances): Content API, Data API, NL Search, Admin and Public Site;
+  - /28 (11 usable, up to 5 instances): Screener, Data Processor, Search Docs, Importer, Analytics, Notifier and Publisher. A /28 is the smallest subnet that VNet integration accepts.
+- **One shared private endpoint subnet**, `snet-uks-pep` (/25, 123 usable), replaces the 10 per-workload private endpoint subnets. The 10 private endpoint entries in `resourceNames.vnet.subnets` stay, so the templates are unchanged, but in ELZ they all name `snet-uks-pep`, and the core template creates it once. Set `privateEndpointNetworkPolicies` on it and put each private endpoint in an Application Security Group, so NSG rules can still target individual endpoints.
+- **Dedicated subnets** for the App Gateway and the Container Apps environment. The App Gateway's /26 holds its autoscale maximum of 10 instances, plus the temporary instances Azure adds during upgrades. Moving it to a bigger subnet later would mean stopping it. The Container Apps environment has a /24, because its subnet can't be resized once created.
+- The subnets use 720 of the 1,024 addresses, and the remaining 304 are one continuous spare range for growth.
+
+† From Microsoft's App Service and Azure Functions networking guidance. Microsoft recommend a /26 for Linux Elastic Premium plans, but our caps are low enough for smaller subnets.
 
 ### Layout
 
-Example using `10.226.0.0/21`. Each environment uses the same layout from the start of its own range. The maximum instance counts are the autoscale caps we intend to set.
+Example using `10.0.0.0/22`. Each environment uses the same layout from the start of its own range. Today's instance caps all fit: Admin, Content API and Data API autoscale to 10, the Screener to 4 in Prod, and the rest run 1 instance.
 
-| Subnet | Resource type | CIDR | Start | End | Usable | Peak use | Max instances |
-|---|---|---|---|---|---|---|---|
-| `snet-uks-cae` | Container Apps environment (Public API) | `10.226.0.0/24` | 10.226.0.0 | 10.226.0.255 | 251 | All of it (assumed) | n/a: scales by node and replica within the subnet |
-| `snet-uks-pep` | Private endpoints: SQL Server, PostgreSQL, Storage Accounts, Key Vault, Event Grid, AI Search, SignalR, Function Apps (inbound) | `10.226.1.0/24` | 10.226.1.0 | 10.226.1.255 | 251 | 38 today (about 60 expected in ELZ) | 251 endpoints |
-| `snet-uks-agw` | Application Gateway v2 | `10.226.2.0/26` | 10.226.2.0 | 10.226.2.63 | 59 | 10 (autoscale max) | 59 |
-| `snet-uks-contentapi` | App Service | `10.226.2.64/26` | 10.226.2.64 | 10.226.2.127 | 59 | 15, 30 during scale-up | 29 |
-| `snet-uks-dataapi` | App Service | `10.226.2.128/26` | 10.226.2.128 | 10.226.2.191 | 59 | 15, 30 during scale-up | 29 |
-| `snet-uks-nlsearch` | Function App (Elastic Premium) | `10.226.2.192/26` | 10.226.2.192 | 10.226.2.255 | 59 | 15, 30 during scale-up | 29 |
-| `snet-uks-admin` | App Service | `10.226.3.0/27` | 10.226.3.0 | 10.226.3.31 | 27 | 5, 10 during scale-up | 13 |
-| `snet-uks-publicsite` | App Service (Linux container) | `10.226.3.32/27` | 10.226.3.32 | 10.226.3.63 | 27 | 5, 10 during scale-up | 13 |
-| `snet-uks-screener` | Function App (Elastic Premium, container) | `10.226.3.64/27` | 10.226.3.64 | 10.226.3.95 | 27 | 5, 10 during scale-up | 13 |
-| `snet-uks-papiprocessor` | Function App (Elastic Premium, Durable Functions) | `10.226.3.96/27` | 10.226.3.96 | 10.226.3.127 | 27 | 5, 10 during scale-up | 13 |
-| `snet-uks-analytics` | Function App (Elastic Premium) | `10.226.3.128/27` | 10.226.3.128 | 10.226.3.159 | 27 | 2, 4 during scale-up | 13 |
-| `snet-uks-searchdocs` | Function App (Elastic Premium) | `10.226.3.160/27` | 10.226.3.160 | 10.226.3.191 | 27 | 5, 10 during scale-up | 13 |
-| `snet-uks-importer` | Function App (Dedicated plan) | `10.226.3.192/27` | 10.226.3.192 | 10.226.3.223 | 27 | 5, 10 during scale-up | 13 |
-| `snet-uks-notifier` | Function App (Dedicated plan) | `10.226.3.224/27` | 10.226.3.224 | 10.226.3.255 | 27 | 2, 4 during scale-up | 13 |
-| `snet-uks-publisher` | Function App (Dedicated plan) | `10.226.4.0/27` | 10.226.4.0 | 10.226.4.31 | 27 | 2, 4 during scale-up | 13 |
-| *spare* | | | 10.226.4.32 | 10.226.7.255 | 992 addresses | | |
+| Subnet | Resource type | CIDR | Start | End | Usable | Most instances |
+|---|---|---|---|---|---|---|
+| `snet-uks-cae` | Container Apps environment (Public API) | `10.0.0.0/24` | 10.0.0.0 | 10.0.0.255 | 251 | n/a: scales by node and replica within the subnet |
+| `snet-uks-pep` | Private endpoints: SQL Server, PostgreSQL, Storage Accounts, Key Vault, Event Grid, AI Search, SignalR, Function Apps (inbound) | `10.0.1.0/25` | 10.0.1.0 | 10.0.1.127 | 123 | 123 endpoints (38 today, about 60 expected in ELZ) |
+| `snet-uks-agw` | Application Gateway v2 | `10.0.1.128/26` | 10.0.1.128 | 10.0.1.191 | 59 | 29 (autoscale maximum 10) |
+| `snet-uks-contentapi` | App Service | `10.0.1.192/27` | 10.0.1.192 | 10.0.1.223 | 27 | 13 |
+| `snet-uks-dataapi` | App Service | `10.0.1.224/27` | 10.0.1.224 | 10.0.1.255 | 27 | 13 |
+| `snet-uks-nlsearch` | Function App (Elastic Premium) | `10.0.2.0/27` | 10.0.2.0 | 10.0.2.31 | 27 | 13 |
+| `snet-uks-admin` | App Service | `10.0.2.32/27` | 10.0.2.32 | 10.0.2.63 | 27 | 13 |
+| `snet-uks-publicsite` | App Service (Linux container) | `10.0.2.64/27` | 10.0.2.64 | 10.0.2.95 | 27 | 13 |
+| `snet-uks-screener` | Function App (Elastic Premium, container) | `10.0.2.96/28` | 10.0.2.96 | 10.0.2.111 | 11 | 5 |
+| `snet-uks-papiprocessor` | Function App (Elastic Premium, Durable Functions) | `10.0.2.112/28` | 10.0.2.112 | 10.0.2.127 | 11 | 5 |
+| `snet-uks-searchdocs` | Function App (Elastic Premium) | `10.0.2.128/28` | 10.0.2.128 | 10.0.2.143 | 11 | 5 |
+| `snet-uks-importer` | Function App (Dedicated plan) | `10.0.2.144/28` | 10.0.2.144 | 10.0.2.159 | 11 | 5 |
+| `snet-uks-analytics` | Function App (Elastic Premium) | `10.0.2.160/28` | 10.0.2.160 | 10.0.2.175 | 11 | 5 |
+| `snet-uks-notifier` | Function App (Dedicated plan) | `10.0.2.176/28` | 10.0.2.176 | 10.0.2.191 | 11 | 5 |
+| `snet-uks-publisher` | Function App (Dedicated plan) | `10.0.2.192/28` | 10.0.2.192 | 10.0.2.207 | 11 | 5 |
+| *spare* | | | 10.0.2.208 | 10.0.3.255 | 304 addresses | |
 
-Totals: 1,056 of 2,048 addresses allocated to subnets. About 494 are in use in normal running and about 614 at peak, counting the 5 addresses Azure reserves in every subnet.
+### How the ranges were settled
 
-### Why not the ranges allocated so far
+The platform team first allocated /24s for Dev and Test and /25s for Pre-Prod and Prod. That was too small even at the smallest subnet sizes Azure supports. We asked for a /21 per environment, which fit an earlier version of this layout with every integration subnet at /26 or /27 and a /24 private endpoint subnet. We were given a /22 each, so:
 
-| Environment | Allocated | Addresses |
-|---|---|---|
-| Dev | `10.226.192.0/24` | 256 |
-| Test | `10.221.192.0/24` | 256 |
-| Pre-Prod | `10.216.192.0/25` | 128 |
-| Prod | `10.216.192.128/25` | 128 |
-
-Even at the smallest sizes Azure supports, the App Gateway, Container Apps, integration and private endpoint subnets need more than 256 addresses. A /22 is the practical minimum, with no room to grow. Pre-Prod and Prod, which need the most capacity, have been given the least.
+- the private endpoint subnet went from /24 to /25;
+- Content API, Data API and NL Search went from /26 to /27, capping them at 13 instances rather than the 15 we'd intended;
+- the plans capped at 5 or fewer instances went from /27 to /28.
 
 ### Subnets: today and in ELZ
 
@@ -376,16 +373,17 @@ Even at the smallest sizes Azure supports, the App Gateway, Container Apps, inte
 | Dedicated (2) | `agw`, `cae` |
 | Private endpoints (1) | `pep` |
 
-All prefixed `snet-uks-`, with no environment prefix or `01` (decisions 25 and 26). New subnets with no current equivalent, to add to `resourceNames.vnet.subnets`:
+All prefixed `snet-uks-`, with no environment prefix or `01` (decisions 25 and 26). New entries with no current equivalent, added to `resourceNames.vnet`:
 
-| Proposed `resourceNames` path | Type | Proposed (s292 Dev) | Notes |
+| `resourceNames` path | Type | s292 Dev | Notes |
 |---|---|---|---|
-| `vnet.subnets.publicSite` | Subnet (integration) | `snet-uks-publicsite` | The public site has no VNet integration today; it needs it once the Content API is private |
-| `vnet.subnets.privateEndpoints` | Subnet (private endpoints) | `snet-uks-pep` | Replaces all 10 of today's private endpoint subnets |
+| `vnet.subnets.publicSite` | Subnet (integration) | `snet-uks-publicsite` | Only in ELZ. The core template creates it, but the Public Site isn't integrated with it yet. It needs to be once the Content API is private |
+| `vnet.subnets.privateEndpoints` | Subnet (private endpoints) | `snet-uks-pep` | Only in ELZ. The one subnet every private endpoint shares. The core template creates it in place of the 10 per-role subnets, which all name it in ELZ |
+| `vnet.resourceGroup` | Resource group | `{environment}rg-uks-core` | The VNet's resource group. Legacy uses the environment's own resource group (`{prefix}-rg-ees`); ELZ uses the platform team's `core` resource group |
 
 ### Existing subnets and where they go
 
-Until this layout is confirmed, `getElzResourceNames()` in `resource-names.bicep` keeps today's one-to-one set of subnets under ELZ names, so the VNet templates work unchanged. The private endpoint subnets are named `snet-uks-sqlpep`, `…-psql`, `…-evgtpep`, `…-papistpep`, `…-searchstpep`, `…-analyticsstpep`, `…-screenerpep`, `…-papiprocessorpep`, `…-nlsearchpep` and `…-searchdocspep`. Moving to the layout above also means changing the `ResourceNames` type and the VNet module.
+In ELZ, `getElzResourceNames()` in `resource-names.bicep` gives each private endpoint entry the name `snet-uks-pep`. The core VNet module gives every private endpoint entry with no range of its own the shared `privateEndpoints` range, and creates each subnet name once.
 
 | `resourceNames` path | Type | Current (Dev) | Proposed (s292 Dev) | Notes |
 |---|---|---|---|---|
@@ -402,16 +400,16 @@ Until this layout is confirmed, `getElzResourceNames()` in `resource-names.bicep
 | `vnet.subnets.nlSearchFunctionApp` | Subnet (integration) | `s101d01-ees-snet-fa-nlsearch` | `snet-uks-nlsearch` | `fa` dropped |
 | `vnet.subnets.searchDocsFunctionApp` | Subnet (integration) | `s101d01-ees-snet-fa-searchdocs` | `snet-uks-searchdocs` | `fa` dropped |
 | `vnet.subnets.analyticsFunctionApp` | Subnet (integration) | `s101d01-ees-snet-fa-analytics` | `snet-uks-analytics` | `fa` dropped |
-| `vnet.subnets.sqlServerPrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-sqlsvr-pep` | `snet-uks-pep` | REMOVED: merged into the shared private endpoint subnet (both SQL servers) |
-| `vnet.subnets.psqlFlexibleServer` | Subnet (private endpoints) | `s101d01-ees-snet-psql-flexibleserver` | `snet-uks-pep` | REMOVED: merged into the shared private endpoint subnet. Not delegated today: it only holds the PostgreSQL private endpoint |
-| `vnet.subnets.eventGridCustomTopicPrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-evgt-pep` | `snet-uks-pep` | REMOVED: merged into the shared private endpoint subnet (Event Grid topics) |
-| `vnet.subnets.publicApiStoragePrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-papi-snet-sa-pep` | `snet-uks-pep` | REMOVED: merged into the shared private endpoint subnet (Public API storage) |
-| `vnet.subnets.searchStoragePrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-sa-search-pep` | `snet-uks-pep` | REMOVED: merged into the shared private endpoint subnet (search storage, Search service) |
-| `vnet.subnets.analyticsStoragePrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-sa-anlyt-pep` | `snet-uks-pep` | REMOVED: merged into the shared private endpoint subnet (analytics storage) |
-| `vnet.subnets.screenerStoragePrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-sapi-snet-sa-screener-pep` | `snet-uks-pep` | REMOVED: merged into the shared private endpoint subnet (storage and the function app's inbound endpoint) |
-| `vnet.subnets.publicApiDataProcessorPrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-papi-snet-fa-processor-pep` | `snet-uks-pep` | REMOVED: merged into the shared private endpoint subnet (storage and the function app's inbound endpoint) |
-| `vnet.subnets.nlSearchFunctionAppPrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-fa-nlsearch-pep` | `snet-uks-pep` | REMOVED: merged into the shared private endpoint subnet (storage and the function app's inbound endpoint) |
-| `vnet.subnets.searchDocsFunctionAppPrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-fa-searchdocs-pep` | `snet-uks-pep` | REMOVED: merged into the shared private endpoint subnet |
+| `vnet.subnets.sqlServerPrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-sqlsvr-pep` | `snet-uks-pep` | Shared: `snet-uks-pep` (both SQL servers) |
+| `vnet.subnets.psqlFlexibleServer` | Subnet (private endpoints) | `s101d01-ees-snet-psql-flexibleserver` | `snet-uks-pep` | Shared: `snet-uks-pep`. Not delegated today: it only holds the PostgreSQL private endpoint |
+| `vnet.subnets.eventGridCustomTopicPrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-evgt-pep` | `snet-uks-pep` | Shared: `snet-uks-pep` (Event Grid topics) |
+| `vnet.subnets.publicApiStoragePrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-papi-snet-sa-pep` | `snet-uks-pep` | Shared: `snet-uks-pep` (Public API storage) |
+| `vnet.subnets.searchStoragePrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-sa-search-pep` | `snet-uks-pep` | Shared: `snet-uks-pep` (search storage, Search service) |
+| `vnet.subnets.analyticsStoragePrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-sa-anlyt-pep` | `snet-uks-pep` | Shared: `snet-uks-pep` (analytics storage) |
+| `vnet.subnets.screenerStoragePrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-sapi-snet-sa-screener-pep` | `snet-uks-pep` | Shared: `snet-uks-pep` (storage and the function app's inbound endpoint) |
+| `vnet.subnets.publicApiDataProcessorPrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-papi-snet-fa-processor-pep` | `snet-uks-pep` | Shared: `snet-uks-pep` (storage and the function app's inbound endpoint) |
+| `vnet.subnets.nlSearchFunctionAppPrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-fa-nlsearch-pep` | `snet-uks-pep` | Shared: `snet-uks-pep` (storage and the function app's inbound endpoint) |
+| `vnet.subnets.searchDocsFunctionAppPrivateEndpoints` | Subnet (private endpoints) | `s101d01-ees-snet-fa-searchdocs-pep` | `snet-uks-pep` | Shared: `snet-uks-pep` |
 
 ## 6. Upgrading resources and amending resource types
 
@@ -616,7 +614,7 @@ Moving everything else to private endpoints ([decision 15](#1-key-decisions)) ad
 
 For the DfE platform team. Their answers could change [section 5](#5-subnet-migration) and [section 7](#7-identity-and-network-access).
 
-1. Can we have a /21 per environment? The ranges allocated (Dev `10.226.192.0/24`, Test `10.221.192.0/24`, Pre-Prod `10.216.192.0/25`, Prod `10.216.192.128/25`) can't hold our subnets; see [section 5](#5-subnet-migration).
+1. What is the name of each environment's VNet, which you create in the `core` resource group? Our pipelines' service principal needs to create and update subnets in it, and the apps' deployments need to read it. The core template adds the subnets through a deployment in the `core` resource group, so it needs `Microsoft.Resources/deployments/write` there as well as subnet write on the VNet: for example Network Contributor on the `core` resource group, not just the VNet. The ranges are settled: a /22 per environment.
 2. Is there a hub VNet, and does traffic between subnets go through a firewall (route tables)?
 3. Does policy require one subnet per trust zone, or NSGs on every subnet?
 4. Are private DNS zones central (managed by policy), or ours to create? **Answered:** central; we can't create our own ([decision 28](#1-key-decisions)). Still to ask: does policy create the DNS zone groups on our private endpoints? We've assumed so, and the ELZ templates don't create them. Or should we point them at the central zones' resource IDs? And which of the zones in [section 7.1](#71-private-dns) exist already?

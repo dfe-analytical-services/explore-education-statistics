@@ -85,6 +85,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2026-02-01' existing = {
 
 resource vNet 'Microsoft.Network/virtualNetworks@2024-07-01' existing = {
   name: resourceNames.vnet.vnet
+  scope: resourceGroup(resourceNames.vnet.resourceGroup)
 }
 
 resource outboundVnetSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-07-01' existing = {

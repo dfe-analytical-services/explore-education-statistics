@@ -22,6 +22,7 @@ param deployAlerts bool
 
 resource vNet 'Microsoft.Network/virtualNetworks@2023-11-01' existing = {
   name: resourceNames.vnet.vnet
+  scope: resourceGroup(resourceNames.vnet.resourceGroup)
 }
 
 resource storagePrivateEndpointSubnet 'Microsoft.Network/virtualNetworks/subnets@2023-11-01' existing = {

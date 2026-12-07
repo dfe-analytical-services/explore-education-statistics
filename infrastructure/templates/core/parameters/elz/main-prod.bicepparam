@@ -5,6 +5,36 @@ extends '../main-prod.bicepparam'
 
 param elz = true
 
+// The ELZ VNet is created by the platform team, in their core resource group, and we add our subnets to it.
+param createVNet = false
+
+// There's no VNet range, as we don't create the VNet. See core/application/virtual-network/README.md for the layout,
+// how the subnets are sized and how many instances each one supports.
+param vNetAddressRanges = {
+  subnets: {
+    // Shared infrastructure subnets.
+    containerAppEnvironment: '10.199.16.0/24' // Container Apps scale within it.
+    privateEndpoints: '10.199.17.0/25' // Shared by every private endpoint. Up to 123 are supported.
+    applicationGateway: '10.199.17.128/26' // Up to 29 instances.
+
+    // App Service plan integration subnets.
+    content: '10.199.17.192/27' // Content API, up to 13 instances.
+    data: '10.199.17.224/27' // Data API, up to 13 instances.
+    nlSearchFunctionApp: '10.199.18.0/27' // Up to 13 instances.
+    admin: '10.199.18.32/27' // Up to 13 instances.
+    publicSite: '10.199.18.64/27' // Up to 13 instances.
+    screenerFunctionApp: '10.199.18.96/28' // Up to 5 instances.
+    publicApiDataProcessor: '10.199.18.112/28' // Up to 5 instances.
+    searchDocsFunctionApp: '10.199.18.128/28' // Up to 5 instances.
+    importer: '10.199.18.144/28' // Up to 5 instances.
+    analyticsFunctionApp: '10.199.18.160/28' // Up to 5 instances.
+    notify: '10.199.18.176/28' // Notifier, up to 5 instances.
+    publisher: '10.199.18.192/28' // Up to 5 instances.
+
+    // 10.199.18.208 - 10.199.19.255 is spare.
+  }
+}
+
 // Zone-redundant storage, with a readable geo copy.
 param coreStorageAccountSku = 'Standard_RAGZRS'
 param publicStorageAccountSku = 'Standard_RAGZRS'

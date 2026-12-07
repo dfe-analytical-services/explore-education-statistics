@@ -72,10 +72,16 @@ var publicApiFileshareMountPath = '\\mounts\\public-api-data'
 
 resource vNet 'Microsoft.Network/virtualNetworks@2023-11-01' existing = {
   name: resourceNames.vnet.vnet
+  scope: resourceGroup(resourceNames.vnet.resourceGroup)
 }
 
 resource outboundVnetSubnet 'Microsoft.Network/virtualNetworks/subnets@2023-11-01' existing = {
   name: resourceNames.vnet.subnets.publisher
+  parent: vNet
+}
+
+resource adminSubnet 'Microsoft.Network/virtualNetworks/subnets@2023-11-01' existing = {
+  name: resourceNames.vnet.subnets.admin
   parent: vNet
 }
     
@@ -132,8 +138,8 @@ module functionAppModule '../common/components/function-app/function-app.bicep' 
     publicNetworkAccessEnabled: true
     storageAccountPublicNetworkAccessEnabled: true
     storageAccountAllowedSubnetIds: [
-      resourceId('Microsoft.Network/virtualNetworks/subnets', vNet.name, resourceNames.vnet.subnets.admin)
-      resourceId('Microsoft.Network/virtualNetworks/subnets', vNet.name, outboundVnetSubnet.name)
+      adminSubnet.id
+      outboundVnetSubnet.id
     ]
     storageFirewallRules: maintenanceIpRanges
     ipSecurityRestrictionsDefaultAction: 'Allow'
