@@ -25,7 +25,7 @@ public static class StorageDataSetTestUtils
         IAllObservationsMatchedFilterItemsStrategy? allObservationsMatchedFilterItemsStrategy = null,
         ISparseObservationsMatchedFilterItemsStrategy? sparseObservationsMatchedFilterItemsStrategy = null,
         IDenseObservationsMatchedFilterItemsStrategy? denseObservationsMatchedFilterItemsStrategy = null,
-        IParquetDataSetPathResolver? parquetDataSetPathResolver = null
+        ParquetDataSetPathResolver? parquetDataSetPathResolver = null
     )
     {
         return new StorageDataSetResolver(
@@ -38,7 +38,7 @@ public static class StorageDataSetTestUtils
                 denseObservationsMatchedFilterItemsStrategy
             ),
             parquetV1DataSetFactory: BuildParquetV1DataSetFactory(
-                parquetDataSetPathResolver ?? new TestParquetDataSetPathResolver(Path.GetTempPath())
+                parquetDataSetPathResolver ?? new ParquetDataSetPathResolver(Path.GetTempPath())
             )
         );
     }
@@ -96,7 +96,7 @@ public static class StorageDataSetTestUtils
         IGuidGenerator? guidGenerator = null,
         IObservationBatchImporter? observationBatchImporter = null,
         IParquetDataSetWriter? parquetDataSetWriter = null,
-        IParquetDataSetPathResolver? parquetDataSetPathResolver = null
+        ParquetDataSetPathResolver? parquetDataSetPathResolver = null
     )
     {
         var serviceProvider = BuildDataSetWriterServiceProvider(
@@ -137,7 +137,7 @@ public static class StorageDataSetTestUtils
         StatisticsDbContext statisticsDbContext,
         IDatabaseHelper databaseHelper,
         IParquetDataSetWriter parquetDataSetWriter,
-        IParquetDataSetPathResolver? parquetDataSetPathResolver = null
+        ParquetDataSetPathResolver? parquetDataSetPathResolver = null
     )
     {
         return new ParquetV1DataSetWriterFactory(
@@ -157,7 +157,7 @@ public static class StorageDataSetTestUtils
         IGuidGenerator? guidGenerator = null,
         IObservationBatchImporter? observationBatchImporter = null,
         IParquetDataSetWriter? parquetDataSetWriter = null,
-        IParquetDataSetPathResolver? parquetDataSetPathResolver = null
+        ParquetDataSetPathResolver? parquetDataSetPathResolver = null
     )
     {
         return new ServiceCollection()
@@ -169,7 +169,9 @@ public static class StorageDataSetTestUtils
             .AddSingleton(parquetDataSetWriter ?? Mock.Of<IParquetDataSetWriter>(Strict))
             .AddSingleton(BuildStatisticsDbDataSetFactory(statisticsDbContext))
             .AddSingleton(
-                BuildParquetV1DataSetFactory(parquetDataSetPathResolver ?? Mock.Of<IParquetDataSetPathResolver>(Strict))
+                BuildParquetV1DataSetFactory(
+                    parquetDataSetPathResolver ?? new ParquetDataSetPathResolver(Path.GetTempPath())
+                )
             )
             .AddTransient<ImporterLocationService>()
             .AddTransient<StatisticsDbDataSetWriterFactory>()
@@ -177,7 +179,7 @@ public static class StorageDataSetTestUtils
             .BuildServiceProvider();
     }
 
-    public static ParquetV1DataSetFactory BuildParquetV1DataSetFactory(IParquetDataSetPathResolver pathResolver)
+    public static ParquetV1DataSetFactory BuildParquetV1DataSetFactory(ParquetDataSetPathResolver pathResolver)
     {
         var services = new ServiceCollection().AddSingleton(pathResolver);
 

@@ -3,8 +3,6 @@ using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils;
 using Microsoft.Extensions.Logging.Abstractions;
 using static GovUk.Education.ExploreEducationStatistics.Common.Model.TimeIdentifier;
 
@@ -17,7 +15,7 @@ public sealed class ParquetTestDataSet : IDisposable
 {
     public Guid SubjectId { get; } = Guid.NewGuid();
 
-    public IParquetDataSetPathResolver PathResolver { get; }
+    public ParquetDataSetPathResolver PathResolver { get; }
 
     public Filter SchoolType { get; }
     public FilterItem Primary { get; }
@@ -51,7 +49,7 @@ public sealed class ParquetTestDataSet : IDisposable
 
     public ParquetTestDataSet()
     {
-        PathResolver = new TestParquetDataSetPathResolver(
+        PathResolver = new ParquetDataSetPathResolver(
             Path.Combine(Path.GetTempPath(), $"parquet-data-set-tests-{Guid.NewGuid()}")
         );
 

@@ -10,7 +10,6 @@ using GovUk.Education.ExploreEducationStatistics.Common.Model.Data.Query;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Tables;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Utils;
 using InterpolatedSql.Dapper;
@@ -25,7 +24,7 @@ namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 /// The data set's meta (filters, indicators, locations and time periods) is small relative to its observations,
 /// so it's read in full the first time it's needed and then held for the lifetime of the instance.
 /// </remarks>
-public class ParquetV1DataSet(Guid subjectId, IParquetDataSetPathResolver pathResolver) : IStorageDataSet
+public class ParquetV1DataSet(Guid subjectId, ParquetDataSetPathResolver pathResolver) : IStorageDataSet
 {
     private List<FilterRow>? _filters;
     private List<FilterOptionRow>? _filterOptions;

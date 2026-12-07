@@ -2,7 +2,7 @@
 using Dapper;
 using GovUk.Education.ExploreEducationStatistics.Common.DuckDb;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 using Xunit;
 
 namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.ParquetV1;
@@ -11,7 +11,7 @@ public abstract class ParquetDataSetWriterTests : IDisposable
 {
     private readonly ParquetTestDataSet _testDataSet = new();
 
-    private IParquetDataSetPathResolver PathResolver => _testDataSet.PathResolver;
+    private ParquetDataSetPathResolver PathResolver => _testDataSet.PathResolver;
 
     public void Dispose() => _testDataSet.Dispose();
 

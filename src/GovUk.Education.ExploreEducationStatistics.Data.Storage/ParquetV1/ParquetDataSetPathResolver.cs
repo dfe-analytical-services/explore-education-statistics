@@ -1,31 +1,34 @@
 #nullable enable
-using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
-using GovUk.Education.ExploreEducationStatistics.Common.Utils;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Options;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Tables;
 
 namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 
-public class ParquetDataSetPathResolver : IParquetDataSetPathResolver
+public class ParquetDataSetPathResolver(string basePath)
 {
-    private readonly string _basePath;
+    public const string DataFilesDirectoryName = "data-files";
+    public const string StagingDbFilename = "data.db";
 
-    public ParquetDataSetPathResolver(IOptions<DataFilesOptions> options, IHostEnvironment environment)
-    {
-        if (options.Value.BasePath.IsNullOrWhitespace())
-        {
-            throw new ArgumentException(
-                message: $"'{nameof(DataFilesOptions.BasePath)}' must not be blank",
-                paramName: nameof(options)
-            );
-        }
+    public string BasePath() => basePath;
 
-        _basePath = environment.IsDevelopment()
-            ? Path.Combine(PathUtils.ProjectRootPath, PathUtils.OsPath(options.Value.BasePath))
-            : options.Value.BasePath;
-    }
+    public string DirectoryPath(Guid subjectId) =>
+        Path.Combine(BasePath(), DataFilesDirectoryName, subjectId.ToString());
 
-    public string BasePath() => _basePath;
+    public string StagingDbPath(Guid subjectId) => Path.Combine(DirectoryPath(subjectId), StagingDbFilename);
+
+    public string DataPath(Guid subjectId) => Path.Combine(DirectoryPath(subjectId), DataTable.ParquetFile);
+
+    public string FilterOptionsPath(Guid subjectId) =>
+        Path.Combine(DirectoryPath(subjectId), FilterOptionsTable.ParquetFile);
+
+    public string FiltersPath(Guid subjectId) => Path.Combine(DirectoryPath(subjectId), FiltersTable.ParquetFile);
+
+    public string IndicatorsPath(Guid subjectId) => Path.Combine(DirectoryPath(subjectId), IndicatorsTable.ParquetFile);
+
+    public string LocationOptionsPath(Guid subjectId) =>
+        Path.Combine(DirectoryPath(subjectId), LocationOptionsTable.ParquetFile);
+
+    public string LocationsPath(Guid subjectId) => Path.Combine(DirectoryPath(subjectId), LocationsTable.ParquetFile);
+
+    public string TimePeriodsPath(Guid subjectId) =>
+        Path.Combine(DirectoryPath(subjectId), TimePeriodsTable.ParquetFile);
 }

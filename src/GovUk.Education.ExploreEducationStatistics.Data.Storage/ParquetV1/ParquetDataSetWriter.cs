@@ -14,7 +14,7 @@ using static GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.P
 
 namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
 
-public class ParquetDataSetWriter(IParquetDataSetPathResolver pathResolver, ILogger<ParquetDataSetWriter> logger)
+public class ParquetDataSetWriter(ParquetDataSetPathResolver pathResolver, ILogger<ParquetDataSetWriter> logger)
     : IParquetDataSetWriter
 {
     private const string StagingTableName = "staging_observations";

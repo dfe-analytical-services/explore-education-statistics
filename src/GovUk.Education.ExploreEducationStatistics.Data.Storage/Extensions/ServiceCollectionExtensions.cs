@@ -1,7 +1,9 @@
 #nullable enable
 using GovUk.Education.ExploreEducationStatistics.Common.Database;
+using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Services;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Options;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
@@ -10,6 +12,8 @@ using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 
 namespace GovUk.Education.ExploreEducationStatistics.Data.Storage.Extensions;
 
@@ -38,7 +42,7 @@ public static class ServiceCollectionExtensions
             .AddTransient<ITemporaryTableCreator, TemporaryTableCreator>()
             // Parquet
             .Configure<DataFilesOptions>(configuration.GetSection(DataFilesOptions.Section))
-            .AddSingleton<IParquetDataSetPathResolver, ParquetDataSetPathResolver>()
+            .AddSingleton(provider => new ParquetDataSetPathResolver(ParquetDataSetBasePath(provider)))
             .AddTransient<ParquetV1DataSetFactory>();
 
     /// <summary>
@@ -58,4 +62,18 @@ public static class ServiceCollectionExtensions
             // Parquet
             .AddTransient<IParquetDataSetWriter, ParquetDataSetWriter>()
             .AddTransient<ParquetV1DataSetWriterFactory>();
+
+    private static string ParquetDataSetBasePath(IServiceProvider provider)
+    {
+        var options = provider.GetRequiredService<IOptions<DataFilesOptions>>().Value;
+
+        if (options.BasePath.IsNullOrWhitespace())
+        {
+            throw new ArgumentException($"'{nameof(DataFilesOptions.BasePath)}' must not be blank");
+        }
+
+        return provider.GetRequiredService<IHostEnvironment>().IsDevelopment()
+            ? Path.Combine(PathUtils.ProjectRootPath, PathUtils.OsPath(options.BasePath))
+            : options.BasePath;
+    }
 }

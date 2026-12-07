@@ -21,10 +21,8 @@ using GovUk.Education.ExploreEducationStatistics.Data.Processor.Services.Interfa
 using GovUk.Education.ExploreEducationStatistics.Data.Processor.Tests.Services;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -1598,7 +1596,7 @@ public class ProcessorStage3Tests
 
         import.File.DataStorageVersion = DataStorageVersion.ParquetV1;
 
-        IParquetDataSetPathResolver pathResolver = new TestParquetDataSetPathResolver(
+        ParquetDataSetPathResolver pathResolver = new ParquetDataSetPathResolver(
             Path.Combine(Path.GetTempPath(), $"processor-stage-3-tests-{Guid.NewGuid()}")
         );
 
@@ -1690,7 +1688,7 @@ public class ProcessorStage3Tests
 
         import.File.DataStorageVersion = DataStorageVersion.ParquetV1;
 
-        IParquetDataSetPathResolver pathResolver = new TestParquetDataSetPathResolver(
+        ParquetDataSetPathResolver pathResolver = new ParquetDataSetPathResolver(
             Path.Combine(Path.GetTempPath(), $"processor-stage-3-tests-{Guid.NewGuid()}")
         );
 
@@ -1748,7 +1746,7 @@ public class ProcessorStage3Tests
         }
     }
 
-    private async Task RunParquetV1Import(DataImport import, IParquetDataSetPathResolver pathResolver)
+    private async Task RunParquetV1Import(DataImport import, ParquetDataSetPathResolver pathResolver)
     {
         await using (var contentDbContext = InMemoryContentDbContext(_contentDbContextId))
         {

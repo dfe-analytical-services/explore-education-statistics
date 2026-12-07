@@ -53,7 +53,7 @@ public class ServiceCollectionExtensionsTests
     {
         using var scope = BuildServiceProvider().CreateScope();
 
-        var pathResolver = scope.ServiceProvider.GetRequiredService<IParquetDataSetPathResolver>();
+        var pathResolver = scope.ServiceProvider.GetRequiredService<ParquetDataSetPathResolver>();
 
         Assert.Equal("/data-files-base-path", pathResolver.BasePath());
     }
