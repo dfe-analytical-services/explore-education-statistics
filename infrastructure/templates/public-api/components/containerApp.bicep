@@ -84,6 +84,9 @@ param deployPrivateDns bool = true
 @description('The vnet that the Container App will be connected to')
 param vnetName string
 
+@description('Resource group holding the VNet.')
+param vnetResourceGroupName string
+
 @description('Volumes to mount within Containers - used in conjunction with "volumeMounts"')
 param volumes {
   name: string
@@ -215,6 +218,7 @@ module privateDns 'containerAppPrivateDns.bicep' = if (deployPrivateDns) {
     domain: substring(containerAppFqdn, indexOf(containerAppFqdn, '.') + 1)
     ipAddress: environmentIpAddress
     vnetName: vnetName
+    vnetResourceGroupName: vnetResourceGroupName
     tagValues: tagValues
   }
 }

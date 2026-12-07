@@ -130,6 +130,7 @@ module appServiceModule '../common/components/app-service/app-service.bicep' = {
     ]
     vnetLink: {
       vnetName: resourceNames.vnet.vnet
+      vnetResourceGroupName: resourceNames.vnet.resourceGroup
       subnetName: resourceNames.vnet.subnets.dataApi
     }
     appInsightsName: appInsightsModule.outputs.applicationInsightsName

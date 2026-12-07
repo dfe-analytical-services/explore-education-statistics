@@ -44,6 +44,10 @@ param appServicePlanId string
 @description('Subnet used to connect the App Service to a VNet, if required.')
 param vnetLink {
   vnetName: string
+
+  @description('Resource group holding the VNet.')
+  vnetResourceGroupName: string
+
   subnetName: string
 }?
 
@@ -120,7 +124,12 @@ param tagValues object
 var stagingSlotName = 'deploy'
 
 var vnetIntegrationSubnetRef = vnetLink != null 
-  ? resourceId('Microsoft.Network/virtualNetworks/subnets', vnetLink!.vnetName, vnetLink!.subnetName)
+  ? resourceId(
+      vnetLink!.vnetResourceGroupName,
+      'Microsoft.Network/virtualNetworks/subnets',
+      vnetLink!.vnetName,
+      vnetLink!.subnetName
+    )
   : null
 
 var ipSecurityRestrictions = [
