@@ -641,9 +641,7 @@ public abstract class PreReleaseUserServiceTests
                     .ReturnsAsync((User?)null);
 
                 userRepository
-                    .Setup(mock =>
-                        mock.CreateOrUpdate(Email, _userId, Role.StandardUser, null, It.IsAny<CancellationToken>())
-                    )
+                    .Setup(mock => mock.CreateOrUpdate(Email, _userId, null, null, It.IsAny<CancellationToken>()))
                     .ReturnsAsync(
                         _dataFixture
                             .DefaultUserWithPendingInvite()
@@ -907,9 +905,7 @@ public abstract class PreReleaseUserServiceTests
                     .ReturnsAsync((User?)null);
 
                 userRepository
-                    .Setup(mock =>
-                        mock.CreateOrUpdate(Email, _userId, Role.StandardUser, null, It.IsAny<CancellationToken>())
-                    )
+                    .Setup(mock => mock.CreateOrUpdate(Email, _userId, null, null, It.IsAny<CancellationToken>()))
                     .ReturnsAsync(
                         _dataFixture
                             .DefaultUserWithPendingInvite()
@@ -1255,13 +1251,7 @@ public abstract class PreReleaseUserServiceTests
                 .ReturnsAsync(existingUser);
             userRepository
                 .Setup(mock =>
-                    mock.CreateOrUpdate(
-                        existingUser.Email,
-                        _userId,
-                        Role.StandardUser,
-                        null,
-                        It.IsAny<CancellationToken>()
-                    )
+                    mock.CreateOrUpdate(existingUser.Email, _userId, null, null, It.IsAny<CancellationToken>())
                 )
                 .ReturnsAsync(updatedUser);
 
