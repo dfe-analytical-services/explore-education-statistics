@@ -49,7 +49,12 @@ export_tree() {
   rm -rf "$dest"
   mkdir -p "$dest"
   if [ "$ref" == "WORKTREE" ]; then
+    # "git ls-files --cached" still lists tracked files that have been deleted or renamed but not staged, so leave out
+    # paths that no longer exist (keeping symlinks, even broken ones), or tar fails on them.
     (cd "$repoRoot" && git ls-files --cached --others --exclude-standard -z infrastructure \
+      | while IFS= read -r -d '' path; do
+          if [ -e "$path" ] || [ -L "$path" ]; then printf '%s\0' "$path"; fi
+        done \
       | tar --null --files-from=- --create --file=-) | tar --extract --file=- --directory="$dest"
   else
     git -C "$repoRoot" archive "$ref" infrastructure | tar --extract --file=- --directory="$dest"
@@ -74,8 +79,15 @@ snapshot_param_file() {
   done
 
   echo "  ${source#"$treeRoot"/}"
-  az bicep snapshot --file "$input" --only-show-errors 2>&1 | grep -v '^WARNING' | cut -c1-300 | sed 's/^/    /' || true
+  # sed rather than "grep -v", which fails when it has no lines to print. With pipefail, a failed snapshot fails the
+  # pipeline, so it's recorded and reported at the end rather than silently missing from the comparison.
+  if ! az bicep snapshot --file "$input" --only-show-errors 2>&1 | sed '/^WARNING/d' | cut -c1-300 | sed 's/^/    /'; then
+    echo "    SNAPSHOT FAILED"
+    failedSnapshots+=("${source#"$outDir"/}")
+  fi
 }
+
+failedSnapshots=()
 
 # Placeholders for parameters that the pipelines pass in rather than setting in the param files. If a snapshot fails
 # with a missing parameter, add a placeholder for it here.
@@ -129,3 +141,10 @@ echo
 python3 -I "$scriptDir/diff-snapshots.py" "$outDir/base" "$outDir/head"
 echo
 echo "Snapshots are in $outDir/base and $outDir/head."
+
+if [ ${#failedSnapshots[@]} -gt 0 ]; then
+  echo
+  echo "These snapshots failed, so the comparison above is incomplete:" >&2
+  printf '  %s\n' "${failedSnapshots[@]}" >&2
+  exit 1
+fi
