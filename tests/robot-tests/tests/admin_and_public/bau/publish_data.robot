@@ -757,7 +757,7 @@ Validate data guidance data set details variables and footnotes
     user goes back
     user waits until h2 is visible    Explore data used in this release
 
-    user opens data set details for subject    ${SUBJECT_2_NAME}
+    user opens data set details for data set    ${SUBJECT_2_NAME}
     Page Should Contain Link    Data set information page
     user clicks element
     ...    xpath://li[.//h4[normalize-space()='${SUBJECT_2_NAME}']]//a[starts-with(normalize-space(.), 'Data set information page')]

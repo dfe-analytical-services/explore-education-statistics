@@ -407,7 +407,8 @@ User navigates to API data set page from the release page
 
 User verifies data set is the latest data and available by API
     user checks element contains    testid:data-set-file-info-row    Latest data    exact_match=${True}
-    user checks testid element contains    API data set version-value    1.0
+    user waits until element is visible
+    ...    xpath://dd[@data-testid='API data set version-value' and contains(., '1.0')]
 
 User checks relevant headings exist on API data set details page
     user waits until h2 is visible    Data set details

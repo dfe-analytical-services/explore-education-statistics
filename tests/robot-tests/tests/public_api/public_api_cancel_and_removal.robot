@@ -172,7 +172,8 @@ Verify newly published release is public
 
 Verify the 1st data set is available by API on the public data set page
     user goes to explore and download data and navigates to data set details page    ${SUBJECT_NAME_1}
-    user checks testid element contains    API data set version-value    1.0
+    user waits until element is visible
+    ...    xpath://dd[@data-testid='API data set version-value' and contains(., '1.0')]
 
 Verify the 2nd data set is not available by API on the public data set page
     user navigates to public release page    ${PUBLIC_RELEASE_LINK}    ${PUBLICATION_NAME}    ${RELEASE_NAME}

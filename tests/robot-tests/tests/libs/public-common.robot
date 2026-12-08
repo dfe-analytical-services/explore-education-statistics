@@ -43,43 +43,54 @@ user checks related information panel is visible
     user waits until page contains element    xpath://h2[text()='Related information']
 
 user goes to explore and download data and navigates to data set details page
-    [Arguments]    ${SUBJECT_NAME}
+    [Arguments]    ${data_set_name}
     user clicks link    Explore and download data
     user waits until h2 is visible    Explore data used in this release
-    user clicks data set information page link for subject    ${SUBJECT_NAME}
+    user clicks data set information page link for data set    ${data_set_name}
 
 user navigates to data set page from public release page
-    [Arguments]    ${release_url}    ${publication_name}    ${release_name}    ${SUBJECT_NAME}
+    [Arguments]    ${release_url}    ${publication_name}    ${release_name}    ${data_set_name}
     user navigates to public release page    ${release_url}    ${publication_name}    ${release_name}
-    user goes to explore and download data and navigates to data set details page    ${SUBJECT_NAME}
+    user goes to explore and download data and navigates to data set details page    ${data_set_name}
 
-user clicks data set information page link for subject
+user clicks data set information page link for data set
     [Documentation]    Expects to be on a release's 'Explore and download data' page.
-    [Arguments]    ${SUBJECT_NAME}
-    user opens data set details for subject    ${SUBJECT_NAME}
-    ${dataset_xpath}=    get release data list item xpath for subject    ${SUBJECT_NAME}
-    user clicks element
-    ...    xpath:${dataset_xpath}//a[starts-with(normalize-space(.), "Data set information page")]
-    user waits until h1 is visible    ${SUBJECT_NAME}
+    [Arguments]    ${data_set_name}
+    user opens data set details for data set    ${data_set_name}
+    ${data_set_xpath}=    get release data list item xpath for data set    ${data_set_name}
+    ${link_xpath}=    Set Variable
+    ...    ${data_set_xpath}//a[starts-with(normalize-space(.), "Data set information page")]
+    user waits until element is visible    xpath:${link_xpath}
+    user clicks element    xpath:${link_xpath}
+    user waits until h1 is visible    ${data_set_name}
 
-get release data list item xpath for subject
-    [Arguments]    ${SUBJECT_NAME}
+get release data list item xpath for data set
+    [Arguments]    ${data_set_name}
     RETURN
-    ...    //article//li[@data-testid="release-data-list-item"][.//h4[normalize-space()="${SUBJECT_NAME}"]]
+    ...    //article//li[@data-testid="release-data-list-item"][.//h4[normalize-space()="${data_set_name}"]]
 
-user opens data set details for subject
-    [Arguments]    ${SUBJECT_NAME}
-    ${dataset_xpath}=    get release data list item xpath for subject    ${SUBJECT_NAME}
+user opens data set details for data set
+    [Arguments]    ${data_set_name}
+    ${data_set_xpath}=    get release data list item xpath for data set    ${data_set_name}
 
-    # Wait for dataset to exist
-    Wait Until Element Is Visible    xpath=${dataset_xpath}
+    # Wait for data set to exist
+    Wait Until Element Is Visible    xpath=${data_set_xpath}
 
-    # Expand accordion if collapsed
+    # Retry until expanded, in case the first click lands before the page has hydrated
+    Wait Until Keyword Succeeds    %{WAIT_SMALL}    1 sec
+    ...    user expands data set details if collapsed    ${data_set_xpath}
+
+user expands data set details if collapsed
+    [Arguments]    ${data_set_xpath}
+    # Target the 'Show more details' / 'Hide details' toggle specifically, as the
+    # 'Show N more indicators/filters' buttons inside the details also use aria-expanded
     ${toggle_xpath}=    Set Variable
-    ...    ${dataset_xpath}//button[@aria-expanded="false"]
-
-    Run Keyword And Ignore Error
-    ...    Click Element    xpath=${toggle_xpath}
+    ...    ${data_set_xpath}//button[contains(., "Show more details") or contains(., "Hide details")]
+    ${expanded}=    Get Element Attribute    xpath=${toggle_xpath}    aria-expanded
+    IF    "${expanded}" != "true"
+        Click Element    xpath=${toggle_xpath}
+    END
+    Element Attribute Value Should Be    xpath=${toggle_xpath}    aria-expanded    true
 
 user checks main links for page 'Explore and download data' are present
     [Arguments]    @{expected_card_link_texts}
