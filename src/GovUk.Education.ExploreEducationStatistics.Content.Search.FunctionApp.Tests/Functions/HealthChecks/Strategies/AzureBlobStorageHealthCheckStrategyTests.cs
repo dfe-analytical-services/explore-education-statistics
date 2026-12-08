@@ -27,9 +27,6 @@ public class AzureBlobStorageHealthCheckStrategyTests
         );
 
     [Fact]
-    public void Can_instantiate_SUT() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task WhenAllContainersFound_ThenShouldRespondIsHealthy()
     {
         // ARRANGE

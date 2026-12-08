@@ -50,12 +50,6 @@ public abstract class DataSetDocumentRemoverTests
             FileId = Guid.NewGuid(),
         };
 
-    public class BasicTests : DataSetDocumentRemoverTests
-    {
-        [Fact]
-        public void CanInstantiateSut() => Assert.NotNull(GetSut());
-    }
-
     public class RemovePublicationDataSetDocumentsTests : DataSetDocumentRemoverTests
     {
         private readonly RemoveDataSetDocumentsRequest _request = new() { PublicationId = PublicationId };
