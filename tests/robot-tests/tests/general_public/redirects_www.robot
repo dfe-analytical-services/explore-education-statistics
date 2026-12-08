@@ -15,5 +15,5 @@ Verify that routes with www are redirected without them
     user checks url equals    %{PUBLIC_URL}/
 
     user navigates to www    %{PUBLIC_URL}/data-catalogue/
-    user waits until page contains    Data catalogue
+    user waits until h1 is visible    Explore our education statistics
     user checks url equals    %{PUBLIC_URL}/data-catalogue
