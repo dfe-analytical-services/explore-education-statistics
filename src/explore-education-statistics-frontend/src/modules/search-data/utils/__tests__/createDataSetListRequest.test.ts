@@ -29,7 +29,7 @@ describe('createDataSetListRequest', () => {
       expect(result).toEqual({
         page: 1,
         search: '',
-        orderBy: 'published desc',
+        orderBy: 'published desc, title asc',
         filter: 'isSuperseded eq false and latestData eq true',
       });
     });
@@ -274,7 +274,7 @@ describe('createDataSetListRequest', () => {
       expect(result).toEqual({
         page: 2,
         search: 'test search',
-        orderBy: 'title asc',
+        orderBy: 'title asc, published asc',
         filter:
           "(search.in(themeId, 'theme-1', '|') or search.in(publicationId, 'pub-3', '|')) and publishingOrganisationIds/any(g: search.in(g, 'organisation-1', '|')) and search.in(releaseType, 'AccreditedOfficialStatistics', '|') and geographicLevelDetails/any(g: search.in(g/code, 'NAT', '|')) and latestData eq true and api/id ne null and api/id ne ''",
       });
@@ -292,7 +292,7 @@ describe('createDataSetSuggestRequest', () => {
     expect(result).toEqual({
       page: 1,
       search: 'test search',
-      orderBy: 'published desc',
+      orderBy: 'published desc, title asc',
       filter: 'isSuperseded eq false and latestData eq true',
     });
   });

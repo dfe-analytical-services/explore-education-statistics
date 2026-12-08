@@ -28,7 +28,7 @@ describe('createStatisticalReleasesListRequest', () => {
     expect(result).toEqual({
       page: 1,
       search: '',
-      orderBy: 'published desc',
+      orderBy: 'published desc, title asc',
     });
   });
 
@@ -85,7 +85,7 @@ describe('createStatisticalReleasesSuggestRequest', () => {
     expect(result).toEqual({
       page: 1,
       search: 'test search',
-      orderBy: 'published desc',
+      orderBy: 'published desc, title asc',
       filter:
         "publishingOrganisationIds/any(g: search.in(g, 'organisation-1', '|'))",
     });
