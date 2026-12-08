@@ -8,6 +8,7 @@ import LocationFiltersForm, {
 } from '@common/modules/table-tool/components/LocationFiltersForm';
 import getCampusOptionsByParent, {
   campusLevelKey,
+  getCampusParentKey,
   hasNestedCampuses,
 } from '@common/modules/table-tool/utils/getCampusOptionsByParent';
 import {
@@ -77,7 +78,9 @@ export default function LocationStep(stepProps: Props) {
           }
 
           // Show parents with their reference number and any selected campuses
-          const selectedCampuses = (campusesByParent[opt.value] ?? []).filter(
+          const selectedCampuses = (
+            campusesByParent[getCampusParentKey(opt)] ?? []
+          ).filter(
             campus => campus.id && selectedLocationIds.includes(campus.id),
           );
 

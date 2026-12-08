@@ -44,6 +44,10 @@ import { Dictionary } from '@common/types';
 import locationLevelsMap, {
   LocationLevelKey,
 } from '@common/utils/locationLevelsMap';
+import {
+  campusLevelKey,
+  hasNestedCampuses,
+} from '@common/modules/table-tool/utils/getCampusOptionsByParent';
 import React, {
   HTMLAttributes,
   ReactElement,
@@ -677,7 +681,11 @@ function getLocationsStepTitle(
     options: LocationOption[];
   }>,
 ) {
-  const levelKeys = Object.keys(locations) as LocationLevelKey[];
+  // Campuses are shown with their parent, so they don't count as a level.
+  const showCampusesWithParents = hasNestedCampuses(locations);
+  const levelKeys = (Object.keys(locations) as LocationLevelKey[]).filter(
+    levelKey => !(showCampusesWithParents && levelKey === campusLevelKey),
+  );
   return levelKeys.length === 1 && locationLevelsMap[levelKeys[0]]
     ? `Choose ${locationLevelsMap[levelKeys[0]].plural}`
     : defaultLocationStepTitle;

@@ -18,6 +18,7 @@ import { Dictionary } from '@common/types/util';
 import Yup from '@common/validation/yup';
 import getCampusOptionsByParent, {
   campusLevelKey,
+  getCampusParentKey,
   hasNestedCampuses,
 } from '@common/modules/table-tool/utils/getCampusOptionsByParent';
 import mapValues from 'lodash/mapValues';
@@ -115,7 +116,7 @@ const LocationFiltersForm = ({
         label: opt.label,
         value: opt.id ?? '',
         hint: `${referenceLabel}: ${opt.value}${groupHint}`,
-        options: campusesByParent[opt.value]?.map(campus => ({
+        options: campusesByParent[getCampusParentKey(opt)]?.map(campus => ({
           label: campus.label,
           value: campus.id ?? '',
           hint: `Campus code: ${campus.value}`,
@@ -149,6 +150,11 @@ const LocationFiltersForm = ({
       ),
     [options],
   );
+
+  // Campuses are shown with their parent, so they aren't a visible level.
+  const visibleLevelCount = levelKeys.filter(
+    levelKey => !(showCampusesWithParents && levelKey === campusLevelKey),
+  ).length;
 
   // A single option exists when there's a single level
   // and a single key in the dictionary of options for that level.
@@ -253,7 +259,7 @@ const LocationFiltersForm = ({
                           childLabelPlural={locationLevelsMap.campus.plural}
                           disabled={formState.isSubmitting}
                           legend={level.legend}
-                          open={hasSingleOption}
+                          open={hasSingleOption || visibleLevelCount === 1}
                           options={getParentWithCampusOptions(
                             levelKey,
                             level.options,

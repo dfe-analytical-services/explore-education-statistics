@@ -24,7 +24,7 @@ Create test publication and release via api
 Upload school and campus data file
     user navigates to draft release page from dashboard    ${PUBLICATION_NAME}
     ...    Academic year 2025/26
-    user uploads subject and waits until complete    ${SUBJECT_NAME}    school_and_campus.csv
+    user uploads subject that passes screening and waits until complete    ${SUBJECT_NAME}    school_and_campus.csv
     ...    school_and_campus.meta.csv    ${FILES_DIR}
 
 Start creating a data block

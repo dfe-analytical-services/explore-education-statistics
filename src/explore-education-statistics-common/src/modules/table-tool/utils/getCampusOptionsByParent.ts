@@ -12,8 +12,9 @@ export const campusLevelKey = 'campus';
  * (e.g. the URN or UKPRN).
  *
  * Returns the campus options keyed by the parent's level and then by the
- * parent's code, so campuses can be shown with their parent location.
- * Parent levels that aren't in the options are left out.
+ * parent's key (see {@link getCampusParentKey}), so campuses can be shown
+ * with their parent location. Parent levels that aren't in the options
+ * are left out.
  */
 export default function getCampusOptionsByParent(
   options: SubjectMeta['locations'],
@@ -31,14 +32,41 @@ export default function getCampusOptionsByParent(
       return acc;
     }
 
+    const parentKey = getCampusParentKey(group);
+
     acc[group.level] ??= {};
-    acc[group.level][group.value] = [
-      ...(acc[group.level][group.value] ?? []),
+    acc[group.level][parentKey] = [
+      ...(acc[group.level][parentKey] ?? []),
       ...group.options,
     ];
 
     return acc;
   }, {});
+}
+
+/**
+ * Identifies a campus's parent location by both its code and its name.
+ *
+ * A code alone isn't enough, as the same school can appear under more than
+ * one name (e.g. if it's renamed between time periods) and each name is a
+ * separate location with its own campuses.
+ *
+ * Labels that clash get their code appended (e.g. `School 1 (100001)`), and
+ * this can differ between the parent and campus options, so it's ignored.
+ */
+export function getCampusParentKey({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}): string {
+  const codeSuffix = ` (${value})`;
+  const name = label.endsWith(codeSuffix)
+    ? label.slice(0, -codeSuffix.length)
+    : label;
+
+  return `${value}::${name}`;
 }
 
 /**
