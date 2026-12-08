@@ -16,6 +16,7 @@ import React, {
   useRef,
 } from 'react';
 import { FieldValues, Path, useFormContext, useWatch } from 'react-hook-form';
+import { AxiosError } from 'axios';
 
 interface Props<TFormValues extends FieldValues> {
   children: ReactNode;
@@ -25,6 +26,7 @@ interface Props<TFormValues extends FieldValues> {
   submitId?: string;
   showErrorSummary?: boolean;
   visuallyHiddenErrorSummary?: boolean;
+  parseAxiosErrors?: boolean;
   onChange?: (values: Partial<TFormValues>) => Promise<void> | void;
   onSubmit: (values: TFormValues) => Promise<void> | void;
 }
@@ -54,6 +56,7 @@ export default function Form<TFormValues extends FieldValues>({
   submitId = `${id}-submit`,
   showErrorSummary = true,
   visuallyHiddenErrorSummary = false,
+  parseAxiosErrors = false,
   onChange,
   onSubmit,
 }: Props<TFormValues>) {
@@ -68,6 +71,7 @@ export default function Form<TFormValues extends FieldValues>({
       isSubmitting,
     },
     handleSubmit: submit,
+    setError,
   } = useFormContext<TFormValues>();
 
   const values = useWatch<TFormValues>();
@@ -132,9 +136,50 @@ export default function Form<TFormValues extends FieldValues>({
 
       toggleSummaryFocus.off();
 
-      await submit(async data => onSubmit(data))(event);
+      await submit(async data => {
+        try {
+          await onSubmit(data);
+        } catch (e) {
+          if (!parseAxiosErrors) throw e;
+          if (!(e instanceof AxiosError)) throw e;
+
+          const status = e.response?.status ?? 0;
+          const contentType = String(
+            e.response?.headers?.['content-type'] ?? '',
+          );
+
+          // Only handle client errors with plain text bodies, so we don't
+          // surface e.g. HTML error pages from a gateway.
+          if (status < 400 || status >= 500) throw e;
+          if (contentType && !contentType.startsWith('text/plain')) throw e;
+
+          const errorMessage = e.response?.data;
+
+          if (typeof errorMessage !== 'string') throw e;
+
+          // C# might return a stack trace error, so strip out the trace, and just use the first line
+          let firstLine = errorMessage.trim().split(/\r?\n/)[0].trim();
+
+          // parse a C# exception to just the message
+          const exceptionRegexp = /^(?:[A-Za-z_]\w*\.)+\w*Exception:\s*(.+)$/;
+          const matched = firstLine.match(exceptionRegexp);
+          if (matched) firstLine = matched[1].trim();
+
+          // Fall back to the default error handling if there's no message
+          if (!firstLine) throw e;
+
+          setError('root.axios', { message: firstLine });
+        }
+      })(event);
     },
-    [isSubmitting, toggleSummaryFocus, submit, onSubmit],
+    [
+      isSubmitting,
+      toggleSummaryFocus,
+      submit,
+      onSubmit,
+      parseAxiosErrors,
+      setError,
+    ],
   );
 
   return (

@@ -130,7 +130,7 @@ Go back to Explore and download data page
     user waits until h2 is visible    Explore data used in this release
 
 Create a new table using the table tool
-    user opens data set details for subject    ${SUBJECT_1_NAME}
+    user opens data set details for data set    ${SUBJECT_1_NAME}
 
     ${dataset_xpath}=    Set Variable
     ...    //article//li[@data-testid="release-data-list-item"][.//h4[normalize-space()="${SUBJECT_1_NAME}"]]

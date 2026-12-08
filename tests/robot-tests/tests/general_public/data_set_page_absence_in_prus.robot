@@ -10,10 +10,12 @@ Force Tags          GeneralPublic    Local    Dev    Preprod
 
 
 *** Test Cases ***
-Navigate to Absence in PRUs data set from data catalogue
-    user navigates to data catalogue page on public frontend
-    user chooses select option    id:filters-form-theme    ${PUPILS_AND_SCHOOLS_THEME_TITLE}
-    user clicks link containing text    Absence in PRUs
+Navigate to Absence in PRUs data set from the release page
+    user navigates to public release page
+    ...    %{PUBLIC_URL}${PUPIL_ABSENCE_PUBLICATION_RELATIVE_URL}
+    ...    ${PUPIL_ABSENCE_PUBLICATION_TITLE}
+    ...    ${PUPIL_ABSENCE_RELEASE_NAME}
+    user goes to explore and download data and navigates to data set details page    Absence in PRUs
 
 Validate title
     user waits until h1 is visible    Absence in PRUs    %{WAIT_MEDIUM}
