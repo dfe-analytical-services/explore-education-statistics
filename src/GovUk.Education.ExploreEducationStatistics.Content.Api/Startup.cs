@@ -102,7 +102,7 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
 
         services.AddFluentValidation();
         services.AddValidatorsFromAssembly(typeof(FullTableQueryRequest.Validator).Assembly); // Adds *all* validators from Common
-        services.AddValidatorsFromAssembly(typeof(DataSetFileListRequest.Validator).Assembly); // Adds *all* validators from Content
+        services.AddValidatorsFromAssembly(typeof(ReleaseFileListRequest.Validator).Assembly); // Adds *all* validators from Content
 
         services.AddDbContext<StatisticsDbContext>(options =>
             options
