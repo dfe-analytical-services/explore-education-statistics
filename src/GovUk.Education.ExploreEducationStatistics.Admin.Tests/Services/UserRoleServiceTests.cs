@@ -31,18 +31,6 @@ public abstract class UserRoleServiceTests
 
     private readonly User _user = new DataFixture().DefaultUser().WithId(Guid.NewGuid());
 
-    public static readonly TheoryData<Func<DataFixture, User>> AllTypesOfUser =
-    [
-        // ActiveUser
-        fixture => fixture.DefaultUser(),
-        // User with Pending Invite
-        fixture => fixture.DefaultUserWithPendingInvite(),
-        // User with Expired Invite
-        fixture => fixture.DefaultUserWithExpiredInvite(),
-        // Soft Deleted User
-        fixture => fixture.DefaultSoftDeletedUser(),
-    ];
-
     public static readonly TheoryData<Func<DataFixture, User>> AllTypesOfNonActiveUser =
     [
         // User with Pending Invite
@@ -51,6 +39,16 @@ public abstract class UserRoleServiceTests
         fixture => fixture.DefaultUserWithExpiredInvite(),
         // Soft Deleted User
         fixture => fixture.DefaultSoftDeletedUser(),
+    ];
+
+    // Users whose existing resource roles are still considered live, i.e. not expired invites or soft deleted users,
+    // whose roles get removed when they are re-invited.
+    public static readonly TheoryData<Func<DataFixture, User>> ActiveUserAndUserWithPendingInvite =
+    [
+        // ActiveUser
+        fixture => fixture.DefaultUser(),
+        // User with Pending Invite
+        fixture => fixture.DefaultUserWithPendingInvite(),
     ];
 
     public class AddPublicationRoleTests : UserRoleServiceTests
@@ -139,7 +137,7 @@ public abstract class UserRoleServiceTests
                 .WithPublication(_dataFixture.DefaultPublication());
 
             var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
-            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.ActiveOnly, [.. userPreReleaseRoles]);
+            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.All, [.. userPreReleaseRoles]);
             userPreReleaseRoleRepository
                 .Setup(mock => mock.RemoveMany(userPreReleaseRolesToRemove, It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
@@ -297,7 +295,7 @@ public abstract class UserRoleServiceTests
             }
 
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
-            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All, existingUserPublicationRole);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.AllButExpired, existingUserPublicationRole);
 
             await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
             await using (var userAndRolesDbContext = InMemoryUserAndRolesDbContext(usersAndRolesDbContextId))
@@ -362,7 +360,7 @@ public abstract class UserRoleServiceTests
             }
 
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
-            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All, existingUserPublicationRole);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.AllButExpired, existingUserPublicationRole);
 
             await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
             await using (var userAndRolesDbContext = InMemoryUserAndRolesDbContext(usersAndRolesDbContextId))
@@ -562,13 +560,13 @@ public abstract class UserRoleServiceTests
                 .ReturnsAsync(_user);
 
             var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
-            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.ActiveOnly, [.. userPreReleaseRoles]);
+            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.All, [.. userPreReleaseRoles]);
             userPreReleaseRoleRepository
                 .Setup(mock => mock.RemoveMany(userPreReleaseRolesToRemove, It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
 
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
-            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All, []);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.AllButExpired, []);
             userPublicationRoleRepository
                 .Setup(s =>
                     s.Create(
@@ -615,7 +613,7 @@ public abstract class UserRoleServiceTests
         }
 
         [Theory]
-        [MemberData(nameof(AllTypesOfUser))]
+        [MemberData(nameof(ActiveUserAndUserWithPendingInvite))]
         public async Task UserAlreadyHasDrafterRole_BadRequest(Func<DataFixture, User> userFactory)
         {
             User existingUser = userFactory(_dataFixture);
@@ -641,7 +639,7 @@ public abstract class UserRoleServiceTests
                 .ReturnsAsync(existingUser);
 
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
-            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All, existingUserPublicationRole);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.AllButExpired, existingUserPublicationRole);
 
             await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
             {
@@ -660,7 +658,7 @@ public abstract class UserRoleServiceTests
         }
 
         [Theory]
-        [MemberData(nameof(AllTypesOfUser))]
+        [MemberData(nameof(ActiveUserAndUserWithPendingInvite))]
         public async Task UserAlreadyHasApproverRole_BadRequest(Func<DataFixture, User> userFactory)
         {
             User existingUser = userFactory(_dataFixture);
@@ -686,7 +684,7 @@ public abstract class UserRoleServiceTests
                 .ReturnsAsync(existingUser);
 
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
-            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All, existingUserPublicationRole);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.AllButExpired, existingUserPublicationRole);
 
             await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
             {
@@ -790,13 +788,7 @@ public abstract class UserRoleServiceTests
                 .ReturnsAsync((User?)null);
             userRepository
                 .Setup(mock =>
-                    mock.CreateOrUpdate(
-                        createdUser.Email,
-                        _user.Id,
-                        Role.StandardUser,
-                        null,
-                        It.IsAny<CancellationToken>()
-                    )
+                    mock.CreateOrUpdate(createdUser.Email, _user.Id, null, null, It.IsAny<CancellationToken>())
                 )
                 .ReturnsAsync(createdUser);
 
@@ -815,7 +807,7 @@ public abstract class UserRoleServiceTests
                 .ReturnsAsync(createdUserDrafterRole);
 
             var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
-            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.ActiveOnly, [.. userPreReleaseRoles]);
+            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.All, [.. userPreReleaseRoles]);
             userPreReleaseRoleRepository
                 .Setup(mock => mock.RemoveMany(userPreReleaseRolesToRemove, It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
@@ -936,18 +928,12 @@ public abstract class UserRoleServiceTests
                 .ReturnsAsync((User?)null);
             userRepository
                 .Setup(mock =>
-                    mock.CreateOrUpdate(
-                        existingUser.Email,
-                        _user.Id,
-                        Role.StandardUser,
-                        null,
-                        It.IsAny<CancellationToken>()
-                    )
+                    mock.CreateOrUpdate(existingUser.Email, _user.Id, null, null, It.IsAny<CancellationToken>())
                 )
                 .ReturnsAsync(existingUser);
 
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
-            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All, []);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.AllButExpired, []);
             userPublicationRoleRepository
                 .Setup(s =>
                     s.Create(
@@ -962,7 +948,7 @@ public abstract class UserRoleServiceTests
                 .ReturnsAsync(createdUserDrafterRole);
 
             var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
-            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.ActiveOnly, [.. userPreReleaseRoles]);
+            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.All, [.. userPreReleaseRoles]);
             userPreReleaseRoleRepository
                 .Setup(mock => mock.RemoveMany(userPreReleaseRolesToRemove, It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);

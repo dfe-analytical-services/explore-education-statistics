@@ -154,63 +154,96 @@ public class UserManagementService(
             .CheckCanManageAllUsers()
             .OnSuccess(() => ValidateActiveUserDoesNotExist(request.Email))
             .OnSuccess(async () =>
-            {
-                var globalRoleToSet = request.IsBau ? Role.BauUser : Role.StandardUser;
+                await contentDbContext.RequireTransaction(async () =>
+                {
+                    var globalRoleToSet = request.IsBau ? Role.BauUser : Role.StandardUser;
 
-                var createdById = userService.GetUserId();
+                    var createdById = userService.GetUserId();
 
-                var user = await userRepository.CreateOrUpdate(
-                    email: request.Email,
-                    role: globalRoleToSet,
-                    createdById: createdById,
-                    createdDate: request.CreatedDate
-                );
-
-                var preReleaseRoleLatestReleaseVersionDetails = await request
-                    .UserPreReleaseRoles.Select(role => role.ReleaseId)
-                    .Distinct()
-                    .SelectAsync(releaseId =>
-                        contentDbContext
-                            .ReleaseVersions.LatestReleaseVersion(releaseId)
-                            .Select(rv => new { rv!.Release.PublicationId, ReleaseVersionId = rv.Id })
-                            .SingleAsync()
+                    // If the user has a pending invite, their existing resource roles are kept, and any roles from
+                    // this request are appended to them. If they had an expired invite, or were soft deleted, their
+                    // existing resource roles will have been removed.
+                    var user = await userRepository.CreateOrUpdate(
+                        email: request.Email,
+                        role: globalRoleToSet,
+                        createdById: createdById,
+                        createdDate: request.CreatedDate
                     );
 
-                var publicationRolePublicationIds = request
-                    .UserPublicationRoles.Select(upr => upr.PublicationId)
-                    .Distinct()
-                    .ToHashSet();
+                    var preReleaseRoleLatestReleaseVersionDetails = await request
+                        .UserPreReleaseRoles.Select(role => role.ReleaseId)
+                        .Distinct()
+                        .SelectAsync(releaseId =>
+                            contentDbContext
+                                .ReleaseVersions.LatestReleaseVersion(releaseId)
+                                .Select(rv => new { rv!.Release.PublicationId, ReleaseVersionId = rv.Id })
+                                .SingleAsync()
+                        );
 
-                // Don't create pre-release roles for releases that the user already has a publication role invite for,
-                // as publication roles grant access to all releases of a publication, and are more powerful;
-                var preReleaseRolesToCreate = preReleaseRoleLatestReleaseVersionDetails
-                    .Where(details => !publicationRolePublicationIds.Contains(details.PublicationId))
-                    .Select(details => new UserPreReleaseRoleCreateDto(
-                        UserId: user.Id,
-                        ReleaseVersionId: details.ReleaseVersionId,
-                        CreatedById: createdById,
-                        CreatedDate: request.CreatedDate ?? default
-                    ))
-                    .ToHashSet();
+                    var requestedPublicationRolePublicationIds = request
+                        .UserPublicationRoles.Select(upr => upr.PublicationId)
+                        .ToHashSet();
 
-                var publicationRolesToCreate = request
-                    .UserPublicationRoles.Select(userPublicationRole => new UserPublicationRoleCreateDto(
-                        UserId: user.Id,
-                        PublicationId: userPublicationRole.PublicationId,
-                        Role: userPublicationRole.PublicationRole,
-                        CreatedDate: request.CreatedDate ?? default,
-                        CreatedById: createdById
-                    ))
-                    .ToHashSet();
+                    // The user has just been created or reset, so there is no need to filter their roles by invite
+                    // status here. Using any other filter could wrongly exclude this user's own roles, e.g. if the
+                    // invite has been backdated with a CreatedDate.
+                    var existingPublicationRolePublicationIds = await userPublicationRoleRepository
+                        .Query(ResourceRoleFilter.All)
+                        .WhereForUser(user.Id)
+                        .Select(upr => upr.PublicationId)
+                        .ToListAsync();
 
-                await userPreReleaseRoleRepository.CreateManyIfNotExists(preReleaseRolesToCreate);
+                    var allPublicationRolePublicationIds = requestedPublicationRolePublicationIds
+                        .Concat(existingPublicationRolePublicationIds)
+                        .ToHashSet();
 
-                await userPublicationRoleRepository.CreateManyIfNotExists(publicationRolesToCreate);
+                    // Don't create pre-release roles for releases that the user already has, or is being given, a
+                    // publication role for, as publication roles grant access to all releases of a publication, and
+                    // are more powerful.
+                    var preReleaseRolesToCreate = preReleaseRoleLatestReleaseVersionDetails
+                        .Where(details => !allPublicationRolePublicationIds.Contains(details.PublicationId))
+                        .Select(details => new UserPreReleaseRoleCreateDto(
+                            UserId: user.Id,
+                            ReleaseVersionId: details.ReleaseVersionId,
+                            CreatedById: createdById,
+                            CreatedDate: request.CreatedDate ?? default
+                        ))
+                        .ToHashSet();
 
-                await userResourceRoleNotificationService.NotifyUserOfInvite(user.Id);
+                    // For the same reason, remove any existing pre-release roles the user has for publications that
+                    // they are now being given a publication role for.
+                    var redundantPreReleaseRoles = await userPreReleaseRoleRepository
+                        .Query(ResourceRoleFilter.All)
+                        .WhereForUser(user.Id)
+                        .Where(uprr =>
+                            requestedPublicationRolePublicationIds.Contains(uprr.ReleaseVersion.Release.PublicationId)
+                        )
+                        .ToListAsync();
 
-                return user;
-            });
+                    if (redundantPreReleaseRoles.Count > 0)
+                    {
+                        await userPreReleaseRoleRepository.RemoveMany(redundantPreReleaseRoles);
+                    }
+
+                    var publicationRolesToCreate = request
+                        .UserPublicationRoles.Select(userPublicationRole => new UserPublicationRoleCreateDto(
+                            UserId: user.Id,
+                            PublicationId: userPublicationRole.PublicationId,
+                            Role: userPublicationRole.PublicationRole,
+                            CreatedDate: request.CreatedDate ?? default,
+                            CreatedById: createdById
+                        ))
+                        .ToHashSet();
+
+                    await userPreReleaseRoleRepository.CreateManyIfNotExists(preReleaseRolesToCreate);
+
+                    await userPublicationRoleRepository.CreateManyIfNotExists(publicationRolesToCreate);
+
+                    await userResourceRoleNotificationService.NotifyUserOfInvite(user.Id);
+
+                    return user;
+                })
+            );
     }
 
     public async Task<Either<ActionResult, Unit>> CancelInvite(string email)

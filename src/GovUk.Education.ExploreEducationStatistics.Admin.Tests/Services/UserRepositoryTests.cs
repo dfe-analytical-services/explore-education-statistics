@@ -885,8 +885,9 @@ public abstract class UserRepositoryTests
         [InlineData(GlobalRoles.Role.StandardUser, GlobalRoles.Role.BauUser, GlobalRoles.Role.BauUser)]
         [InlineData(GlobalRoles.Role.BauUser, GlobalRoles.Role.StandardUser, GlobalRoles.Role.StandardUser)]
         [InlineData(GlobalRoles.Role.BauUser, GlobalRoles.Role.BauUser, GlobalRoles.Role.BauUser)]
-        // Check the role is defaulted to StandardUser if no role is supplied
-        [InlineData(GlobalRoles.Role.BauUser, null, GlobalRoles.Role.StandardUser)]
+        // Check the existing role is kept if no role is supplied
+        [InlineData(GlobalRoles.Role.StandardUser, null, GlobalRoles.Role.StandardUser)]
+        [InlineData(GlobalRoles.Role.BauUser, null, GlobalRoles.Role.BauUser)]
         public async Task UserWithPendingInvite_UpdatesUser(
             GlobalRoles.Role oldRole,
             GlobalRoles.Role? newRole,
@@ -912,15 +913,10 @@ public abstract class UserRepositoryTests
                 await contentDbContext.SaveChangesAsync();
             }
 
+            // Strict mocks with no setups: a pending invite's existing pre-release and publication roles should be
+            // kept (new roles from the new invite get appended to them), so nothing should be removed.
             var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(MockBehavior.Strict);
-            userPreReleaseRoleRepository
-                .Setup(mock => mock.RemoveForUser(user.Id, It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask);
-
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(MockBehavior.Strict);
-            userPublicationRoleRepository
-                .Setup(mock => mock.RemoveForUser(user.Id, It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask);
 
             await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
             {
@@ -952,9 +948,10 @@ public abstract class UserRepositoryTests
                 Assert.Equal(oldCreatedById, result.CreatedById);
                 Assert.Null(result.SoftDeleted);
                 Assert.Null(result.DeletedById);
+                // Re-inviting should not extend the expiry of the original invite
+                Assert.Equal(oldCreatedDate, result.Created);
 
                 Assert.Equal(expectedUpdatedRole.GetEnumValue(), result.RoleId);
-                Assert.Equal(newCreatedDate, result.Created);
             }
 
             MockUtils.VerifyAllMocks(userPreReleaseRoleRepository, userPublicationRoleRepository);
@@ -972,67 +969,14 @@ public abstract class UserRepositoryTests
                 Assert.Equal(oldCreatedById, updatedUser.CreatedById);
                 Assert.Null(updatedUser.SoftDeleted);
                 Assert.Null(updatedUser.DeletedById);
+                Assert.Equal(oldCreatedDate, updatedUser.Created);
 
                 Assert.Equal(expectedUpdatedRole.GetEnumValue(), updatedUser.RoleId);
-                Assert.Equal(newCreatedDate, updatedUser.Created);
             }
         }
 
         [Fact]
-        public async Task UserWithPendingInvite_SuppliedDateNotUtc_StoresCreatedDateInUtc()
-        {
-            var newCreatedDate = new DateTimeOffset(2025, 10, 28, 12, 0, 0, TimeSpan.FromHours(1));
-
-            User user = _dataFixture.DefaultUserWithPendingInvite();
-
-            var contentDbContextId = Guid.NewGuid().ToString();
-
-            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
-            {
-                contentDbContext.Users.Add(user);
-                await contentDbContext.SaveChangesAsync();
-            }
-
-            var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(MockBehavior.Strict);
-            userPreReleaseRoleRepository
-                .Setup(mock => mock.RemoveForUser(user.Id, It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask);
-
-            var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(MockBehavior.Strict);
-            userPublicationRoleRepository
-                .Setup(mock => mock.RemoveForUser(user.Id, It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask);
-
-            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
-            {
-                var repository = BuildRepository(
-                    contentDbContext: contentDbContext,
-                    userPreReleaseRoleRepository: userPreReleaseRoleRepository.Object,
-                    userPublicationRoleRepository: userPublicationRoleRepository.Object
-                );
-
-                var result = await repository.CreateOrUpdate(
-                    email: user.Email,
-                    createdById: Guid.NewGuid(),
-                    createdDate: newCreatedDate
-                );
-
-                Assert.Equal(newCreatedDate, result.Created);
-            }
-
-            MockUtils.VerifyAllMocks(userPreReleaseRoleRepository, userPublicationRoleRepository);
-
-            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
-            {
-                var updatedUser = await contentDbContext.Users.SingleAsync(u => u.Id == user.Id);
-
-                Assert.Equal(newCreatedDate, updatedUser.Created); // Still should represent the same instance in time
-                Assert.Equal(TimeSpan.Zero, updatedUser.Created.Offset); // But the offset should be zero as it is UTC
-            }
-        }
-
-        [Fact]
-        public async Task UserWithPendingInvite_CreatedDateNotSupplied_UpdatesUserCreatedDateToNow()
+        public async Task UserWithPendingInvite_CreatedDateNotSupplied_DoesNotUpdateCreatedDate()
         {
             var oldCreatedDate = DateTimeOffset.UtcNow.AddDays(-2);
 
@@ -1047,14 +991,7 @@ public abstract class UserRepositoryTests
             }
 
             var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(MockBehavior.Strict);
-            userPreReleaseRoleRepository
-                .Setup(mock => mock.RemoveForUser(user.Id, It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask);
-
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(MockBehavior.Strict);
-            userPublicationRoleRepository
-                .Setup(mock => mock.RemoveForUser(user.Id, It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask);
 
             await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
             {
@@ -1066,16 +1003,15 @@ public abstract class UserRepositoryTests
 
                 var result = await repository.CreateOrUpdate(email: user.Email, createdById: Guid.NewGuid());
 
-                result.Created.AssertUtcNow();
+                // Re-inviting should not extend the expiry of the original invite
+                Assert.Equal(oldCreatedDate, result.Created);
             }
-
-            MockUtils.VerifyAllMocks(userPreReleaseRoleRepository, userPublicationRoleRepository);
 
             await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
             {
                 var updatedUser = await contentDbContext.Users.SingleAsync(u => u.Id == user.Id);
 
-                updatedUser.Created.AssertUtcNow();
+                Assert.Equal(oldCreatedDate, updatedUser.Created);
             }
         }
 

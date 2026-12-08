@@ -20,10 +20,18 @@ public interface IUserRepository
 
     Task<User> UpdateGlobalRole(Guid userId, Role newRole, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Creates a new user invite, or resets an existing inactive user's invite.
+    /// </summary>
+    /// <param name="role">
+    /// The global role to set. For a new user, an expired invite or a soft-deleted user this defaults to
+    /// <see cref="Role.StandardUser"/> if not supplied. For a pending invite, the existing global role is only
+    /// overridden if a role is explicitly supplied.
+    /// </param>
     Task<User> CreateOrUpdate(
         string email,
         Guid createdById,
-        Role role = Role.StandardUser,
+        Role? role = null,
         DateTimeOffset? createdDate = null,
         CancellationToken cancellationToken = default
     );
