@@ -26,16 +26,6 @@ public abstract class OnReleaseVersionPublishedFunctionTests
     {
         [Theory]
         [MemberData(nameof(TheoryDatas.Blank.Guids), MemberType = typeof(TheoryDatas.Blank))]
-        public async Task WhenPayloadDoesNotContainReleaseVersionId_ThenNoMessagesAreReturned(Guid? blankGuid) =>
-            await AssertNoMessagesAreReturned(
-                NewReleaseVersionPublishedEvents.NewlyPublishedIsForExistingLatestRelease with
-                {
-                    ReleaseVersionId = blankGuid,
-                }
-            );
-
-        [Theory]
-        [MemberData(nameof(TheoryDatas.Blank.Guids), MemberType = typeof(TheoryDatas.Blank))]
         public async Task WhenPayloadDoesNotContainReleaseId_ThenNoMessagesAreReturned(Guid? blankGuid) =>
             await AssertNoMessagesAreReturned(
                 NewReleaseVersionPublishedEvents.NewlyPublishedIsForExistingLatestRelease with
@@ -338,7 +328,6 @@ public abstract class OnReleaseVersionPublishedFunctionTests
                 var releaseId = Guid.NewGuid();
                 return new ReleaseVersionPublishedEventDto
                 {
-                    ReleaseVersionId = Guid.NewGuid(),
                     ReleaseId = releaseId,
                     ReleaseSlug = ReleaseSlug,
                     PublicationId = Guid.NewGuid(),
@@ -360,7 +349,6 @@ public abstract class OnReleaseVersionPublishedFunctionTests
                 var releaseId = Guid.NewGuid();
                 return new ReleaseVersionPublishedEventDto
                 {
-                    ReleaseVersionId = Guid.NewGuid(),
                     ReleaseId = releaseId,
                     ReleaseSlug = ReleaseSlug,
                     PublicationId = Guid.NewGuid(),
@@ -382,7 +370,6 @@ public abstract class OnReleaseVersionPublishedFunctionTests
                 var releaseId = Guid.NewGuid();
                 return new ReleaseVersionPublishedEventDto
                 {
-                    ReleaseVersionId = Guid.NewGuid(),
                     ReleaseId = releaseId,
                     ReleaseSlug = ReleaseSlug,
                     PublicationId = Guid.NewGuid(),
@@ -405,7 +392,6 @@ public abstract class OnReleaseVersionPublishedFunctionTests
                 var latestReleaseId = Guid.NewGuid();
                 return new ReleaseVersionPublishedEventDto
                 {
-                    ReleaseVersionId = Guid.NewGuid(),
                     ReleaseId = Guid.NewGuid(),
                     ReleaseSlug = ReleaseSlug,
                     PublicationId = Guid.NewGuid(),

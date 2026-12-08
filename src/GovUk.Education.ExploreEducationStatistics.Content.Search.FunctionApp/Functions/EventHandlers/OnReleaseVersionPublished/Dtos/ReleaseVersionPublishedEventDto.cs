@@ -2,13 +2,15 @@
 
 namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnReleaseVersionPublished.Dtos;
 
+/// <summary>
+/// Payload of the event raised when a release version is published
+/// (see ReleaseVersionPublishedEvent in GovUk.Education.ExploreEducationStatistics.Events).
+/// The publisher sends additional fields: ReleaseVersionId, LatestPublishedReleaseVersionId and
+/// PreviousLatestPublishedReleaseVersionId, which this function doesn't need, so they aren't declared here.
+/// The full event including these fields is logged at debug level by EventGridEventHandler.
+/// </summary>
 public record ReleaseVersionPublishedEventDto
 {
-    /// <summary>
-    /// Newly published release version id
-    /// </summary>
-    public Guid? ReleaseVersionId { get; init; }
-
     /// <summary>
     /// The release id for the newly published release version
     /// </summary>
@@ -64,8 +66,7 @@ public record ReleaseVersionPublishedEventDto
     /// These fields are always populated when the event is raised, so an event missing any of them is malformed.
     /// </summary>
     public bool IsValid() =>
-        !ReleaseVersionId.IsBlank()
-        && !ReleaseId.IsBlank()
+        !ReleaseId.IsBlank()
         && !string.IsNullOrEmpty(ReleaseSlug)
         && !PublicationId.IsBlank()
         && !string.IsNullOrEmpty(PublicationSlug)
