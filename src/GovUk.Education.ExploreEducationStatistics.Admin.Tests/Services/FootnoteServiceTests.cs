@@ -3,6 +3,8 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Requests;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
+using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
+using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels.Statistics;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
@@ -83,8 +85,18 @@ public class FootnoteServiceTests
         var result = await CreateFootnoteWithConfiguration(releaseVersion.Id, contextId, subjectIds: SetOf(subject.Id));
 
         var footnote = result.AssertRight();
-        var subjectFootnote = Assert.Single(footnote.Subjects);
-        Assert.Equal(subject.Id, subjectFootnote.SubjectId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject.Id] = new()
+                {
+                    Filters = [],
+                    IndicatorGroups = [],
+                    Selected = true,
+                },
+            },
+            footnote.Subjects
+        );
     }
 
     [Fact]
@@ -150,8 +162,21 @@ public class FootnoteServiceTests
         var result = await CreateFootnoteWithConfiguration(releaseVersion.Id, contextId, filterIds: SetOf(filter.Id));
 
         var footnote = result.AssertRight();
-        var filterFootnote = Assert.Single(footnote.Filters);
-        Assert.Equal(filter.Id, filterFootnote.FilterId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [filter.Id] = new() { FilterGroups = [], Selected = true },
+                    },
+                    IndicatorGroups = [],
+                    Selected = false,
+                },
+            },
+            footnote.Subjects
+        );
     }
 
     [Fact]
@@ -223,8 +248,28 @@ public class FootnoteServiceTests
         );
 
         var footnote = result.AssertRight();
-        var filterGroupFootnote = Assert.Single(footnote.FilterGroups);
-        Assert.Equal(filterGroup.Id, filterGroupFootnote.FilterGroupId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [filterGroup.Id] = new() { FilterItems = [], Selected = true },
+                            },
+                            Selected = false,
+                        },
+                    },
+                    IndicatorGroups = [],
+                    Selected = false,
+                },
+            },
+            footnote.Subjects
+        );
     }
 
     [Fact]
@@ -298,8 +343,28 @@ public class FootnoteServiceTests
         );
 
         var footnote = result.AssertRight();
-        var filterItemFootnote = Assert.Single(footnote.FilterItems);
-        Assert.Equal(filterItem.Id, filterItemFootnote.FilterItemId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [filterGroup.Id] = new() { FilterItems = [filterItem.Id.ToString()], Selected = false },
+                            },
+                            Selected = false,
+                        },
+                    },
+                    IndicatorGroups = [],
+                    Selected = false,
+                },
+            },
+            footnote.Subjects
+        );
     }
 
     [Fact]
@@ -376,8 +441,18 @@ public class FootnoteServiceTests
         );
 
         var footnote = result.AssertRight();
-        var indicatorFootnote = Assert.Single(footnote.Indicators);
-        Assert.Equal(indicator.Id, indicatorFootnote.IndicatorId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject.Id] = new()
+                {
+                    Filters = [],
+                    IndicatorGroups = new() { [indicatorGroup.Id] = new() { Indicators = [indicator.Id.ToString()] } },
+                    Selected = false,
+                },
+            },
+            footnote.Subjects
+        );
     }
 
     [Fact]
@@ -430,24 +505,34 @@ public class FootnoteServiceTests
         );
 
         var footnote = result.AssertRight();
-        var subjectFootnote = Assert.Single(footnote.Subjects);
-        var filterFootnote = Assert.Single(footnote.Filters);
-        var filterGroupFootnote = Assert.Single(footnote.FilterGroups);
-        var filterItemFootnote = Assert.Single(footnote.FilterItems);
-        var indicatorFootnote = Assert.Single(footnote.Indicators);
-        Assert.Equal(subject2.Id, subjectFootnote.SubjectId);
-        Assert.Equal(filter.Id, filterFootnote.FilterId);
-        Assert.Equal(filterGroup.Id, filterGroupFootnote.FilterGroupId);
-        Assert.Equal(filterItem.Id, filterItemFootnote.FilterItemId);
-        Assert.Equal(indicator.Id, indicatorFootnote.IndicatorId);
-        Assert.Equal(subject1.Id, filterFootnote.SubjectId);
-        Assert.Equal(subject1.Id, filterGroupFootnote.SubjectId);
-        Assert.Equal(subject1.Id, filterItemFootnote.SubjectId);
-        Assert.Equal(subject1.Id, indicatorFootnote.SubjectId);
-        Assert.Equal(filter.Id, filterGroupFootnote.FilterId);
-        Assert.Equal(filterGroup.Id, filterItemFootnote.FilterGroupId);
-        Assert.Equal(filter.Id, filterItemFootnote.FilterId);
-        Assert.Equal(indicatorGroup.Id, indicatorFootnote.IndicatorGroupId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject1.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [filterGroup.Id] = new() { FilterItems = [filterItem.Id.ToString()], Selected = true },
+                            },
+                            Selected = true,
+                        },
+                    },
+                    IndicatorGroups = new() { [indicatorGroup.Id] = new() { Indicators = [indicator.Id.ToString()] } },
+                    Selected = false,
+                },
+                [subject2.Id] = new()
+                {
+                    Filters = [],
+                    IndicatorGroups = [],
+                    Selected = true,
+                },
+            },
+            footnote.Subjects
+        );
         Assert.Equal("Test footnote", footnote.Content);
     }
 
@@ -672,35 +757,55 @@ public class FootnoteServiceTests
 
         var footnote = result.AssertRight();
 
-        var filterFootnote = Assert.Single(footnote.Filters);
-        Assert.Equal(subject1Filter.Id, filterFootnote.FilterId);
-        Assert.Equal(subject1.Id, filterFootnote.SubjectId);
-
-        var filterGroupFootnote = Assert.Single(footnote.FilterGroups);
-        Assert.Equal(subject2FilterGroup.Id, filterGroupFootnote.FilterGroupId);
-        Assert.Equal(subject2Filter.Id, filterGroupFootnote.FilterId);
-        Assert.Equal(subject2.Id, filterGroupFootnote.SubjectId);
-
-        Assert.Equal(2, footnote.FilterItems.Count);
-        var subject1FilterItemFootnote = Assert.Single(
-            footnote.FilterItems,
-            fi => fi.FilterItemId == subject1FilterItem.Id
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject1.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [subject1Filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [subject1FilterGroup.Id] = new()
+                                {
+                                    FilterItems = [subject1FilterItem.Id.ToString()],
+                                    Selected = false,
+                                },
+                            },
+                            Selected = true,
+                        },
+                    },
+                    IndicatorGroups = [],
+                    Selected = false,
+                },
+                [subject2.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [subject2Filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [subject2FilterGroup.Id] = new()
+                                {
+                                    FilterItems = [subject2FilterItem.Id.ToString()],
+                                    Selected = true,
+                                },
+                            },
+                            Selected = false,
+                        },
+                    },
+                    IndicatorGroups = new()
+                    {
+                        [subject2IndicatorGroup.Id] = new() { Indicators = [subject2Indicator.Id.ToString()] },
+                    },
+                    Selected = false,
+                },
+            },
+            footnote.Subjects
         );
-        Assert.Equal(subject1FilterGroup.Id, subject1FilterItemFootnote.FilterGroupId);
-        Assert.Equal(subject1Filter.Id, subject1FilterItemFootnote.FilterId);
-        Assert.Equal(subject1.Id, subject1FilterItemFootnote.SubjectId);
-        var subject2FilterItemFootnote = Assert.Single(
-            footnote.FilterItems,
-            fi => fi.FilterItemId == subject2FilterItem.Id
-        );
-        Assert.Equal(subject2FilterGroup.Id, subject2FilterItemFootnote.FilterGroupId);
-        Assert.Equal(subject2Filter.Id, subject2FilterItemFootnote.FilterId);
-        Assert.Equal(subject2.Id, subject2FilterItemFootnote.SubjectId);
-
-        var indicatorFootnote = Assert.Single(footnote.Indicators);
-        Assert.Equal(subject2Indicator.Id, indicatorFootnote.IndicatorId);
-        Assert.Equal(subject2IndicatorGroup.Id, indicatorFootnote.IndicatorGroupId);
-        Assert.Equal(subject2.Id, indicatorFootnote.SubjectId);
     }
 
     [Fact]
@@ -770,13 +875,41 @@ public class FootnoteServiceTests
 
         var footnote = result.AssertRight();
 
-        var filterFootnote = Assert.Single(footnote.Filters);
-        Assert.Equal(subject2Filter.Id, filterFootnote.FilterId);
-        Assert.Equal(subject2.Id, filterFootnote.SubjectId);
-
-        var filterItemFootnote = Assert.Single(footnote.FilterItems);
-        Assert.Equal(subject1FilterItem.Id, filterItemFootnote.FilterItemId);
-        Assert.Equal(subject1.Id, filterItemFootnote.SubjectId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject1.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [subject1Filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [subject1FilterGroup.Id] = new()
+                                {
+                                    FilterItems = [subject1FilterItem.Id.ToString()],
+                                    Selected = false,
+                                },
+                            },
+                            Selected = false,
+                        },
+                    },
+                    IndicatorGroups = [],
+                    Selected = false,
+                },
+                [subject2.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [subject2Filter.Id] = new() { FilterGroups = [], Selected = true },
+                    },
+                    IndicatorGroups = [],
+                    Selected = false,
+                },
+            },
+            footnote.Subjects
+        );
     }
 
     [Fact]
@@ -876,8 +1009,18 @@ public class FootnoteServiceTests
         );
 
         var updatedFootnote = result.AssertRight();
-        var subjectFootnote = Assert.Single(updatedFootnote.Subjects);
-        Assert.Equal(subject.Id, subjectFootnote.SubjectId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject.Id] = new()
+                {
+                    Filters = [],
+                    IndicatorGroups = [],
+                    Selected = true,
+                },
+            },
+            updatedFootnote.Subjects
+        );
     }
 
     [Fact]
@@ -953,8 +1096,21 @@ public class FootnoteServiceTests
         );
 
         var updatedFootnote = result.AssertRight();
-        var filterFootnote = Assert.Single(updatedFootnote.Filters);
-        Assert.Equal(filter.Id, filterFootnote.FilterId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [filter.Id] = new() { FilterGroups = [], Selected = true },
+                    },
+                    IndicatorGroups = [],
+                    Selected = false,
+                },
+            },
+            updatedFootnote.Subjects
+        );
     }
 
     [Fact]
@@ -1032,8 +1188,28 @@ public class FootnoteServiceTests
         );
 
         var updatedFootnote = result.AssertRight();
-        var filterGroupFootnote = Assert.Single(updatedFootnote.FilterGroups);
-        Assert.Equal(filterGroup.Id, filterGroupFootnote.FilterGroupId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [filterGroup.Id] = new() { FilterItems = [], Selected = true },
+                            },
+                            Selected = false,
+                        },
+                    },
+                    IndicatorGroups = [],
+                    Selected = false,
+                },
+            },
+            updatedFootnote.Subjects
+        );
     }
 
     [Fact]
@@ -1113,8 +1289,28 @@ public class FootnoteServiceTests
         );
 
         var updatedFootnote = result.AssertRight();
-        var filteritemFootnote = Assert.Single(updatedFootnote.FilterItems);
-        Assert.Equal(filterItem.Id, filteritemFootnote.FilterItemId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [filterGroup.Id] = new() { FilterItems = [filterItem.Id.ToString()], Selected = false },
+                            },
+                            Selected = false,
+                        },
+                    },
+                    IndicatorGroups = [],
+                    Selected = false,
+                },
+            },
+            updatedFootnote.Subjects
+        );
     }
 
     [Fact]
@@ -1197,8 +1393,18 @@ public class FootnoteServiceTests
         );
 
         var updatedFootnote = result.AssertRight();
-        var indicatorFootnote = Assert.Single(updatedFootnote.Indicators);
-        Assert.Equal(indicator.Id, indicatorFootnote.IndicatorId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject.Id] = new()
+                {
+                    Filters = [],
+                    IndicatorGroups = new() { [indicatorGroup.Id] = new() { Indicators = [indicator.Id.ToString()] } },
+                    Selected = false,
+                },
+            },
+            updatedFootnote.Subjects
+        );
     }
 
     [Fact]
@@ -1253,24 +1459,34 @@ public class FootnoteServiceTests
         );
 
         var updatedFootnote = result.AssertRight();
-        var subjectFootnote = Assert.Single(updatedFootnote.Subjects);
-        var filterFootnote = Assert.Single(updatedFootnote.Filters);
-        var filterGroupFootnote = Assert.Single(updatedFootnote.FilterGroups);
-        var filterItemFootnote = Assert.Single(updatedFootnote.FilterItems);
-        var indicatorFootnote = Assert.Single(updatedFootnote.Indicators);
-        Assert.Equal(subject2.Id, subjectFootnote.SubjectId);
-        Assert.Equal(filter.Id, filterFootnote.FilterId);
-        Assert.Equal(filterGroup.Id, filterGroupFootnote.FilterGroupId);
-        Assert.Equal(filterItem.Id, filterItemFootnote.FilterItemId);
-        Assert.Equal(indicator.Id, indicatorFootnote.IndicatorId);
-        Assert.Equal(subject1.Id, filterFootnote.SubjectId);
-        Assert.Equal(subject1.Id, filterGroupFootnote.SubjectId);
-        Assert.Equal(subject1.Id, filterItemFootnote.SubjectId);
-        Assert.Equal(subject1.Id, indicatorFootnote.SubjectId);
-        Assert.Equal(filter.Id, filterGroupFootnote.FilterId);
-        Assert.Equal(filterGroup.Id, filterItemFootnote.FilterGroupId);
-        Assert.Equal(filter.Id, filterItemFootnote.FilterId);
-        Assert.Equal(indicatorGroup.Id, indicatorFootnote.IndicatorGroupId);
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject1.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [filterGroup.Id] = new() { FilterItems = [filterItem.Id.ToString()], Selected = true },
+                            },
+                            Selected = true,
+                        },
+                    },
+                    IndicatorGroups = new() { [indicatorGroup.Id] = new() { Indicators = [indicator.Id.ToString()] } },
+                    Selected = false,
+                },
+                [subject2.Id] = new()
+                {
+                    Filters = [],
+                    IndicatorGroups = [],
+                    Selected = true,
+                },
+            },
+            updatedFootnote.Subjects
+        );
     }
 
     [Fact]
@@ -1350,35 +1566,55 @@ public class FootnoteServiceTests
 
         var updatedFootnote = result.AssertRight();
 
-        var filterFootnote = Assert.Single(updatedFootnote.Filters);
-        Assert.Equal(subject1Filter.Id, filterFootnote.FilterId);
-        Assert.Equal(subject1.Id, filterFootnote.SubjectId);
-
-        var filterGroupFootnote = Assert.Single(updatedFootnote.FilterGroups);
-        Assert.Equal(subject2FilterGroup.Id, filterGroupFootnote.FilterGroupId);
-        Assert.Equal(subject2Filter.Id, filterGroupFootnote.FilterId);
-        Assert.Equal(subject2.Id, filterGroupFootnote.SubjectId);
-
-        Assert.Equal(2, updatedFootnote.FilterItems.Count);
-        var subject1FilterItemFootnote = Assert.Single(
-            updatedFootnote.FilterItems,
-            fi => fi.FilterItemId == subject1FilterItem.Id
+        Assert.Equivalent(
+            new Dictionary<Guid, FootnoteSubjectViewModel>
+            {
+                [subject1.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [subject1Filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [subject1FilterGroup.Id] = new()
+                                {
+                                    FilterItems = [subject1FilterItem.Id.ToString()],
+                                    Selected = false,
+                                },
+                            },
+                            Selected = true,
+                        },
+                    },
+                    IndicatorGroups = [],
+                    Selected = false,
+                },
+                [subject2.Id] = new()
+                {
+                    Filters = new()
+                    {
+                        [subject2Filter.Id] = new()
+                        {
+                            FilterGroups = new()
+                            {
+                                [subject2FilterGroup.Id] = new()
+                                {
+                                    FilterItems = [subject2FilterItem.Id.ToString()],
+                                    Selected = true,
+                                },
+                            },
+                            Selected = false,
+                        },
+                    },
+                    IndicatorGroups = new()
+                    {
+                        [subject2IndicatorGroup.Id] = new() { Indicators = [subject2Indicator.Id.ToString()] },
+                    },
+                    Selected = false,
+                },
+            },
+            updatedFootnote.Subjects
         );
-        Assert.Equal(subject1FilterGroup.Id, subject1FilterItemFootnote.FilterGroupId);
-        Assert.Equal(subject1Filter.Id, subject1FilterItemFootnote.FilterId);
-        Assert.Equal(subject1.Id, subject1FilterItemFootnote.SubjectId);
-        var subject2FilterItemFootnote = Assert.Single(
-            updatedFootnote.FilterItems,
-            fi => fi.FilterItemId == subject2FilterItem.Id
-        );
-        Assert.Equal(subject2FilterGroup.Id, subject2FilterItemFootnote.FilterGroupId);
-        Assert.Equal(subject2Filter.Id, subject2FilterItemFootnote.FilterId);
-        Assert.Equal(subject2.Id, subject2FilterItemFootnote.SubjectId);
-
-        var indicatorFootnote = Assert.Single(updatedFootnote.Indicators);
-        Assert.Equal(subject2Indicator.Id, indicatorFootnote.IndicatorId);
-        Assert.Equal(subject2IndicatorGroup.Id, indicatorFootnote.IndicatorGroupId);
-        Assert.Equal(subject2.Id, indicatorFootnote.SubjectId);
     }
 
     [Theory]
@@ -1531,9 +1767,7 @@ public class FootnoteServiceTests
 
             VerifyAllMocks(dataBlockService);
 
-            // Check that the created footnote is assigned the next order in sequence
             Assert.Equal("New Footnote", result.Content);
-            Assert.Equal(2, result.Order);
         }
 
         await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
@@ -1613,34 +1847,148 @@ public class FootnoteServiceTests
             Assert.Equal(footnote.Id, retrievedFootnote.Id);
             Assert.Equal("Footnote 0 :: Content", retrievedFootnote.Content);
 
-            Assert.Equal(releaseVersion.Id, retrievedFootnote.ReleaseVersionId);
+            var subject = releaseSubject.Subject;
+            var filter = subject.Filters[0];
+            var filterGroup = filter.FilterGroups[0];
+            var indicatorGroup = subject.IndicatorGroups[0];
 
-            Assert.Single(retrievedFootnote.Subjects);
-            Assert.Equal(releaseSubject.Subject.Id, retrievedFootnote.Subjects.First().SubjectId);
-
-            Assert.Single(retrievedFootnote.Filters);
-            Assert.Equal(releaseSubject.Subject.Filters[0].Id, retrievedFootnote.Filters.First().FilterId);
-            Assert.Equal(releaseSubject.Subject.Id, retrievedFootnote.Filters.First().SubjectId);
-
-            var filterGroupLink = Assert.Single(retrievedFootnote.FilterGroups);
-            Assert.Equal(releaseSubject.Subject.Filters[0].FilterGroups[0].Id, filterGroupLink.FilterGroupId);
-            Assert.Equal(releaseSubject.Subject.Filters[0].Id, filterGroupLink.FilterId);
-            Assert.Equal(releaseSubject.Subject.Id, filterGroupLink.SubjectId);
-
-            var filterItemLink = Assert.Single(retrievedFootnote.FilterItems);
-            Assert.Equal(
-                releaseSubject.Subject.Filters[0].FilterGroups[0].FilterItems[0].Id,
-                filterItemLink.FilterItemId
+            Assert.Equivalent(
+                new Dictionary<Guid, FootnoteSubjectViewModel>
+                {
+                    [subject.Id] = new()
+                    {
+                        Filters = new()
+                        {
+                            [filter.Id] = new()
+                            {
+                                FilterGroups = new()
+                                {
+                                    [filterGroup.Id] = new()
+                                    {
+                                        FilterItems = [filterGroup.FilterItems[0].Id.ToString()],
+                                        Selected = true,
+                                    },
+                                },
+                                Selected = true,
+                            },
+                        },
+                        IndicatorGroups = new()
+                        {
+                            [indicatorGroup.Id] = new() { Indicators = [indicatorGroup.Indicators[0].Id.ToString()] },
+                        },
+                        Selected = true,
+                    },
+                },
+                retrievedFootnote.Subjects
             );
-            Assert.Equal(releaseSubject.Subject.Filters[0].FilterGroups[0].Id, filterItemLink.FilterGroupId);
-            Assert.Equal(releaseSubject.Subject.Filters[0].Id, filterItemLink.FilterId);
-            Assert.Equal(releaseSubject.Subject.Id, filterItemLink.SubjectId);
-
-            var indicatorLink = Assert.Single(retrievedFootnote.Indicators);
-            Assert.Equal(releaseSubject.Subject.IndicatorGroups[0].Indicators[0].Id, indicatorLink.IndicatorId);
-            Assert.Equal(releaseSubject.Subject.IndicatorGroups[0].Id, indicatorLink.IndicatorGroupId);
-            Assert.Equal(releaseSubject.Subject.Id, indicatorLink.SubjectId);
         }
+    }
+
+    [Fact]
+    public async Task GetFootnote_BuildsLinkHierarchyFromLinkParentIds()
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+
+        var contentReleaseVersion = _fixture
+            .DefaultReleaseVersion()
+            .WithId(releaseVersion.Id)
+            .WithRelease(_fixture.DefaultRelease())
+            .Generate();
+
+        var subjectId = Guid.NewGuid();
+        var filter1Id = Guid.NewGuid();
+        var filter1Group1Id = Guid.NewGuid();
+        var filter1Group1Item1Id = Guid.NewGuid();
+        var filter1Group2Id = Guid.NewGuid();
+        var filter2Id = Guid.NewGuid();
+        var indicatorGroupId = Guid.NewGuid();
+        var indicatorId = Guid.NewGuid();
+
+        var footnote = new Footnote
+        {
+            Id = Guid.NewGuid(),
+            ReleaseVersionId = releaseVersion.Id,
+            Content = "Footnote",
+            Filters = [new FilterFootnote { FilterId = filter2Id, SubjectId = subjectId }],
+            FilterGroups =
+            [
+                new FilterGroupFootnote
+                {
+                    FilterGroupId = filter1Group2Id,
+                    FilterId = filter1Id,
+                    SubjectId = subjectId,
+                },
+            ],
+            FilterItems =
+            [
+                new FilterItemFootnote
+                {
+                    FilterItemId = filter1Group1Item1Id,
+                    FilterGroupId = filter1Group1Id,
+                    FilterId = filter1Id,
+                    SubjectId = subjectId,
+                },
+            ],
+            Indicators =
+            [
+                new IndicatorFootnote
+                {
+                    IndicatorId = indicatorId,
+                    IndicatorGroupId = indicatorGroupId,
+                    SubjectId = subjectId,
+                },
+            ],
+            Subjects = [],
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            statisticsDbContext.ReleaseVersion.Add(releaseVersion);
+            statisticsDbContext.Footnote.Add(footnote);
+            await statisticsDbContext.SaveChangesAsync();
+
+            contentDbContext.Add(contentReleaseVersion);
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        FootnoteViewModel viewModel;
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            var service = SetupFootnoteService(statisticsDbContext, contentDbContext: contentDbContext);
+
+            var result = await service.GetFootnote(releaseVersion.Id, footnote.Id);
+            viewModel = result.AssertRight();
+        }
+
+        var subject = Assert.Single(viewModel.Subjects);
+        Assert.Equal(subjectId, subject.Key);
+        Assert.False(subject.Value.Selected);
+
+        Assert.Equal(2, subject.Value.Filters.Count);
+
+        var filter1ViewModel = subject.Value.Filters[filter1Id];
+        Assert.False(filter1ViewModel.Selected);
+        Assert.Equal(2, filter1ViewModel.FilterGroups.Count);
+        Assert.False(filter1ViewModel.FilterGroups[filter1Group1Id].Selected);
+        Assert.Equal(
+            ListOf(filter1Group1Item1Id.ToString()),
+            filter1ViewModel.FilterGroups[filter1Group1Id].FilterItems
+        );
+        Assert.True(filter1ViewModel.FilterGroups[filter1Group2Id].Selected);
+        Assert.Empty(filter1ViewModel.FilterGroups[filter1Group2Id].FilterItems);
+
+        var filter2ViewModel = subject.Value.Filters[filter2Id];
+        Assert.True(filter2ViewModel.Selected);
+        Assert.Empty(filter2ViewModel.FilterGroups);
+
+        var indicatorGroup = Assert.Single(subject.Value.IndicatorGroups);
+        Assert.Equal(indicatorGroupId, indicatorGroup.Key);
+        Assert.Equal(ListOf(indicatorId.ToString()), indicatorGroup.Value.Indicators);
     }
 
     [Fact]
@@ -1711,6 +2059,90 @@ public class FootnoteServiceTests
             var result = await service.GetFootnote(otherReleaseVersion.Id, footnote.Id);
 
             result.AssertNotFound();
+        }
+    }
+
+    [Fact]
+    public async Task GetFootnotes_IncludesRolloverStatus()
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+
+        var contentReleaseVersion = _fixture
+            .DefaultReleaseVersion()
+            .WithId(releaseVersion.Id)
+            .WithRelease(_fixture.DefaultRelease())
+            .Generate();
+
+        var releaseSubject = _fixture
+            .DefaultReleaseSubject()
+            .WithReleaseVersion(releaseVersion)
+            .WithSubject(_fixture.DefaultSubject())
+            .Generate();
+
+        var (rolledOverFootnote, otherFootnote) = _fixture
+            .DefaultFootnote()
+            .WithReleaseVersion(releaseVersion)
+            .WithSubjects(ListOf(releaseSubject.Subject))
+            .GenerateTuple2();
+
+        var rolloverStatus = new RolloverItemStatusViewModel { Status = RolloverDependentStatus.ValidationRequired };
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            statisticsDbContext.ReleaseVersion.Add(releaseVersion);
+            statisticsDbContext.ReleaseSubject.Add(releaseSubject);
+            statisticsDbContext.Footnote.AddRange(rolledOverFootnote, otherFootnote);
+            await statisticsDbContext.SaveChangesAsync();
+
+            contentDbContext.Add(contentReleaseVersion);
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        var rolloverDependentsService = new Mock<IRolloverDependentsService>(Strict);
+
+        rolloverDependentsService
+            .Setup(s => s.GetStatuses(releaseVersion.Id, RolloverReviewItemType.Footnote))
+            .ReturnsAsync(
+                new Dictionary<Guid, RolloverItemStatusViewModel> { { rolledOverFootnote.Id, rolloverStatus } }
+            );
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            var service = SetupFootnoteService(
+                statisticsDbContext,
+                contentDbContext,
+                rolloverDependentsService: rolloverDependentsService.Object
+            );
+
+            var result = await service.GetFootnotes(releaseVersion.Id);
+
+            VerifyAllMocks(rolloverDependentsService);
+
+            var footnotes = result.AssertRight();
+            Assert.Equal(2, footnotes.Count);
+
+            var rolledOverViewModel = Assert.Single(footnotes, footnote => footnote.Id == rolledOverFootnote.Id);
+            Assert.Equal(rolledOverFootnote.Content, rolledOverViewModel.Content);
+            Assert.Equal(rolloverStatus, rolledOverViewModel.RolloverStatus);
+            Assert.Equivalent(
+                new Dictionary<Guid, FootnoteSubjectViewModel>
+                {
+                    [releaseSubject.Subject.Id] = new()
+                    {
+                        Filters = [],
+                        IndicatorGroups = [],
+                        Selected = true,
+                    },
+                },
+                rolledOverViewModel.Subjects
+            );
+
+            var otherViewModel = Assert.Single(footnotes, footnote => footnote.Id == otherFootnote.Id);
+            Assert.Null(otherViewModel.RolloverStatus);
         }
     }
 
@@ -2884,7 +3316,7 @@ public class FootnoteServiceTests
         }
     }
 
-    private static async Task<Either<ActionResult, Footnote>> CreateFootnoteWithConfiguration(
+    private static async Task<Either<ActionResult, FootnoteViewModel>> CreateFootnoteWithConfiguration(
         Guid releaseVersionId,
         string contextId,
         string content = "",
@@ -2927,7 +3359,7 @@ public class FootnoteServiceTests
         }
     }
 
-    private static async Task<Either<ActionResult, Footnote>> UpdateFootnoteWithConfiguration(
+    private static async Task<Either<ActionResult, FootnoteViewModel>> UpdateFootnoteWithConfiguration(
         Guid releaseVersionId,
         Guid footnoteId,
         string contextId,
@@ -2979,12 +3411,17 @@ public class FootnoteServiceTests
         IReleaseSubjectRepository? releaseSubjectRepository = null,
         IPersistenceHelper<StatisticsDbContext>? statisticsPersistenceHelper = null,
         IStorageDataSetResolver? storageDataSetResolver = null,
-        IRolloverReviewService? rolloverReviewService = null
+        IRolloverReviewService? rolloverReviewService = null,
+        IRolloverDependentsService? rolloverDependentsService = null
     )
     {
         var contentContext = contentDbContext ?? new Mock<ContentDbContext>().Object;
 
         var footnoteRepository = new FootnoteRepository(statisticsDbContext);
+
+        rolloverReviewService ??= contentDbContext is null
+            ? Mock.Of<IRolloverReviewService>()
+            : new RolloverReviewService(contentDbContext);
 
         return new FootnoteService(
             statisticsDbContext,
@@ -2995,11 +3432,12 @@ public class FootnoteServiceTests
             releaseSubjectRepository ?? new ReleaseSubjectRepository(statisticsDbContext),
             statisticsPersistenceHelper ?? new PersistenceHelper<StatisticsDbContext>(statisticsDbContext),
             storageDataSetResolver ?? BuildStorageDataSetResolver(contentContext, statisticsDbContext),
-            rolloverReviewService
+            rolloverReviewService,
+            rolloverDependentsService
                 ?? (
                     contentDbContext is null
-                        ? Mock.Of<IRolloverReviewService>()
-                        : new RolloverReviewService(contentDbContext)
+                        ? Mock.Of<IRolloverDependentsService>()
+                        : new RolloverDependentsService(contentDbContext, statisticsDbContext, rolloverReviewService)
                 )
         );
     }
