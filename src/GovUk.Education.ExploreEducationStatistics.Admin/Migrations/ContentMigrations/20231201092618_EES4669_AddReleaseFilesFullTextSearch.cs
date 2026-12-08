@@ -11,7 +11,7 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Migrations.ContentMig
 // ReSharper disable once InconsistentNaming
 public partial class EES4669_AddReleaseFilesFullTextSearch : Migration
 {
-    private const string MigrationId = "20231201092618";
+    internal const string MigrationId = "20231201092618";
 
     protected override void Up(MigrationBuilder migrationBuilder)
     {
