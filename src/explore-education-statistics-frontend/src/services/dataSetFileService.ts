@@ -1,9 +1,6 @@
 import { Organisation } from '@common/services/types/organisation';
-import { PaginatedList } from '@common/services/types/pagination';
 import { ReleaseType } from '@common/services/types/releaseType';
 import { contentApi } from '@common/services/api';
-import { SortDirection } from '@common/services/types/sort';
-import { GeographicLevelCode } from '@common/utils/locationLevelsMap';
 
 export interface DataSetVariable {
   label: string;
@@ -112,33 +109,9 @@ export interface DataSetFileApi {
   version: string;
 }
 
-export type DataSetFileSortParam =
-  'published' | 'title' | 'relevance' | 'natural';
-
 export type DataSetType = 'all' | 'api';
 
-export interface DataSetFileListRequest {
-  dataSetType?: DataSetType;
-  latestOnly?: 'true' | 'false';
-  page?: number;
-  pageSize?: number;
-  publicationId?: string;
-  releaseId?: string;
-  geographicLevel?: GeographicLevelCode;
-  searchTerm?: string;
-  sort?: DataSetFileSortParam;
-  sortDirection?: SortDirection;
-  themeId?: string;
-}
-
 const dataSetFileService = {
-  listDataSetFiles(
-    params: DataSetFileListRequest,
-  ): Promise<PaginatedList<DataSetFileSummary>> {
-    return contentApi.get(`/data-set-files`, {
-      params,
-    });
-  },
   getDataSetFile(dataSetFileId: string): Promise<DataSetFile> {
     return contentApi.get(`/data-set-files/${dataSetFileId}`);
   },
