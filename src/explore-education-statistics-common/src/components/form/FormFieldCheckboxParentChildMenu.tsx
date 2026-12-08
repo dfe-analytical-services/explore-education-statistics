@@ -7,9 +7,11 @@ import FormTextSearchInput from '@common/components/form/FormTextSearchInput';
 import styles from '@common/components/form/FormFieldCheckboxParentChildMenu.module.scss';
 import { getDefaultSelectAllText } from '@common/components/form/FormCheckboxGroup';
 import FilterAccordion from '@common/modules/table-tool/components/FilterAccordion';
+import { Dictionary } from '@common/types/util';
 import naturalOrderBy from '@common/utils/array/naturalOrderBy';
 import get from 'lodash/get';
 import without from 'lodash/without';
+import omitBy from 'lodash/omitBy';
 import uniq from 'lodash/uniq';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
@@ -77,7 +79,11 @@ export default function FormFieldCheckboxParentChildMenu({
 
   const [open, setOpen] = useState(defaultOpen);
   const [searchTerm, setSearchTerm] = useState('');
-  const [expanded, setExpanded] = useState<string[]>([]);
+  // How each parent's children are shown. By default, children are hidden
+  // unless they match the search term.
+  const [childrenShown, setChildrenShown] = useState<
+    Dictionary<'all' | 'none'>
+  >({});
 
   useEffect(() => {
     if (!open && (get(errors, parentName) || get(errors, childName))) {
@@ -140,10 +146,8 @@ export default function FormFieldCheckboxParentChildMenu({
     );
   };
 
-  const toggleExpanded = (value: string) => {
-    setExpanded(current =>
-      current.includes(value) ? without(current, value) : [...current, value],
-    );
+  const setParentChildrenShown = (value: string, shown: 'all' | 'none') => {
+    setChildrenShown(current => ({ ...current, [value]: shown }));
   };
 
   const visibleParentValues = visibleOptions.map(({ option }) => option.value);
@@ -208,7 +212,12 @@ export default function FormFieldCheckboxParentChildMenu({
           }
           hint={searchHelpText}
           width={20}
-          onChange={event => setSearchTerm(event.target.value)}
+          onChange={event => {
+            setSearchTerm(event.target.value);
+            // Show the matches for a new search even if
+            // the children were hidden for the last one.
+            setChildrenShown(current => omitBy(current, v => v === 'none'));
+          }}
           onKeyPress={event => {
             if (event.key === 'Enter') {
               event.preventDefault();
@@ -254,13 +263,25 @@ export default function FormFieldCheckboxParentChildMenu({
           <div className="govuk-checkboxes govuk-checkboxes--small">
             {visibleOptions.map(({ option, matchingChildren }) => {
               const children = option.options ?? [];
-              const isExpanded = expanded.includes(option.value);
+              const childrenId = `${id}-${option.value}-children`;
 
-              // When searching, show the matching children
-              // until all the children are shown.
-              const shownChildren = isExpanded
-                ? children
-                : (matchingChildren ?? []);
+              let shownChildren: ChildCheckboxOption[];
+
+              switch (childrenShown[option.value]) {
+                case 'all':
+                  shownChildren = children;
+                  break;
+                case 'none':
+                  shownChildren = [];
+                  break;
+                default:
+                  // When searching, show the matching children.
+                  shownChildren = matchingChildren ?? [];
+              }
+
+              const isShowingChildren = shownChildren.length > 0;
+              const isShowingSomeChildren =
+                isShowingChildren && shownChildren.length < children.length;
 
               return (
                 <div key={option.value}>
@@ -279,23 +300,45 @@ export default function FormFieldCheckboxParentChildMenu({
 
                   {children.length > 0 && (
                     <>
-                      {shownChildren.length > 0 &&
+                      {isShowingChildren &&
                         renderChildren(option, shownChildren)}
 
-                      <ButtonText
-                        className={styles.toggleChildren}
-                        ariaControls={`${id}-${option.value}-children`}
-                        ariaExpanded={isExpanded}
-                        onClick={() => toggleExpanded(option.value)}
-                      >
-                        {getToggleText({
-                          childLabelPlural,
-                          isExpanded,
-                          isPartial: shownChildren.length > 0 && !isExpanded,
-                          total: children.length,
-                        })}
-                        <VisuallyHidden>{` for ${option.label}`}</VisuallyHidden>
-                      </ButtonText>
+                      <div className={styles.toggleChildren}>
+                        {isShowingSomeChildren && (
+                          <ButtonText
+                            ariaControls={childrenId}
+                            className="govuk-!-margin-right-3"
+                            onClick={() =>
+                              setParentChildrenShown(option.value, 'all')
+                            }
+                          >
+                            {`Show all ${childLabelPlural.toLowerCase()} (${
+                              children.length
+                            })`}
+                            <VisuallyHidden>
+                              {` for ${option.label}`}
+                            </VisuallyHidden>
+                          </ButtonText>
+                        )}
+
+                        <ButtonText
+                          ariaControls={childrenId}
+                          ariaExpanded={isShowingChildren}
+                          onClick={() =>
+                            setParentChildrenShown(
+                              option.value,
+                              isShowingChildren ? 'none' : 'all',
+                            )
+                          }
+                        >
+                          {`${isShowingChildren ? 'Hide' : 'Show'} ${
+                            children.length === 1
+                              ? childLabel.toLowerCase()
+                              : childLabelPlural.toLowerCase()
+                          }`}
+                          <VisuallyHidden>{` for ${option.label}`}</VisuallyHidden>
+                        </ButtonText>
+                      </div>
                     </>
                   )}
                 </div>
@@ -306,25 +349,4 @@ export default function FormFieldCheckboxParentChildMenu({
       </FormFieldset>
     </FilterAccordion>
   );
-
-  function getToggleText({
-    childLabelPlural: plural,
-    isExpanded,
-    isPartial,
-    total,
-  }: {
-    childLabelPlural: string;
-    isExpanded: boolean;
-    isPartial: boolean;
-    total: number;
-  }) {
-    const lowerPlural = plural.toLowerCase();
-    const label = total === 1 ? childLabel.toLowerCase() : lowerPlural;
-
-    if (isExpanded) {
-      return `Hide ${label}`;
-    }
-
-    return isPartial ? `Show all ${lowerPlural} (${total})` : `Show ${label}`;
-  }
 }

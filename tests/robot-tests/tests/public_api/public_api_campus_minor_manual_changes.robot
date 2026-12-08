@@ -29,7 +29,7 @@ Create publication and release
     ...    ${RELEASE_1_NAME}
 
 Upload school and campus data file
-    user uploads subject and waits until complete    ${SUBJECT_1_NAME}    school_and_campus.csv
+    user uploads subject that passes screening and waits until complete    ${SUBJECT_1_NAME}    school_and_campus.csv
     ...    school_and_campus.meta.csv    ${PUBLIC_API_FILES_DIR}
 
 Add data guidance to subjects
@@ -65,8 +65,8 @@ Create a second draft release
 # In this new subject, the campus "North Campus" (C0471802) is renamed to "North Site".
 
 Upload subject to second release
-    user uploads subject and waits until complete    ${SUBJECT_2_NAME}    school_and_campus_minor_manual.csv
-    ...    school_and_campus_minor_manual.meta.csv    ${PUBLIC_API_FILES_DIR}
+    user uploads subject that passes screening and waits until complete    ${SUBJECT_2_NAME}
+    ...    school_and_campus_minor_manual.csv    school_and_campus_minor_manual.meta.csv    ${PUBLIC_API_FILES_DIR}
 
 Add data guidance to second release
     user navigates to Data Guidance page and adds data guidance for subject    ${SUBJECT_2_NAME}

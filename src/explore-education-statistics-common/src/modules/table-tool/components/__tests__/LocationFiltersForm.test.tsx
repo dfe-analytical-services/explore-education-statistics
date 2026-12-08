@@ -716,5 +716,137 @@ describe('LocationFiltersForm', () => {
       );
       expect(screen.getByLabelText('Unassigned students')).toBeChecked();
     });
+
+    test('opens the school group when it is the only visible location group', async () => {
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={testSchoolsWithCampuses}
+          onSubmit={noop}
+        />,
+      );
+
+      expect(
+        within(
+          await screen.findByTestId('locations-school-accordion'),
+        ).getByTestId('filter-accordion-button'),
+      ).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('hides the matching campuses of a search result', async () => {
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={testSchoolsWithCampuses}
+          onSubmit={noop}
+        />,
+      );
+
+      await userEvent.type(
+        await screen.findByLabelText('Search options for Schools'),
+        'north',
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('School 1 campuses')).toBeInTheDocument();
+      });
+
+      const hideButton = screen.getByRole('button', {
+        name: 'Hide campuses for School 1',
+        hidden: true,
+      });
+      expect(hideButton).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.click(hideButton);
+
+      expect(screen.queryByTestId('School 1 campuses')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Show campuses for School 1',
+          hidden: true,
+        }),
+      ).toHaveAttribute('aria-expanded', 'false');
+      expect(
+        screen.queryByRole('button', {
+          name: /Show all campuses/,
+          hidden: true,
+        }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('keeps the campuses of a renamed school with the matching name', async () => {
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={{
+            school: {
+              legend: 'Schools',
+              options: [
+                { id: 'school-id-1', label: 'School 1', value: '000001' },
+                {
+                  id: 'school-id-1-new',
+                  label: 'School 1 New',
+                  value: '000001',
+                },
+              ],
+            },
+            campus: {
+              legend: 'Campuses',
+              options: [
+                {
+                  label: 'School 1',
+                  level: 'school',
+                  value: '000001',
+                  options: [
+                    {
+                      id: 'campus-id-1',
+                      label: 'Main Site',
+                      value: 'M0000101',
+                    },
+                  ],
+                },
+                {
+                  label: 'School 1 New',
+                  level: 'school',
+                  value: '000001',
+                  options: [
+                    { id: 'campus-id-2', label: 'New Site', value: 'C0000102' },
+                  ],
+                },
+              ],
+            },
+          }}
+          onSubmit={noop}
+        />,
+      );
+
+      await userEvent.click(
+        await screen.findByRole('button', {
+          name: 'Show campus for School 1',
+          hidden: true,
+        }),
+      );
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: 'Show campus for School 1 New',
+          hidden: true,
+        }),
+      );
+
+      const oldNameCampuses = within(
+        screen.getByTestId('School 1 campuses'),
+      ).getAllByRole('checkbox', { hidden: true });
+      expect(oldNameCampuses).toHaveLength(1);
+      expect(oldNameCampuses[0]).toHaveAccessibleName('Main Site');
+
+      const newNameCampuses = within(
+        screen.getByTestId('School 1 New campuses'),
+      ).getAllByRole('checkbox', { hidden: true });
+      expect(newNameCampuses).toHaveLength(1);
+      expect(newNameCampuses[0]).toHaveAccessibleName('New Site');
+    });
   });
 });

@@ -71,7 +71,8 @@ public static class CommonTestDataUtil
 
     public static async Task<DataSetVersion> SetupDefaultDataSetVersion(
         PublicDataDbContext publicDataDbContext,
-        DataSetVersionStatus versionStatus = DataSetVersionStatus.Published
+        DataSetVersionStatus versionStatus = DataSetVersionStatus.Published,
+        List<GeographicLevel>? geographicLevels = null
     )
     {
         DataSet dataSet = DataFixture.DefaultDataSet().WithStatusPublished();
@@ -84,12 +85,16 @@ public static class CommonTestDataUtil
             .WithMetaSummary(
                 DataFixture
                     .DefaultDataSetVersionMetaSummary()
-                    .WithGeographicLevels([
-                        GeographicLevel.Country,
-                        GeographicLevel.LocalAuthority,
-                        GeographicLevel.Region,
-                        GeographicLevel.School,
-                    ])
+                    .WithGeographicLevels(
+                        geographicLevels
+                            ??
+                            [
+                                GeographicLevel.Country,
+                                GeographicLevel.LocalAuthority,
+                                GeographicLevel.Region,
+                                GeographicLevel.School,
+                            ]
+                    )
             )
             .WithStatus(versionStatus);
 
