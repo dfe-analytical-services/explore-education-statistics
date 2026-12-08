@@ -16,13 +16,13 @@ so it doesn't need an Azure login or access to any environment.
 ## Usage
 
 ```bash
-infrastructure/scripts/bicep-snapshot-diff/snapshot.sh <base ref> <head ref | WORKTREE> <output directory> [environment] [variant]
+useful-scripts/bicep-snapshot-diff/snapshot.sh <base ref> <head ref | WORKTREE> <output directory> [environment] [variant]
 ```
 
 For example, to compare your uncommitted changes with `dev`, for the dev environment's ELZ param files:
 
 ```bash
-infrastructure/scripts/bicep-snapshot-diff/snapshot.sh origin/dev WORKTREE ~/snapshots dev elz
+useful-scripts/bicep-snapshot-diff/snapshot.sh origin/dev WORKTREE ~/snapshots dev elz
 ```
 
 - **base ref** and **head ref** are any git refs. Use `WORKTREE` as the head to include uncommitted changes and
