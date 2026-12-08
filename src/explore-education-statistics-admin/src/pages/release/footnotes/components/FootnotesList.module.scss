@@ -24,3 +24,12 @@
   margin-bottom: 0.5rem;
   table-layout: fixed;
 }
+
+.rolloverItem {
+  padding-left: govuk-spacing(2);
+}
+
+.rowStatus {
+  flex-shrink: 0;
+  margin-right: govuk-spacing(3);
+}

@@ -1,7 +1,9 @@
 import ButtonLink from '@admin/components/ButtonLink';
-import Link from '@admin/components/Link';
+import RolloverStatusTag, {
+  getRolloverRowClassName,
+} from '@admin/components/RolloverStatusTag';
 import RolloverReviewBanner from '@admin/pages/release/components/RolloverReviewBanner';
-import DataBlockDeletePlanModal from '@admin/pages/release/datablocks/components/DataBlockDeletePlanModal';
+import DataBlockActions from '@admin/pages/release/datablocks/components/DataBlockActions';
 import FeaturedTablesTable from '@admin/pages/release/datablocks/components/FeaturedTablesTable';
 import dataBlockQueries from '@admin/queries/dataBlockQueries';
 import featuredTableQueries from '@admin/queries/featuredTableQueries';
@@ -147,6 +149,10 @@ const ReleaseDataBlocksPage = () => {
     );
   }, [dataBlocks, featuredTables, sort]);
 
+  const showRolloverColumn = sortedDataBlocks.some(
+    dataBlock => dataBlock.rolloverStatus,
+  );
+
   const handleSortChange = useCallback((column: DataBlockSortColumn) => {
     setSort(currentSort =>
       currentSort.column === column
@@ -262,6 +268,7 @@ const ReleaseDataBlocksPage = () => {
                   sort={sort}
                   onClick={handleSortChange}
                 />
+                {showRolloverColumn && <th scope="col">Rollover status</th>}
                 <th scope="col" className="govuk-table__header--actions">
                   Actions
                 </th>
@@ -269,7 +276,14 @@ const ReleaseDataBlocksPage = () => {
             </thead>
             <tbody>
               {sortedDataBlocks.map(dataBlock => (
-                <tr key={dataBlock.id}>
+                <tr
+                  className={
+                    showRolloverColumn
+                      ? getRolloverRowClassName(dataBlock.rolloverStatus)
+                      : undefined
+                  }
+                  key={dataBlock.id}
+                >
                   <td>{dataBlock.name}</td>
                   <td>{dataBlock.dataSetTitle}</td>
                   <td>{dataBlock.chartsCount > 0 ? 'Yes' : 'No'}</td>
@@ -283,26 +297,29 @@ const ReleaseDataBlocksPage = () => {
                       'Not available'
                     )}
                   </td>
-                  <td className="govuk-table__cell--actions govuk-!-width-one-quarter">
-                    <Link
-                      className="govuk-!-margin-bottom-0"
-                      unvisited
-                      data-testid={`Edit data block ${dataBlock.name}`}
-                      to={generatePath(releaseDataBlockEditRoute.fullPath, {
-                        publicationId,
-                        releaseVersionId,
-                        dataBlockVersionId: dataBlock.id,
-                      })}
-                    >
-                      {canUpdateRelease ? 'Edit block' : 'View block'}
-                    </Link>
-                    {canUpdateRelease && (
-                      <DataBlockDeletePlanModal
-                        releaseVersionId={releaseVersionId}
-                        dataBlockVersionId={dataBlock.id}
-                        onConfirm={() => handleDeleteConfirm(dataBlock.id)}
+                  {showRolloverColumn && (
+                    <td>
+                      <RolloverStatusTag
+                        rolloverStatus={dataBlock.rolloverStatus}
                       />
-                    )}
+                    </td>
+                  )}
+                  <td className="govuk-table__cell--actions govuk-!-width-one-quarter">
+                    <DataBlockActions
+                      canUpdateRelease={canUpdateRelease}
+                      dataBlock={dataBlock}
+                      editLink={generatePath(
+                        releaseDataBlockEditRoute.fullPath,
+                        {
+                          publicationId,
+                          releaseVersionId,
+                          dataBlockVersionId: dataBlock.id,
+                        },
+                      )}
+                      publicationId={publicationId}
+                      releaseVersionId={releaseVersionId}
+                      onDeleteConfirm={() => handleDeleteConfirm(dataBlock.id)}
+                    />
                   </td>
                 </tr>
               ))}
