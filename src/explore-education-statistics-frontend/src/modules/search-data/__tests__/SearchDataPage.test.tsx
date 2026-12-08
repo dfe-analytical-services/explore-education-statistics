@@ -419,7 +419,7 @@ describe('SearchDataPage', () => {
         ).toBeInTheDocument();
       });
 
-      test('renders the release version id in the release reset button when there are no results', async () => {
+      test('renders placeholder text in the release reset button when there are no results', async () => {
         azureDataSetService.listDataSets.mockResolvedValue({
           results: [],
           paging: { page: 1, pageSize: 10, totalPages: 0, totalResults: 0 },
@@ -432,7 +432,7 @@ describe('SearchDataPage', () => {
 
         const resetButtons = screen.getAllByTestId('filter-reset');
         expect(resetButtons).toHaveLength(1);
-        expect(resetButtons[0]).toHaveTextContent('Release:release-version-1');
+        expect(resetButtons[0]).toHaveTextContent('Release:Selected release');
       });
 
       test('renders show all releases as selected and no all releases reset button when filtered by release version', async () => {
@@ -513,6 +513,55 @@ describe('SearchDataPage', () => {
             {
               query: { dataSetType: 'api', sortBy: 'newest' },
             },
+            undefined,
+            { shallow: true },
+          );
+        });
+      });
+
+      test('removes the release version param when a theme is selected', async () => {
+        mockRouter.query = {
+          publicationId: 'publication-id-1',
+          releaseVersionId: 'release-version-1',
+        };
+
+        const { user } = render(<SearchDataPage />);
+
+        await user.click(
+          await screen.findByRole('checkbox', { name: 'Theme 2' }),
+        );
+
+        await waitFor(() => {
+          expect(mockRouter.push).toHaveBeenCalledWith(
+            {
+              query: {
+                publicationId: ['publication-id-1'],
+                themeId: ['theme-id-2'],
+              },
+            },
+            undefined,
+            { shallow: true },
+          );
+        });
+      });
+
+      test('removes the release version param when a publication filter is reset', async () => {
+        mockRouter.query = {
+          publicationId: 'publication-id-1',
+          releaseVersionId: 'release-version-1',
+        };
+
+        const { user } = render(<SearchDataPage />);
+
+        await user.click(
+          await screen.findByRole('button', {
+            name: /Publication:\s*Publication Title 1/,
+          }),
+        );
+
+        await waitFor(() => {
+          expect(mockRouter.push).toHaveBeenCalledWith(
+            { query: { sortBy: 'newest' } },
             undefined,
             { shallow: true },
           );
@@ -720,7 +769,8 @@ describe('SearchDataPage', () => {
 
       expect(result).toEqual({
         redirect: {
-          destination: '/data-catalogue?latestOnly=false&search=pupils',
+          destination:
+            '/data-catalogue?latestOnly=false&search=pupils&sortBy=relevance',
           permanent: true,
         },
       });

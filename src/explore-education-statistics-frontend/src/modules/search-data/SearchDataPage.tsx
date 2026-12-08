@@ -64,6 +64,10 @@ const defaultPageTitle = 'Explore our education statistics';
 const publicationsSearchPath = '/find-statistics';
 const dataSetsSearchPath = '/data-catalogue';
 
+// A release filter limits results to one release, so changes to these
+// filters would have no effect. Changing them removes the release filter.
+const releaseOverriddenFilters: string[] = ['themeId', 'publicationId'];
+
 export interface SearchDataPageQuery {
   dataSetType?: DataSetType;
   geographicLevel?: GeographicLevelCode | GeographicLevelCode[];
@@ -253,8 +257,8 @@ const SearchDataPage: NextPage = () => {
 
   const isFilteredByRelease = !isPublicationsSearch && !!releaseVersionId;
   // The release title isn't known without an extra request,
-  // so take it from the results when there are any or use the ID.
-  const selectedReleaseTitle = dataSets[0]?.release.title ?? releaseVersionId;
+  // so take it from the results when there are any.
+  const selectedReleaseTitle = dataSets[0]?.release.title ?? 'Selected release';
 
   const isFilteredByDataSetType =
     !isPublicationsSearch && dataSetType === 'api';
@@ -379,6 +383,14 @@ const SearchDataPage: NextPage = () => {
       }
     });
 
+    if (
+      [...addedFilters, ...removedFilters].some(({ filterType }) =>
+        releaseOverriddenFilters.includes(filterType),
+      )
+    ) {
+      newQuery = omit(newQuery, 'releaseVersionId');
+    }
+
     await updateQueryParams(newQuery as SearchDataPageQuery);
 
     // Selecting a theme or publication can also deselect related ones,
@@ -456,7 +468,11 @@ const SearchDataPage: NextPage = () => {
 
     // Latest data only can't apply to a specific release version,
     // so switching to it removes the release filter.
-    if (filterType === 'latestOnly' && nextValue === 'true') {
+    // Likewise if a theme or publication filter has changed.
+    if (
+      (filterType === 'latestOnly' && nextValue === 'true') ||
+      releaseOverriddenFilters.includes(filterType)
+    ) {
       newQuery = omit(newQuery, 'releaseVersionId');
     }
 

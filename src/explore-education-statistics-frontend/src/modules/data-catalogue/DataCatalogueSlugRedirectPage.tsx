@@ -1,13 +1,19 @@
 import getFirst from '@common/utils/getFirst';
 import publicationQueries from '@frontend/queries/publicationQueries';
 import { QueryClient } from '@tanstack/react-query';
+import omit from 'lodash/omit';
 import { GetServerSideProps } from 'next';
 import { stringify } from 'querystring';
 
 const DataCatalogueSlugRedirectPage = () => null;
 
 export const getServerSideProps: GetServerSideProps = async ({ query }) => {
-  const { publicationSlug, releaseSlug, ...searchQuery } = query;
+  const { publicationSlug, releaseSlug } = query;
+  const searchQuery = omit(query, [
+    'publicationSlug',
+    'releaseSlug',
+    'releaseVersionId',
+  ]);
   const queryClient = new QueryClient();
 
   const themes = await queryClient.query(

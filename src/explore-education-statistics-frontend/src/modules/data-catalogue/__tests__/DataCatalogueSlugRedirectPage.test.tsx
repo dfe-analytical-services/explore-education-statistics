@@ -74,6 +74,43 @@ describe('DataCatalogueSlugRedirectPage', () => {
     });
   });
 
+  test('ignores a release version ID in the query when the release slug is unknown', async () => {
+    const result = await getServerSideProps({
+      ...mock<GetServerSidePropsContext>(),
+      query: {
+        publicationSlug: 'publication-slug-1',
+        releaseSlug: 'unknown',
+        releaseVersionId: 'other-release-version-id',
+      },
+    });
+
+    expect(result).toEqual({
+      redirect: {
+        destination: '/data-catalogue?publicationId=publication-id-1',
+        permanent: true,
+      },
+    });
+  });
+
+  test('ignores a release version ID in the query when there is no release slug', async () => {
+    const result = await getServerSideProps({
+      ...mock<GetServerSidePropsContext>(),
+      query: {
+        publicationSlug: 'publication-slug-1',
+        releaseVersionId: 'other-release-version-id',
+        search: 'pupils',
+      },
+    });
+
+    expect(result).toEqual({
+      redirect: {
+        destination:
+          '/data-catalogue?search=pupils&publicationId=publication-id-1',
+        permanent: true,
+      },
+    });
+  });
+
   test('redirects unknown publication slugs to the unfiltered catalogue', async () => {
     const result = await getServerSideProps({
       ...mock<GetServerSidePropsContext>(),

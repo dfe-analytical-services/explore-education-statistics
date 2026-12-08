@@ -13,6 +13,10 @@ export default function getLegacyDataCatalogueQuery(
 
   if (searchTerm !== undefined && nextQuery.search === undefined) {
     nextQuery.search = searchTerm;
+
+    if (nextQuery.sortBy === undefined) {
+      nextQuery.sortBy = 'relevance';
+    }
   }
 
   // Old catalogue links used a parent theme alongside a single publication.

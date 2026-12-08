@@ -52,6 +52,20 @@ describe('getLegacyDataCatalogueQuery', () => {
   test('removes searchTerm even when it is the only parameter', () => {
     expect(getLegacyDataCatalogueQuery({ searchTerm: 'pupils' })).toEqual({
       search: 'pupils',
+      sortBy: 'relevance',
+    });
+  });
+
+  test('sorts by relevance when the search term has no sort', () => {
+    expect(
+      getLegacyDataCatalogueQuery({
+        searchTerm: 'pupils',
+        latestOnly: 'false',
+      }),
+    ).toEqual({
+      search: 'pupils',
+      latestOnly: 'false',
+      sortBy: 'relevance',
     });
   });
 });
