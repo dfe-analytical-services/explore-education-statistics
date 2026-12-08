@@ -20,10 +20,29 @@ public partial class Ees6063DropFunctionPublicationsFreeTextTable : Migration
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("REVOKE SELECT ON dbo.PublicationsFreeTextTable TO [content]");
-        migrationBuilder.Sql("DROP FUNCTION dbo.PublicationsFreeTextTable");
-        migrationBuilder.Sql("DROP FULLTEXT INDEX ON dbo.Publications", suppressTransaction: true);
-        migrationBuilder.Sql("DROP FULLTEXT CATALOG PublicationsFullTextCatalog", suppressTransaction: true);
+        migrationBuilder.Sql(
+            """
+            IF OBJECT_ID(N'dbo.PublicationsFreeTextTable') IS NOT NULL
+            BEGIN
+                REVOKE SELECT ON dbo.PublicationsFreeTextTable TO [content];
+                DROP FUNCTION dbo.PublicationsFreeTextTable;
+            END
+            """
+        );
+        migrationBuilder.Sql(
+            """
+            IF EXISTS (SELECT 1 FROM sys.fulltext_indexes WHERE object_id = OBJECT_ID(N'dbo.Publications'))
+                DROP FULLTEXT INDEX ON dbo.Publications;
+            """,
+            suppressTransaction: true
+        );
+        migrationBuilder.Sql(
+            """
+            IF EXISTS (SELECT 1 FROM sys.fulltext_catalogs WHERE name = N'PublicationsFullTextCatalog')
+                DROP FULLTEXT CATALOG PublicationsFullTextCatalog;
+            """,
+            suppressTransaction: true
+        );
     }
 
     /// <inheritdoc />
