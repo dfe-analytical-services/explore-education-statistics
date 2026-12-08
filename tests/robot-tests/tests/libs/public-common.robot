@@ -53,6 +53,11 @@ user navigates to data set page from public release page
     user navigates to public release page    ${release_url}    ${publication_name}    ${release_name}
     user goes to explore and download data and navigates to data set details page    ${data_set_name}
 
+user checks data set page shows API data set version
+    [Arguments]    ${version}
+    user waits until element is visible
+    ...    xpath://dd[@data-testid='API data set version-value' and contains(., '${version}')]
+
 user clicks data set information page link for data set
     [Documentation]    Expects to be on a release's 'Explore and download data' page.
     [Arguments]    ${data_set_name}
