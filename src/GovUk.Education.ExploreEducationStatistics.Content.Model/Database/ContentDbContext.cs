@@ -96,10 +96,6 @@ public class ContentDbContext : DbContext
     public virtual DbSet<EinTile> EinTiles { get; set; }
     public virtual DbSet<DataSetMapping> DataSetMappings { get; set; }
 
-    [DbFunction]
-    public virtual IQueryable<FreeTextRank> ReleaseFilesFreeTextTable(string searchTerm) =>
-        FromExpression(() => ReleaseFilesFreeTextTable(searchTerm));
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ConfigureComment(modelBuilder);
@@ -139,7 +135,6 @@ public class ContentDbContext : DbContext
 
         // Apply model configuration for types which implement IEntityTypeConfiguration
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ContentDbContext).Assembly);
-        new FreeTextRank.Config().Configure(modelBuilder.Entity<FreeTextRank>());
     }
 
     private static void ConfigureComment(ModelBuilder modelBuilder)
