@@ -1,4 +1,7 @@
-import Link from '@admin/components/Link';
+import RolloverStatusTag, {
+  getRolloverRowClassName,
+} from '@admin/components/RolloverStatusTag';
+import DataBlockActions from '@admin/pages/release/datablocks/components/DataBlockActions';
 import { FeaturedTable } from '@admin/services/featuredTableService';
 import { ReleaseDataBlockSummary } from '@admin/services/dataBlockService';
 import { releaseDataBlockEditRoute } from '@admin/routes/releaseRoutes';
@@ -11,7 +14,6 @@ import useToggle from '@common/hooks/useToggle';
 import React, { useEffect, useState } from 'react';
 import { generatePath } from 'react-router';
 import orderBy from 'lodash/orderBy';
-import DataBlockDeletePlanModal from './DataBlockDeletePlanModal';
 
 interface Props {
   canUpdateRelease: boolean;
@@ -39,6 +41,12 @@ export default function FeaturedTablesTable({
   useEffect(() => {
     setCurrentFeaturedTables(orderBy(featuredTables, 'order'));
   }, [featuredTables]);
+
+  const showRolloverColumn = currentFeaturedTables.some(
+    featuredTable =>
+      dataBlocks.find(block => block.id === featuredTable.dataBlockVersionId)
+        ?.rolloverStatus,
+  );
 
   if (isReordering) {
     return (
@@ -109,6 +117,7 @@ export default function FeaturedTablesTable({
               <th scope="col">In content</th>
               <th scope="col">Featured table name</th>
               <th scope="col">Created date</th>
+              {showRolloverColumn && <th scope="col">Rollover status</th>}
               <th scope="col" className="govuk-table__header--actions">
                 Actions
               </th>
@@ -130,6 +139,8 @@ export default function FeaturedTablesTable({
                     releaseVersionId,
                     dataBlockVersionId: featuredTable.dataBlockVersionId,
                   })}
+                  publicationId={publicationId}
+                  showRolloverColumn={showRolloverColumn}
                   releaseVersionId={releaseVersionId}
                   handleDeleteConfirm={handleDeleteConfirm}
                 />
@@ -147,7 +158,9 @@ interface FeaturedTablesRowProps {
   dataBlock: ReleaseDataBlockSummary;
   featuredTable: FeaturedTable;
   link: string;
+  publicationId: string;
   releaseVersionId: string;
+  showRolloverColumn: boolean;
   handleDeleteConfirm: (deletedDataBlockVersionId?: string) => Promise<void>;
 }
 
@@ -156,11 +169,19 @@ function FeaturedTablesRow({
   dataBlock,
   featuredTable,
   link,
+  publicationId,
   releaseVersionId,
+  showRolloverColumn,
   handleDeleteConfirm,
 }: FeaturedTablesRowProps) {
   return (
-    <tr>
+    <tr
+      className={
+        showRolloverColumn
+          ? getRolloverRowClassName(dataBlock.rolloverStatus)
+          : undefined
+      }
+    >
       <td>{dataBlock.name}</td>
       <td>{dataBlock.dataSetTitle}</td>
       <td>{dataBlock.chartsCount > 0 ? 'Yes' : 'No'}</td>
@@ -175,22 +196,20 @@ function FeaturedTablesRow({
           'Not available'
         )}
       </td>
+      {showRolloverColumn && (
+        <td>
+          <RolloverStatusTag rolloverStatus={dataBlock.rolloverStatus} />
+        </td>
+      )}
       <td className="govuk-table__cell--actions govuk-!-width-one-quarter">
-        <Link
-          className="govuk-!-margin-bottom-0"
-          unvisited
-          to={link}
-          data-testid={`Edit data block ${dataBlock.name}`}
-        >
-          {canUpdateRelease ? 'Edit block' : 'View block'}
-        </Link>
-        {canUpdateRelease && (
-          <DataBlockDeletePlanModal
-            releaseVersionId={releaseVersionId}
-            dataBlockVersionId={dataBlock.id}
-            onConfirm={() => handleDeleteConfirm(dataBlock.id)}
-          />
-        )}
+        <DataBlockActions
+          canUpdateRelease={canUpdateRelease}
+          dataBlock={dataBlock}
+          editLink={link}
+          publicationId={publicationId}
+          releaseVersionId={releaseVersionId}
+          onDeleteConfirm={() => handleDeleteConfirm(dataBlock.id)}
+        />
       </td>
     </tr>
   );
