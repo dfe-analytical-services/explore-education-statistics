@@ -7,5 +7,5 @@
 }
 
 .validationRequired {
-  border-left-color: govuk-colour('pink');
+  border-left-color: govuk-colour('magenta', $variant: 'primary');
 }
