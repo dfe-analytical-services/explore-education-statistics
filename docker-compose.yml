@@ -12,8 +12,7 @@ services:
     volumes:
       - data-storage-data:/data
   db:
-    build:
-      context: ./docker/mssql-server
+    image: mcr.microsoft.com/mssql/server:2019-latest
     ports:
       - "1433:1433"
     volumes:
