@@ -80,6 +80,20 @@ public class MetaDataFileReader
             .GroupBy(row => row.IndicatorGrouping!)
             .ToDictionary(rows => rows.Key, rows => new IndicatorGroup(rows.Key, subjectId));
 
+        var labelsDifferingOnlyInCase = indicatorGroups
+            .Keys.GroupBy(label => label, StringComparer.CurrentCultureIgnoreCase)
+            .Where(labels => labels.Count() > 1)
+            .SelectMany(labels => labels)
+            .ToList();
+
+        if (labelsDifferingOnlyInCase.Count > 0)
+        {
+            throw new InvalidOperationException(
+                "Indicator groups have the same label with different casing: "
+                    + labelsDifferingOnlyInCase.Select(label => $"'{label}'").JoinToString(", ")
+            );
+        }
+
         return indicatorRows
             .Select(row => new Indicator
             {
