@@ -1515,7 +1515,7 @@ public class ReplacementServiceTests
             [
                 new DataSetFileFilterHierarchy(
                     FilterIds: [originalFilter1Id, originalFilter2Id],
-                    Tiers: [new Dictionary<Guid, List<Guid>> { { originalFilterItem1Id, [originalFilterItem2Id] } }]
+                    Tiers: [new Dictionary<string, List<Guid>> { { $"{originalFilterItem1Id}", [originalFilterItem2Id] } }]
                 ),
             ],
         };

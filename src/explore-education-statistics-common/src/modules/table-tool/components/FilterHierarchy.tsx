@@ -30,7 +30,6 @@ import {
   isOptionTotal,
   OptionLabelsMap,
 } from './utils/getFilterHierarchyLabelsMap';
-import augmentFilterHierarchySelections from './utils/augmentFilterHierarchySelections';
 import {
   hierarchyOptionsFromString,
   hierarchyOptionsToString,
@@ -241,19 +240,6 @@ function FilterHierarchy({
     );
   }, [tierOptions, hierarchySearchTerm, selectedValues, setTierSelectionState]);
 
-  const getOptionUniqueValue = useCallback(
-    (optionValue: string): string => {
-      return hierarchyOptionsToString(
-        augmentFilterHierarchySelections(
-          { [name]: [optionValue] },
-          [filterHierarchy],
-          optionLabelsMap,
-        )[name][optionValue],
-      );
-    },
-    [filterHierarchy, name, optionLabelsMap],
-  );
-
   const optionsWithSelectedChildren: SelectedChildren = useMemo(() => {
     if (!selectedValues?.length) {
       return {
@@ -271,15 +257,22 @@ function FilterHierarchy({
     // includes duplicates
     const ancestorsWithSelectedChildren = selectedValues
       .map((optionValue: string) => {
-        // find related values that aren't totals
-        const nonTotalRelatedOptions = hierarchyOptionsFromString(
-          optionValue,
-        ).filter((optionId: string) => !tierTotals.includes(optionId));
+        const relatedOptions = hierarchyOptionsFromString(optionValue);
+
+        // find tiers of related values that aren't totals
+        const nonTotalTiers = relatedOptions.flatMap((optionId, tier) =>
+          !optionId || tierTotals.includes(optionId) ? [] : [tier],
+        );
 
         // remove bottom value, as this is the selected options, we want ancestors only
-        const relatedAncestors = nonTotalRelatedOptions.slice(0, -1);
-
-        return relatedAncestors.map(getOptionUniqueValue);
+        return nonTotalTiers
+          .slice(0, -1)
+          .map(tier =>
+            hierarchyOptionsToString([
+              ...relatedOptions.slice(0, tier + 1),
+              ...tierTotals.slice(tier),
+            ]),
+          );
       })
       .flat();
 
@@ -300,7 +293,7 @@ function FilterHierarchy({
       valuesRelatedToSelectedValues: uniqueRelatedValues,
       valuesRelatedToSelectedValuesCountMap,
     };
-  }, [selectedValues, filterHierarchy, optionLabelsMap, getOptionUniqueValue]);
+  }, [selectedValues, filterHierarchy, optionLabelsMap]);
 
   const handleToggleOptions = useCallback(
     (optionId: string) => {
@@ -518,7 +511,10 @@ function mapOptionTreesRecursively({
     return undefined;
   }
   const unfilteredOptionsTree = optionIds.map(optionId => {
-    const childOptionIds = filterHierarchy[tier]?.hierarchy[optionId] ?? [];
+    const childOptionIds =
+      filterHierarchy[tier]?.hierarchy[
+        hierarchyOptionsToString([...ancestorIds, optionId])
+      ] ?? [];
 
     // join ancestor ids, option id and child total ids into one unique option value string
     const optionValue = hierarchyOptionsToString([

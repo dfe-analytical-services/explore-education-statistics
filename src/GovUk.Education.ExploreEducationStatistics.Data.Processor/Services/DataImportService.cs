@@ -233,82 +233,63 @@ public class DataImportService(IDbContextSupplier dbContextSupplier, ILogger<Dat
         List<FilterMeta> filters
     )
     {
-        var rootFilterItemIds = statisticsDbContext
-            .FilterItem.AsNoTracking()
-            .Where(fi => fi.FilterGroup.FilterId == rootFilter.Id)
-            .Select(fi => fi.Id)
-            .ToHashSet();
+        var filterIds = new List<Guid> { rootFilter.Id };
+        FilterMeta? childFilter = filters.Single(f => f.ParentFilter == rootFilter.ColumnName);
 
-        var filterIds = new List<Guid>();
-        var tiers = new List<Dictionary<Guid, List<Guid>>>();
-
-        var parentFilter = rootFilter;
-        var parentFilterItemIds = rootFilterItemIds;
-        var childFilter = filters.Single(f => f.ParentFilter == parentFilter.ColumnName);
-
-        filterIds.Add(rootFilter.Id);
-
-        // Loop over each parent/child or tier, starting with the root filter, until no child is found
-        while (true)
+        while (childFilter != null)
         {
-            var currentParentFilterId = parentFilter.Id; // avoid closure madness
-            var currentChildFilterId = childFilter.Id;
-
-            filterIds.Add(currentChildFilterId);
-
-            var filterItemRelationships = await statisticsDbContext
-                .FilterItem.AsNoTracking()
-                .Where(fi => fi.FilterGroup.FilterId == currentParentFilterId)
-                .SelectMany(parentFilterItem =>
-                    statisticsDbContext
-                        .ObservationFilterItem.AsNoTracking()
-                        .Where(childOfi =>
-                            childOfi.FilterId == currentChildFilterId
-                            && statisticsDbContext.ObservationFilterItem.Any(parentOfi =>
-                                childOfi.ObservationId == parentOfi.ObservationId
-                                && parentOfi.FilterItemId == parentFilterItem.Id
-                            )
-                        )
-                        .Select(childOfi => new
-                        {
-                            FilterItemId = childOfi.FilterItem.Id,
-                            ParentItemId = parentFilterItem.Id,
-                        })
-                        .ToList()
-                )
-                .Distinct()
-                .ToListAsync();
-
-            var tier = new Dictionary<Guid, List<Guid>>();
-            foreach (var parentFilterItemId in parentFilterItemIds)
-            {
-                var childFilterItemIdsForParentItem = filterItemRelationships
-                    .Where(childFilterItem => childFilterItem.ParentItemId == parentFilterItemId)
-                    .Select(childFilterItem => childFilterItem.FilterItemId)
-                    .ToList();
-
-                tier.Add(parentFilterItemId, childFilterItemIdsForParentItem);
-            }
-
-            tiers.Add(tier);
-
-            // check whether we're finished
-            var newChildFilter = filters.SingleOrDefault(newChildFilter =>
-                newChildFilter.ParentFilter == childFilter.ColumnName
-            );
-            if (newChildFilter == null)
-            {
-                break;
-            }
-
-            // if not finished, prepare for next iteration of loop
-            parentFilter = childFilter;
-            childFilter = newChildFilter;
-            parentFilterItemIds = filterItemRelationships
-                .Select(childFilterItem => childFilterItem.FilterItemId)
-                .ToHashSet();
+            filterIds.Add(childFilter.Id);
+            var parentFilterColumnName = childFilter.ColumnName;
+            childFilter = filters.SingleOrDefault(f => f.ParentFilter == parentFilterColumnName);
         }
 
+        var pathsQuery = statisticsDbContext
+            .ObservationFilterItem.AsNoTracking()
+            .Where(ofi => ofi.FilterId == rootFilter.Id)
+            .Select(ofi => new ObservationFilterItemPath
+            {
+                ObservationId = ofi.ObservationId,
+                Path = ofi.FilterItemId.ToString(),
+            });
+
+        foreach (var filterId in filterIds.Skip(1))
+        {
+            pathsQuery = pathsQuery.Join(
+                statisticsDbContext.ObservationFilterItem.AsNoTracking().Where(ofi => ofi.FilterId == filterId),
+                path => path.ObservationId,
+                ofi => ofi.ObservationId,
+                (path, ofi) =>
+                    new ObservationFilterItemPath
+                    {
+                        ObservationId = path.ObservationId,
+                        Path = path.Path + "," + ofi.FilterItemId.ToString(),
+                    }
+            );
+        }
+
+        var paths = (await pathsQuery.Select(path => path.Path).Distinct().ToListAsync())
+            .Select(path => path.Split(',').Select(Guid.Parse).ToList())
+            .ToList();
+
+        var tiers = Enumerable
+            .Range(0, filterIds.Count - 1)
+            .Select(tier =>
+                paths
+                    .GroupBy(path => string.Join(',', path.Take(tier + 1)))
+                    .ToDictionary(
+                        group => group.Key,
+                        group => group.Select(path => path[tier + 1]).Distinct().ToList()
+                    )
+            )
+            .ToList();
+
         return new DataSetFileFilterHierarchy(FilterIds: filterIds, Tiers: tiers);
+    }
+
+    private class ObservationFilterItemPath
+    {
+        public Guid ObservationId { get; init; }
+
+        public string Path { get; init; } = string.Empty;
     }
 }

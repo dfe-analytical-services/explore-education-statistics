@@ -470,23 +470,31 @@ public class DataImportServiceTests
 
             Assert.Equal(2, hierarchy.Tiers.Count);
 
-            // tier 0
-            Assert.Equal(2, hierarchy.Tiers[0].Count); // two root filter items
-            Assert.Equal([rootFilterItem0.Id, rootFilterItem1.Id], hierarchy.Tiers[0].Keys.ToList());
-            Assert.Equal([childFilter1Item0.Id], hierarchy.Tiers[0][rootFilterItem0.Id]);
-            Assert.Equal([childFilter1Item1.Id, childFilter1Item2.Id], hierarchy.Tiers[0][rootFilterItem1.Id]);
-
-            // tier 1
-            Assert.Equal(3, hierarchy.Tiers[1].Count); // three child filter 1 items
-            Assert.Equal(
-                [childFilter1Item0.Id, childFilter1Item1.Id, childFilter1Item2.Id],
-                hierarchy.Tiers[1].Keys.ToList()
+            Assert.Equivalent(
+                new Dictionary<string, List<Guid>>
+                {
+                    { $"{rootFilterItem0.Id}", [childFilter1Item0.Id] },
+                    { $"{rootFilterItem1.Id}", [childFilter1Item1.Id, childFilter1Item2.Id] },
+                },
+                hierarchy.Tiers[0],
+                strict: true
             );
-            Assert.Equal([childFilter2Item0.Id], hierarchy.Tiers[1][childFilter1Item0.Id]);
-            Assert.Equal([childFilter2Item1.Id, childFilter2Item2.Id], hierarchy.Tiers[1][childFilter1Item1.Id]);
-            Assert.Equal(
-                [childFilter2Item3.Id, childFilter2Item4.Id, childFilter2Item5.Id],
-                hierarchy.Tiers[1][childFilter1Item2.Id]
+
+            Assert.Equivalent(
+                new Dictionary<string, List<Guid>>
+                {
+                    { $"{rootFilterItem0.Id},{childFilter1Item0.Id}", [childFilter2Item0.Id] },
+                    {
+                        $"{rootFilterItem1.Id},{childFilter1Item1.Id}",
+                        [childFilter2Item1.Id, childFilter2Item2.Id]
+                    },
+                    {
+                        $"{rootFilterItem1.Id},{childFilter1Item2.Id}",
+                        [childFilter2Item3.Id, childFilter2Item4.Id, childFilter2Item5.Id]
+                    },
+                },
+                hierarchy.Tiers[1],
+                strict: true
             );
         }
     }
@@ -604,9 +612,11 @@ public class DataImportServiceTests
 
             Assert.Single(hierarchy0.Tiers);
 
-            Assert.Single(hierarchy0.Tiers[0]); // single root filter 0 item
-            Assert.Equal([rootFilter0Item0.Id], hierarchy0.Tiers[0].Keys.ToList());
-            Assert.Equal([childFilter0Item0.Id], hierarchy0.Tiers[0][rootFilter0Item0.Id]);
+            Assert.Equivalent(
+                new Dictionary<string, List<Guid>> { { $"{rootFilter0Item0.Id}", [childFilter0Item0.Id] } },
+                hierarchy0.Tiers[0],
+                strict: true
+            );
 
             // hierarchy for root filter 1
             var hierarchy1 = results[1];
@@ -615,9 +625,130 @@ public class DataImportServiceTests
 
             Assert.Single(hierarchy1.Tiers);
 
-            Assert.Single(hierarchy1.Tiers[0]); // single root filter 1 item
-            Assert.Equal([rootFilter1Item0.Id], hierarchy1.Tiers[0].Keys.ToList());
-            Assert.Equal([childFilter1Item0.Id], hierarchy1.Tiers[0][rootFilter1Item0.Id]);
+            Assert.Equivalent(
+                new Dictionary<string, List<Guid>> { { $"{rootFilter1Item0.Id}", [childFilter1Item0.Id] } },
+                hierarchy1.Tiers[0],
+                strict: true
+            );
+        }
+    }
+
+    [Fact]
+    public async Task GenerateFilterHierarchies_ChildFilterItemSharedByParents_GrandchildrenScopedToPath()
+    {
+        var subject = new Subject { Id = Guid.NewGuid() };
+
+        var filters = new List<Filter>
+        {
+            new()
+            {
+                SubjectId = subject.Id,
+                Name = "pathway",
+                FilterGroups =
+                [
+                    new FilterGroup
+                    {
+                        Label = "Default",
+                        FilterItems = [new FilterItem { Label = "Accounting" }, new FilterItem { Label = "Agriculture" }],
+                    },
+                ],
+                ParentFilter = null,
+            },
+            new()
+            {
+                SubjectId = subject.Id,
+                Name = "component",
+                FilterGroups = [new FilterGroup { Label = "Default", FilterItems = [new FilterItem { Label = "Core" }] }],
+                ParentFilter = "pathway",
+            },
+            new()
+            {
+                SubjectId = subject.Id,
+                Name = "grade",
+                FilterGroups =
+                [
+                    new FilterGroup
+                    {
+                        Label = "Default",
+                        FilterItems =
+                        [
+                            new FilterItem { Label = "A" },
+                            new FilterItem { Label = "B" },
+                            new FilterItem { Label = "Pass" },
+                        ],
+                    },
+                ],
+                ParentFilter = "component",
+            },
+        };
+
+        var accounting = filters[0].FilterGroups[0].FilterItems[0];
+        var agriculture = filters[0].FilterGroups[0].FilterItems[1];
+        var core = filters[1].FilterGroups[0].FilterItems[0];
+        var gradeA = filters[2].FilterGroups[0].FilterItems[0];
+        var gradeB = filters[2].FilterGroups[0].FilterItems[1];
+        var gradePass = filters[2].FilterGroups[0].FilterItems[2];
+
+        var observation0 = _fixture
+            .DefaultObservation()
+            .WithSubject(subject)
+            .WithFilterItems([accounting, core, gradeA]);
+
+        var observation1 = _fixture
+            .DefaultObservation()
+            .WithSubject(subject)
+            .WithFilterItems([accounting, core, gradeB]);
+
+        var observation2 = _fixture
+            .DefaultObservation()
+            .WithSubject(subject)
+            .WithFilterItems([agriculture, core, gradePass]);
+
+        var statisticsDbContextId = Guid.NewGuid().ToString();
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+        {
+            statisticsDbContext.Filter.AddRange(filters);
+            statisticsDbContext.Observation.AddRange(observation0, observation1, observation2);
+            await statisticsDbContext.SaveChangesAsync();
+        }
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+        {
+            var results = await DataImportService.GenerateFilterHierarchies(
+                statisticsDbContext,
+                filters
+                    .Select(f => new FilterMeta
+                    {
+                        Id = f.Id,
+                        Label = f.Label,
+                        Hint = f.Hint,
+                        ColumnName = f.Name,
+                        ParentFilter = f.ParentFilter,
+                    })
+                    .ToList()
+            );
+
+            var hierarchy = Assert.Single(results);
+
+            Assert.Equivalent(
+                new Dictionary<string, List<Guid>>
+                {
+                    { $"{accounting.Id}", [core.Id] },
+                    { $"{agriculture.Id}", [core.Id] },
+                },
+                hierarchy.Tiers[0],
+                strict: true
+            );
+
+            Assert.Equivalent(
+                new Dictionary<string, List<Guid>>
+                {
+                    { $"{accounting.Id},{core.Id}", [gradeA.Id, gradeB.Id] },
+                    { $"{agriculture.Id},{core.Id}", [gradePass.Id] },
+                },
+                hierarchy.Tiers[1],
+                strict: true
+            );
         }
     }
 

@@ -475,15 +475,15 @@ public class SubjectMetaServiceTests
                     new DataSetFileFilterHierarchy(
                         [filter1Id, filter2Id],
                         [
-                            new Dictionary<Guid, List<Guid>>
+                            new Dictionary<string, List<Guid>>
                             {
-                                { Guid.NewGuid(), [Guid.NewGuid(), Guid.NewGuid()] },
-                                { Guid.NewGuid(), [Guid.NewGuid(), Guid.NewGuid()] },
+                                { $"{Guid.NewGuid()}", [Guid.NewGuid(), Guid.NewGuid()] },
+                                { $"{Guid.NewGuid()}", [Guid.NewGuid(), Guid.NewGuid()] },
                             },
-                            new Dictionary<Guid, List<Guid>>
+                            new Dictionary<string, List<Guid>>
                             {
-                                { Guid.NewGuid(), [Guid.NewGuid(), Guid.NewGuid()] },
-                                { Guid.NewGuid(), [Guid.NewGuid(), Guid.NewGuid()] },
+                                { $"{Guid.NewGuid()},{Guid.NewGuid()}", [Guid.NewGuid(), Guid.NewGuid()] },
+                                { $"{Guid.NewGuid()},{Guid.NewGuid()}", [Guid.NewGuid(), Guid.NewGuid()] },
                             },
                         ]
                     ),

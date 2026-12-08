@@ -443,8 +443,8 @@ export const testSubjectMetaWithFilterHierarchy: SubjectMeta = {
         filterId: 'filter-2',
         childFilterId: 'filter-3',
         hierarchy: {
-          'option-2': ['option-9', 'option-10', 'option-11'],
-          'option-7': [
+          'option-1,option-2': ['option-9', 'option-10', 'option-11'],
+          'option-6,option-7': [
             'option-12',
             'option-13',
             'option-14',
@@ -456,9 +456,11 @@ export const testSubjectMetaWithFilterHierarchy: SubjectMeta = {
             'option-19',
             'option-20',
           ],
-          'option-3': ['option-21', 'option-22', 'option-11'],
-          'option-4': ['option-11'],
-          'option-8': ['option-23', 'option-24', 'option-11'],
+          'option-1,option-3': ['option-21', 'option-22', 'option-11'],
+          'option-1,option-4': ['option-11'],
+          'option-5,option-4': ['option-11'],
+          'option-6,option-4': ['option-11'],
+          'option-6,option-8': ['option-23', 'option-24', 'option-11'],
         },
       },
     ],
@@ -514,8 +516,8 @@ export const testFilterHierarchy: SubjectMetaFilterHierarchy = [
     filterId: 'filter-2',
     childFilterId: 'filter-3',
     hierarchy: {
-      'option-2': ['option-9', 'option-10', 'option-11'],
-      'option-7': [
+      'option-1,option-2': ['option-9', 'option-10', 'option-11'],
+      'option-6,option-7': [
         'option-12',
         'option-13',
         'option-14',
@@ -527,9 +529,11 @@ export const testFilterHierarchy: SubjectMetaFilterHierarchy = [
         'option-19',
         'option-20',
       ],
-      'option-3': ['option-21', 'option-22', 'option-11'],
-      'option-4': ['option-11'],
-      'option-8': ['option-23', 'option-24', 'option-11'],
+      'option-1,option-3': ['option-21', 'option-22', 'option-11'],
+      'option-1,option-4': ['option-11'],
+      'option-5,option-4': ['option-11'],
+      'option-6,option-4': ['option-11'],
+      'option-6,option-8': ['option-23', 'option-24', 'option-11'],
     },
   },
 ];

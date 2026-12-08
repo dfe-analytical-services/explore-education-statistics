@@ -4,5 +4,5 @@ public record DataSetFileFilterHierarchyTierViewModel(
     int Level,
     Guid FilterId,
     Guid? ChildFilterId,
-    Dictionary<Guid, List<Guid>> Hierarchy
+    Dictionary<string, List<Guid>> Hierarchy
 );
