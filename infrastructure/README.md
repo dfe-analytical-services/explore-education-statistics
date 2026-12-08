@@ -119,5 +119,5 @@ Things to know:
 
 ## Checking a template change locally
 
-`scripts/bicep-snapshot-diff` compares what two versions of the templates would deploy, without needing an Azure
-login. See [its README](scripts/bicep-snapshot-diff/README.md).
+`useful-scripts/bicep-snapshot-diff`, at the root of the repo, compares what two versions of the templates would
+deploy, without needing an Azure login. See [its README](../useful-scripts/bicep-snapshot-diff/README.md).
