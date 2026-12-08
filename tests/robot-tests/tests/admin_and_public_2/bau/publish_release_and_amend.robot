@@ -335,11 +335,7 @@ Verify release associated files
 
 Navigate to public Data set information page
     user scrolls to element    id:datasets-section
-    user opens data set details for subject    ${SUBJECT_NAME}
-
-    Page Should Contain Link    Data set information page
-    user clicks link containing text    Data set information page
-    user waits until h1 is visible    ${SUBJECT_NAME}
+    user clicks data set information page link for data set    ${SUBJECT_NAME}
 
 Verify 'Data set information' page
     user scrolls to element    id:dataSetVariables
@@ -804,11 +800,7 @@ Verify amendment files
 
 Navigate to public Data set information page
     user scrolls to element    id:datasets-section
-    user opens data set details for subject    ${SUBJECT_NAME}
-
-    Page Should Contain Link    Data set information page
-    user clicks link containing text    Data set information page
-    user waits until h1 is visible    ${SUBJECT_NAME}
+    user clicks data set information page link for data set    ${SUBJECT_NAME}
 
 Verify public metadata guidance document
     user scrolls to element    id:dataSetVariables
