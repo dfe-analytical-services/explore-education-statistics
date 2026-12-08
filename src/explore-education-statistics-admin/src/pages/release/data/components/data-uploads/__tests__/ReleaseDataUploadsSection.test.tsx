@@ -375,6 +375,43 @@ describe('ReleaseDataUploadsSection', () => {
     );
   });
 
+  describe('highlighting data files', () => {
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = jest.fn();
+    });
+
+    test('highlights the data files named in the query param once they have loaded', async () => {
+      releaseDataFileService.getDataFiles.mockResolvedValue(testDataFiles);
+
+      renderWithTestConfig(
+        <MemoryRouter initialEntries={['/?highlightDataFile=data-2']}>
+          <ReleaseDataUploadsSection
+            publicationId="publication-1"
+            releaseVersionId="release-1"
+            canUpdateRelease
+          />
+        </MemoryRouter>,
+      );
+
+      expect(
+        await screen.findByText('Uploaded data files'),
+      ).toBeInTheDocument();
+
+      const fileTableRows = getAllFileTableRows('Data files');
+
+      await waitFor(() => {
+        expect(fileTableRows[2]).toHaveClass('highlight');
+      });
+      expect(fileTableRows[2]).toHaveAttribute('id', 'data-file-row-data-2');
+      expect(fileTableRows[1]).not.toHaveClass('highlight');
+      expect(
+        within(fileTableRows[2]).getByRole('button', {
+          name: /View details/,
+        }),
+      ).toHaveFocus();
+    });
+  });
+
   describe('API upload status', () => {
     const linkedDataFile: DataFile = {
       ...testDataFiles[0],

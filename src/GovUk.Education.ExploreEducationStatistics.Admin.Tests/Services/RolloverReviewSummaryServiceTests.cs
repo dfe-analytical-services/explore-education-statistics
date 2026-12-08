@@ -371,10 +371,13 @@ public class RolloverReviewSummaryServiceTests
         IUserService? userService = null
     ) =>
         new(
-            contentDbContext,
-            statisticsDbContext,
             new PersistenceHelper<ContentDbContext>(contentDbContext),
             new RolloverReviewService(contentDbContext),
+            new RolloverDependentsService(
+                contentDbContext,
+                statisticsDbContext,
+                new RolloverReviewService(contentDbContext)
+            ),
             userService ?? AlwaysTrueUserService().Object
         );
 }
