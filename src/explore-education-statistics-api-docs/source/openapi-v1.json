@@ -593,7 +593,7 @@
           "DataSets"
         ],
         "summary": "Query a data set (POST)",
-        "description": "Query a data set using a `POST` request, returning the filtered results.\r\n            \r\nNote that for simpler queries or exploratory testing, there is also GET variant of this endpoint\r\nonly handles a smaller subset of querying functionality. However, for most use-cases,\r\nthis endpoint is recommended as it provides the complete set of functionality.\r\n            \r\nUnlike the `GET` endpoint, the `POST` endpoint allows condition criteria (`and`, `or`, `not`)\r\nand consequently can express more complex queries.\r\n            \r\nA `POST` request without a body will return a paginated set of unfiltered results and will include\r\nvalues for all indicators.\r\n            \r\nA `Content-Type` request header of `application/json` is required.",
+        "description": "Query a data set using a `POST` request, returning the filtered results.\r\n            \r\nNote that for simpler queries or exploratory testing, there is also GET variant of this endpoint\r\nonly handles a smaller subset of querying functionality. However, for most use-cases,\r\nthis endpoint is recommended as it provides the complete set of functionality.\r\n            \r\nUnlike the `GET` endpoint, the `POST` endpoint allows condition criteria (`and`, `or`, `not`)\r\nand consequently can express more complex queries.\r\n            \r\nA `POST` request without a body will return a paginated set of unfiltered results and will include\r\nvalues for all indicators.\r\n            \r\nA `Content-Type` request header of `application/json` is required.\r\n            \r\n## Campuses\r\n            \r\nA campus (`CAMP`) is a sub-division of a school, provider or institution. Campus results\r\nalso contain their parent's location, so filtering by a school, provider or institution\r\nreturns its own results **and** the results for all of its campuses.\r\n            \r\nUse the `geographicLevels` criteria to include or exclude campus results\r\ne.g. `\"geographicLevels\": { \"notEq\": \"CAMP\" }` returns only the school, provider or\r\ninstitution results.",
         "operationId": "QueryDataSetPost",
         "parameters": [
           {
@@ -1301,7 +1301,8 @@
                 "School",
                 "Sponsor",
                 "Ward",
-                "Planning area"
+                "Planning area",
+                "Campus"
               ],
               "type": "string"
             },
@@ -1714,7 +1715,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "The location option criteria to filter results by in a data set query.\r\n            \r\nThe results can be matched by either the location option's ID or a code.\r\nNote the following differences:\r\n            \r\n- IDs only match a **single location**\r\n- Codes may match **multiple locations**\r\n            \r\nWhilst codes are generally unique to a single location, they can be\r\nused for multiple locations. This may match more results than you\r\nexpect so it's recommended to use IDs where possible."
+        "description": "The location option criteria to filter results by in a data set query.\r\n            \r\nThe results can be matched by either the location option's ID or a code.\r\nNote the following differences:\r\n            \r\n- IDs only match a **single location**\r\n- Codes may match **multiple locations**\r\n            \r\nWhilst codes are generally unique to a single location, they can be\r\nused for multiple locations. This may match more results than you\r\nexpect so it's recommended to use IDs where possible.\r\n            \r\nCampus (`CAMP`) results also contain their parent's location, so\r\nfiltering by a school, provider or institution also matches the\r\nresults for its campuses. Use the `geographicLevels` criteria to\r\ninclude or exclude campus results."
       },
       "DataSetQueryCriteriaNot": {
         "required": [
@@ -2568,7 +2569,8 @@
                 "School",
                 "Sponsor",
                 "Ward",
-                "Planning area"
+                "Planning area",
+                "Campus"
               ],
               "type": "string"
             },

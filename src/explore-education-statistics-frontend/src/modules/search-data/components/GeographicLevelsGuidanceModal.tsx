@@ -58,8 +58,15 @@ export default function GeographicLevelsGuidanceModal() {
         </li>
 
         <li>
-          School / Institution (INST/SCH): The most granular level, providing
-          data for individual primary schools, secondary schools, or colleges.
+          School / Institution (INST/SCH): Data for individual primary schools,
+          secondary schools, or colleges.
+        </li>
+
+        <li>
+          Campus (CAMP): The most granular level, providing data for the
+          individual sites of a school, provider or institution. Campus data is
+          shown alongside the data for its parent school, provider or
+          institution.
         </li>
 
         <li>
