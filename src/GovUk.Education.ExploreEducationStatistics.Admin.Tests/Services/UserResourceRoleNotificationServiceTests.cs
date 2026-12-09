@@ -39,9 +39,24 @@ public abstract class UserResourceRoleNotificationServiceTests
                 .WithReleaseVersion(
                     _dataFixture
                         .DefaultReleaseVersion()
+                        .WithApprovalStatus(ReleaseApprovalStatus.Approved)
                         .WithRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
                 )
                 .GenerateList(3);
+
+            // These ones should be filtered out, and not marked as sent, as their release versions are not yet
+            // approved. They will be sent the pre-release email when their release versions are approved.
+            var unapprovedReleaseVersions = _dataFixture
+                .DefaultReleaseVersion()
+                .WithApprovalStatuses([ReleaseApprovalStatus.Draft, ReleaseApprovalStatus.HigherLevelReview])
+                .WithRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
+                .GenerateList(2);
+            var unapprovedPreReleaseRolesForTargetUser = _dataFixture
+                .DefaultUserPreReleaseRole()
+                .WithUser(inactiveUser)
+                .ForIndex(0, s => s.SetReleaseVersion(unapprovedReleaseVersions[0]))
+                .ForIndex(1, s => s.SetReleaseVersion(unapprovedReleaseVersions[1]))
+                .GenerateList(2);
 
             // These ones should be filtered out as they're for a different user
             var publicationRolesForOtherUser = _dataFixture
@@ -55,15 +70,26 @@ public abstract class UserResourceRoleNotificationServiceTests
                 .WithReleaseVersion(
                     _dataFixture
                         .DefaultReleaseVersion()
+                        .WithApprovalStatus(ReleaseApprovalStatus.Approved)
                         .WithRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
                 )
                 .GenerateList(3);
 
             var allUserPublicationRoles = publicationRolesForTargetUser.Concat(publicationRolesForOtherUser).ToList();
-            var allUserPreReleaseRoles = preReleaseRolesForTargetUser.Concat(preReleaseRolesForOtherUser).ToList();
+            var allUserPreReleaseRoles = preReleaseRolesForTargetUser
+                .Concat(unapprovedPreReleaseRolesForTargetUser)
+                .Concat(preReleaseRolesForOtherUser)
+                .ToList();
 
             var preReleaseRolesInfo = preReleaseRolesForTargetUser
-                .Select(uprr => (uprr.ReleaseVersion.Release.Publication.Title, uprr.ReleaseVersion.Release.Title))
+                .Select(uprr =>
+                    (
+                        uprr.ReleaseVersion.Release.Publication.Title,
+                        uprr.ReleaseVersion.Release.Title,
+                        uprr.ReleaseVersion.Release.PublicationId,
+                        uprr.ReleaseVersionId
+                    )
+                )
                 .ToHashSet();
 
             var publicationRolesInfo = publicationRolesForTargetUser
@@ -179,12 +205,20 @@ public abstract class UserResourceRoleNotificationServiceTests
                 .WithReleaseVersion(
                     _dataFixture
                         .DefaultReleaseVersion()
+                        .WithApprovalStatus(ReleaseApprovalStatus.Approved)
                         .WithRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
                 )
                 .GenerateList(3);
 
             var preReleaseRolesInfo = userPreReleaseRoles
-                .Select(uprr => (uprr.ReleaseVersion.Release.Publication.Title, uprr.ReleaseVersion.Release.Title))
+                .Select(uprr =>
+                    (
+                        uprr.ReleaseVersion.Release.Publication.Title,
+                        uprr.ReleaseVersion.Release.Title,
+                        uprr.ReleaseVersion.Release.PublicationId,
+                        uprr.ReleaseVersionId
+                    )
+                )
                 .ToHashSet();
 
             var publicationRolesInfo = userPublicationRoles
