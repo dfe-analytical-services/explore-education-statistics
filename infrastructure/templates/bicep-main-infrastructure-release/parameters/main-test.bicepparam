@@ -8,17 +8,6 @@ param environmentConfigParam = {
   autoscaleAppServices: false
 }
 
-param adminConfigParam = {
-  appServiceSku: {
-    tier: 'Standard'
-    name: 'S1'
-  }
-  signalRSku: {
-    name: 'Free_F1'
-    capacity: 1
-  }
-}
-
 param contentApiConfigParam = {
   appServiceSku: {
     tier: 'Standard'
