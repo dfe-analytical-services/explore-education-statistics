@@ -1,5 +1,10 @@
 import DataUploadsPermissions from '@admin/pages/release/data/types/dataUploadsPermissions';
 import { useAuthContext } from '@admin/contexts/AuthContext';
+import useRolloverHighlight from '@admin/hooks/useRolloverHighlight';
+import {
+  getDataFileRowId,
+  highlightDataFileQueryParam,
+} from '@admin/pages/release/data/utils/dataFileHighlight';
 import RolloverReviewBanner from '@admin/pages/release/components/RolloverReviewBanner';
 import releaseDataFileQueries from '@admin/queries/releaseDataFileQueries';
 import releaseVersionQueries from '@admin/queries/releaseVersionQueries';
@@ -66,6 +71,12 @@ export default function ReleaseDataUploadsSection({
     isLoading: isLoadingUploads,
     refetch: refetchDataSetUploads,
   } = useQuery(releaseDataFileQueries.listUploads(releaseVersionId));
+
+  useRolloverHighlight({
+    queryParam: highlightDataFileQueryParam,
+    getElementId: getDataFileRowId,
+    ready: !isLoading && !isLoadingUploads,
+  });
 
   const hasLinkedApiDataFiles = importStageDataFiles.some(
     file => !!file.publicApiDataSetId,

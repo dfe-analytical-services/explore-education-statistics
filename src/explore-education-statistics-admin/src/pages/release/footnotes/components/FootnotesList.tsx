@@ -1,4 +1,8 @@
 import Link from '@admin/components/Link';
+import RolloverStatusTag, {
+  getRolloverRowClassName,
+} from '@admin/components/RolloverStatusTag';
+import { getHighlightDataFilesLink } from '@admin/pages/release/data/utils/dataFileHighlight';
 import generateFootnoteMetaMap from '@admin/pages/release/footnotes/utils/generateFootnoteMetaMap';
 import styles from '@admin/pages/release/footnotes/components/FootnotesList.module.scss';
 import FootnoteSubjectSelection from '@admin/pages/release/footnotes/components/FootnoteSubjectSelection';
@@ -11,6 +15,7 @@ import Details from '@common/components/Details';
 import InsetText from '@common/components/InsetText';
 import ModalConfirm from '@common/components/ModalConfirm';
 import ContentHtml from '@common/components/ContentHtml';
+import classNames from 'classnames';
 import sanitizeHtml from '@common/utils/sanitizeHtml';
 import reorder from '@common/utils/reorder';
 import React, { useMemo } from 'react';
@@ -43,6 +48,10 @@ const FootnotesList = ({
     return generateFootnoteMetaMap(footnoteMeta);
   }, [footnoteMeta]);
 
+  const showRolloverStatus = footnotes.some(
+    footnote => footnote.rolloverStatus,
+  );
+
   if (footnotes.length === 0) {
     return <InsetText>No footnotes have been created.</InsetText>;
   }
@@ -71,11 +80,18 @@ const FootnotesList = ({
   return (
     <>
       {footnotes.map(footnote => {
-        const { id, content } = footnote;
+        const { id, content, rolloverStatus } = footnote;
+        const isDataFilePending = rolloverStatus?.status === 'DataFilePending';
 
         return (
           <div
-            className={styles.itemContainer}
+            className={classNames(
+              styles.itemContainer,
+              showRolloverStatus && [
+                styles.rolloverItem,
+                getRolloverRowClassName(rolloverStatus),
+              ],
+            )}
             id={id}
             key={id}
             data-testid={`Footnote - ${content}`}
@@ -83,7 +99,25 @@ const FootnotesList = ({
             <div className={styles.row}>
               <ContentHtml className={styles.rowContent} html={content} />
 
-              {canUpdateRelease && (
+              {rolloverStatus && (
+                <div className={styles.rowStatus}>
+                  <RolloverStatusTag rolloverStatus={rolloverStatus} />
+                </div>
+              )}
+
+              {rolloverStatus?.status === 'DataFilePending' && (
+                <Link
+                  to={getHighlightDataFilesLink({
+                    publicationId,
+                    releaseVersionId,
+                    dataFileIds: rolloverStatus.pendingDataFileIds,
+                  })}
+                >
+                  Validate data file
+                </Link>
+              )}
+
+              {canUpdateRelease && !isDataFilePending && (
                 <ButtonGroup className={styles.rowActions}>
                   <Link
                     to={generatePath(releaseFootnotesEditRoute.fullPath, {
