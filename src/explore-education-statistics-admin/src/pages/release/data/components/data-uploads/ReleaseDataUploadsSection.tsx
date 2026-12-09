@@ -214,19 +214,25 @@ export default function ReleaseDataUploadsSection({
     [releaseVersionId, setAllDataUploads, refreshDataFileLists],
   );
 
+  const invalidateRolloverReviewSummary = useCallback(
+    () =>
+      queryClient.invalidateQueries({
+        queryKey:
+          releaseVersionQueries.getRolloverReviewSummary(releaseVersionId)
+            .queryKey,
+      }),
+    [queryClient, releaseVersionId],
+  );
+
   const handleDeleteFile = useCallback(
     async (deletedFileId: string) => {
       setAllDataFiles(files =>
         files?.filter(dataFile => dataFile.id !== deletedFileId),
       );
 
-      await queryClient.invalidateQueries({
-        queryKey:
-          releaseVersionQueries.getRolloverReviewSummary(releaseVersionId)
-            .queryKey,
-      });
+      await invalidateRolloverReviewSummary();
     },
-    [queryClient, releaseVersionId, setAllDataFiles],
+    [invalidateRolloverReviewSummary, setAllDataFiles],
   );
 
   const handleDeleteUpload = refreshDataFileLists;
@@ -244,12 +250,16 @@ export default function ReleaseDataUploadsSection({
     [releaseVersionId, setAllDataFiles, toggleReordering],
   );
 
+  const handleConfirmReplacement = useCallback(async () => {
+    await Promise.all([refetchDataFiles(), invalidateRolloverReviewSummary()]);
+  }, [invalidateRolloverReviewSummary, refetchDataFiles]);
+
   const handleConfirmAllReplacements = async () => {
     await dataReplacementService.replaceData(
       releaseVersionId,
       dataFilesWithValidReplacements.map(file => file.id),
     );
-    await refetchDataFiles();
+    await handleConfirmReplacement();
   };
 
   const errorFetchingData = dataFilesError || dataSetUploadsError;
@@ -317,7 +327,7 @@ export default function ReleaseDataUploadsSection({
                     releaseVersionId={releaseVersionId}
                     testId="Data file replacements table"
                     onCancelReplacement={refetchDataFiles}
-                    onConfirmReplacement={refetchDataFiles}
+                    onConfirmReplacement={handleConfirmReplacement}
                     onRefreshUploads={refetchDataSetUploads}
                     onDeleteUpload={handleDeleteUpload}
                     onImportDataSets={handleImportDataSets}
