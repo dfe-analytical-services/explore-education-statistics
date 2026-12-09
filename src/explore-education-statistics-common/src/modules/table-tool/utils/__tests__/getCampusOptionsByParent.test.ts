@@ -39,6 +39,7 @@ describe('getCampusOptionsByParent', () => {
 
     // A renamed school keeps its own campuses rather
     // than sharing them with its old name.
+    expect(hasNestedCampuses(options)).toBe(true);
     expect(getCampusOptionsByParent(options)).toEqual({
       school: {
         '100001::School 1': [
@@ -70,6 +71,52 @@ describe('getCampusOptionsByParent', () => {
 
     expect(getCampusOptionsByParent(options)).toEqual({});
     expect(hasNestedCampuses(options)).toBe(false);
+  });
+});
+
+describe('hasNestedCampuses', () => {
+  const school = { label: 'School 1', value: '100001', id: 'school-1' };
+  const campus = {
+    legend: 'Campus',
+    options: [
+      {
+        label: school.label,
+        value: school.value,
+        level: 'school',
+        options: [{ id: 'campus-1', label: 'Main Site', value: 'M1' }],
+      },
+    ],
+  };
+
+  test('keeps campuses separate when only another school has a total row', () => {
+    expect(
+      hasNestedCampuses({
+        campus,
+        school: {
+          legend: 'School',
+          options: [{ id: 'school-2', label: 'School 2', value: '100002' }],
+        },
+      }),
+    ).toBe(false);
+  });
+
+  test('keeps campuses separate when two local authorities contain the same school', () => {
+    expect(
+      hasNestedCampuses({
+        campus,
+        school: {
+          legend: 'School',
+          options: [
+            { label: 'LA 1', value: 'LA1', options: [school] },
+            {
+              label: 'LA 2',
+              value: 'LA2',
+              options: [{ ...school, id: 'school-1-moved' }],
+            },
+          ],
+        },
+      }),
+    ).toBe(false);
   });
 });
 

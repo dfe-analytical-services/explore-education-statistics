@@ -75,11 +75,31 @@ export function getCampusParentKey({
 export function hasNestedCampuses(options: SubjectMeta['locations']): boolean {
   const campusLevel = options[campusLevelKey];
 
-  return (
-    !!campusLevel &&
-    campusLevel.options.length > 0 &&
-    campusLevel.options.every(
-      group => !!group.level && !!group.options && !!options[group.level],
-    )
-  );
+  if (!campusLevel?.options.length) {
+    return false;
+  }
+
+  const parentCounts = new Map<string, Map<string, number>>();
+
+  return campusLevel.options.every(group => {
+    if (!group.level || !group.options || !options[group.level]) {
+      return false;
+    }
+
+    let counts = parentCounts.get(group.level);
+    if (!counts) {
+      counts = options[group.level].options
+        .flatMap(option => option.options ?? [option])
+        .reduce((acc, parent) => {
+          if (parent.id) {
+            const key = getCampusParentKey(parent);
+            acc.set(key, (acc.get(key) ?? 0) + 1);
+          }
+          return acc;
+        }, new Map<string, number>());
+      parentCounts.set(group.level, counts);
+    }
+
+    return counts.get(getCampusParentKey(group)) === 1;
+  });
 }
