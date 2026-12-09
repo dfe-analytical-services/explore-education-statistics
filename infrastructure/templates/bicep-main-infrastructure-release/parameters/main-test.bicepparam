@@ -24,6 +24,8 @@ param contentApiConfigParam = {
     tier: 'Standard'
     name: 'S1'
   }
+  // The Content API's DNS has been cut over to Azure Front Door, so only accept traffic routed through it.
+  restrictOriginToFrontDoor: true
 }
 
 param dataApiConfigParam = {
@@ -61,8 +63,7 @@ param publicSiteConfigParam = {
   }
 }
 
-// Starter thresholds from 30 days of production App Insights request data (15-minute windows).
-// Each fires on a Total strictly greater than the threshold. Services not listed (importer,
+// Alerts each fire on a Total strictly greater than the threshold. Services not listed (importer,
 // publisher, notifier) keep the default Minimum > 0 rule.
 param http5xxAlerts = {
   publicSite: {

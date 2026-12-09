@@ -22,6 +22,10 @@ parameters:
   - name: slotSwappingBehaviour
     type: string
     default: Default
+  # Optional. See wait-for-app-service-restart.yml.
+  - name: productionHostName
+    type: string
+    default: ''
 
 steps:
   - ${{ if or(eq(parameters.slotSwappingBehaviour, 'Swap'), and(ne(parameters.slotSwappingBehaviour, 'No swap'), or(eq(parameters.environment, 'Pre-Prod'), eq(parameters.environment, 'Prod')))) }}:
@@ -35,6 +39,7 @@ steps:
           healthCheckPath: ${{ parameters.healthCheckPath }}
           appSettingsJson: ${{ parameters.appSettingsJson }}
           deployedAt: ${{ parameters.deployedAt }}
+          productionHostName: ${{ parameters.productionHostName }}
   - ${{ else }}:
       - template: deploy-app-service-direct.yml
         parameters:
@@ -46,3 +51,4 @@ steps:
           healthCheckPath: ${{ parameters.healthCheckPath }}
           appSettingsJson: ${{ parameters.appSettingsJson }}
           deployedAt: ${{ parameters.deployedAt }}
+          productionHostName: ${{ parameters.productionHostName }}
