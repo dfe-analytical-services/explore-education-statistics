@@ -16,12 +16,14 @@ const testTenant: Tenant = {
   service: {
     nameStartSentence: 'Test statistics',
     nameMidSentence: 'test statistics',
+    subjectStartSentence: 'Testing',
     subjectMidSentence: 'testing',
     productionUrl: 'https://test-statistics-service.example.com',
   },
   organisation: {
     name: 'Test Organisation',
-    nameWithArticle: 'the Test Organisation',
+    nameWithArticleStartSentence: 'The Test Organisation',
+    nameWithArticleMidSentence: 'the Test Organisation',
     acronym: 'TO',
     url: 'https://test-organisation.example.com',
     description: 'Test Organisation is responsible for testing things.',

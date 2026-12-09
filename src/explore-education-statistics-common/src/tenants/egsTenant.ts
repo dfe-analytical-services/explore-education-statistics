@@ -9,12 +9,14 @@ const egsTenant = {
   service: {
     nameStartSentence: 'Explore government statistics',
     nameMidSentence: 'explore government statistics',
+    subjectStartSentence: 'Government',
     subjectMidSentence: 'government',
     productionUrl: 'https://explore-education-statistics.service.gov.uk',
   },
   organisation: {
     name: 'Government Statistical Service',
-    nameWithArticle: 'the Government Statistical Service',
+    nameWithArticleStartSentence: 'The Government Statistical Service',
+    nameWithArticleMidSentence: 'the Government Statistical Service',
     acronym: 'GSS',
     url: 'https://analysisfunction.civilservice.gov.uk/government-statistical-service-and-statistician-group/',
     description:
