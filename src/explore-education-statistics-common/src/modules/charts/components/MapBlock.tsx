@@ -1,4 +1,5 @@
 import { SelectOption } from '@common/components/form/FormSelect';
+import { useTenant } from '@common/contexts/TenantContext';
 import styles from '@common/modules/charts/components/MapBlock.module.scss';
 import MapControls from '@common/modules/charts/components/MapControls';
 import MapGeoJSON from '@common/modules/charts/components/MapGeoJSON';
@@ -131,6 +132,9 @@ export default function MapBlock({
   boundaryLevel,
   onBoundaryLevelChange,
 }: MapBlockProps) {
+  const {
+    service: { subjectMidSentence },
+  } = useTenant();
   const { isMedia: isMobileMedia } = useMobileMedia();
   const [isBoundaryLevelChanging, toggleBoundaryLevelChanging] =
     useToggle(false);
@@ -337,7 +341,7 @@ export default function MapBlock({
               const mapContainer = (e.target as LeafletMap).getContainer();
               const altText = alt
                 ? `${alt}, for alternative see table tab`
-                : 'Interactive map showing education statistics by area, for alternative see table tab';
+                : `Interactive map showing ${subjectMidSentence} statistics by area, for alternative see table tab`;
               mapContainer?.setAttribute('aria-label', altText);
               mapContainer?.setAttribute('role', 'group');
             }}

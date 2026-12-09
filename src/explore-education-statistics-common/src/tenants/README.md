@@ -31,6 +31,40 @@ EES is the default brand.
 Never hard-code brand text such as the service name, the organisation's name or contact
 details. Read them from the tenant instead.
 
+### The brand text lint rule
+
+The `local/no-tenant-specific-text` ESLint rule reports "education" (any case), "DfE" and "EES"
+in the public frontend's and common's `.tsx` files. Tests and prototypes aren't checked. The rule is
+in `eslint-rules/no-tenant-specific-text.mjs` and is turned on in the root `eslint.config.mjs`. Its
+tests run with `pnpm test:eslint-rules`.
+
+It checks JSX text, JSX attribute values, strings and template literals. It skips:
+
+- the `className`, `id`, `href`, `src`, `testId`, `to` and `data-*` attributes, including strings
+  inside them, such as `className={classNames('…')}`;
+- import and export paths;
+- object property keys;
+- strings that start with `/`, such as URL paths.
+
+A hit is an error, so it fails `pnpm lint`, CI and the pre-commit hook. Fix it by reading the text
+from the brand. If the text genuinely isn't brand text, or needs content that doesn't exist yet,
+disable the rule for that line with a reason:
+
+```tsx
+// eslint-disable-next-line local/no-tenant-specific-text -- Skills England's address, not brand text.
+const skillsEnglandEmail = 'skills.england@education.gov.uk';
+```
+
+In JSX, use `{/* eslint-disable-next-line local/no-tenant-specific-text -- <reason> */}` on the
+line before the element. When the reported text starts partway through an element, wrap the
+element in `{/* eslint-disable local/no-tenant-specific-text -- <reason> */}` and
+`{/* eslint-enable local/no-tenant-specific-text */}`.
+
+Some text is specific to EES but can't be fixed by reading a brand field, because another brand
+needs different wording, not a word swap. Until that content exists, disable the rule with a reason
+starting `TODO EGS white-labelling:`. Searching for that prefix then lists every place that still
+needs content for EGS.
+
 ### Choosing the right field
 
 | Field | Use it for | EES example |

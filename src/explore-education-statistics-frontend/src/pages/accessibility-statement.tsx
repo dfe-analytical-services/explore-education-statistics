@@ -5,7 +5,7 @@ import Link from '@frontend/components/Link';
 
 function AcccessibilityStatementPage() {
   const {
-    service: { nameMidSentence },
+    service: { nameMidSentence, productionUrl },
     organisation,
     contactEmail,
   } = useTenant();
@@ -18,9 +18,8 @@ function AcccessibilityStatementPage() {
       <div className="govuk-grid-row">
         <div className="govuk-grid-column-three-quarters">
           <p>
-            This accessibility statement applies to the
-            explore-education-statistics.service.gov.uk website. This website is
-            run by{' '}
+            This accessibility statement applies to the{' '}
+            {new URL(productionUrl).host} website. This website is run by{' '}
             <a
               rel="noopener noreferrer nofollow"
               target="_blank"

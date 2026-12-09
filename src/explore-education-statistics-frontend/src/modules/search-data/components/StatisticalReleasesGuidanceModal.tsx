@@ -26,12 +26,14 @@ export default function StatisticalReleasesGuidanceModal() {
         allow you to download associated data to help you understand and analyse
         our range of statistics.
       </p>
+      {/* eslint-disable local/no-tenant-specific-text -- TODO EGS white-labelling: needs brand-specific content, not a word swap. */}
       <p>
         A <strong>statistical release</strong> page within EES provides a
         collection of insights, tables, charts and direct access to data on a
         given education subject, ranging from early years childcare to higher
         education outcomes and school workforce statistics.
       </p>
+      {/* eslint-enable local/no-tenant-specific-text */}
       <p>
         Most statistical releases are published as part of a release series of
         yearly, termly or fortnightly releases.
