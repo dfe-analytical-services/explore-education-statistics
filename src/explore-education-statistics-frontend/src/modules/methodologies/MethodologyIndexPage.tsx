@@ -4,7 +4,6 @@ import themeService, { MethodologyTheme } from '@common/services/themeService';
 import { logEvent } from '@frontend/services/googleAnalyticsService';
 import Accordion from '@common/components/Accordion';
 import { useTenant } from '@common/contexts/TenantContext';
-import upperFirst from 'lodash/upperFirst';
 import Link from '@frontend/components/Link';
 import Page from '@frontend/components/Page';
 import PageSearchFormWithAnalytics from '@frontend/components/PageSearchFormWithAnalytics';
@@ -19,7 +18,7 @@ interface Props {
 
 const MethodologyIndexPage: NextPage<Props> = ({ themes = [] }) => {
   const {
-    service: { subjectMidSentence },
+    service: { subjectStartSentence, subjectMidSentence },
   } = useTenant();
 
   return (
@@ -51,7 +50,7 @@ const MethodologyIndexPage: NextPage<Props> = ({ themes = [] }) => {
               </li>
               <li>
                 <Link to="/glossary">
-                  {upperFirst(subjectMidSentence)} statistics: glossary
+                  {subjectStartSentence} statistics: glossary
                 </Link>
               </li>
             </ul>

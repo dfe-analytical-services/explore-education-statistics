@@ -5,7 +5,7 @@ describe('formatOrganisationPossessive', () => {
     expect(
       formatOrganisationPossessive({
         acronym: 'DfE',
-        nameWithArticle: 'the Department for Education',
+        nameWithArticleMidSentence: 'the Department for Education',
       }),
     ).toBe("DfE's");
   });
@@ -13,7 +13,7 @@ describe('formatOrganisationPossessive', () => {
   test('uses the name with its article when there is no acronym', () => {
     expect(
       formatOrganisationPossessive({
-        nameWithArticle: 'the Test Organisation',
+        nameWithArticleMidSentence: 'the Test Organisation',
       }),
     ).toBe("the Test Organisation's");
   });
@@ -22,7 +22,7 @@ describe('formatOrganisationPossessive', () => {
     expect(
       formatOrganisationPossessive({
         acronym: '',
-        nameWithArticle: 'the Test Organisation',
+        nameWithArticleMidSentence: 'the Test Organisation',
       }),
     ).toBe("the Test Organisation's");
   });

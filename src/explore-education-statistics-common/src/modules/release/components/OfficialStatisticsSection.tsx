@@ -41,8 +41,8 @@ export default function OfficialStatisticsSection({
             target="_blank"
           >
             Standards for official statistics published by{' '}
-            {organisation.acronym || organisation.nameWithArticle} guidance
-            (opens in new tab)
+            {organisation.acronym || organisation.nameWithArticleMidSentence}{' '}
+            guidance (opens in new tab)
           </a>
           .
         </p>

@@ -5,12 +5,14 @@ const eesTenant = {
   service: {
     nameStartSentence: 'Explore education statistics',
     nameMidSentence: 'explore education statistics',
+    subjectStartSentence: 'Education',
     subjectMidSentence: 'education',
     productionUrl: 'https://explore-education-statistics.service.gov.uk',
   },
   organisation: {
     name: 'Department for Education',
-    nameWithArticle: 'the Department for Education',
+    nameWithArticleStartSentence: 'The Department for Education',
+    nameWithArticleMidSentence: 'the Department for Education',
     acronym: 'DfE',
     url: 'https://www.gov.uk/government/organisations/department-for-education',
     description:

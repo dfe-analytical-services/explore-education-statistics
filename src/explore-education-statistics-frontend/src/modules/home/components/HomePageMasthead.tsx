@@ -25,7 +25,7 @@ const HomePageMasthead = () => {
                 className={`govuk-!-font-size-24 govuk-!-margin-bottom-6 ${styles.mastheadSubtitle}`}
               >
                 View statistical releases, find data sets and create tables from{' '}
-                {organisation.nameWithArticle}
+                {organisation.nameWithArticleMidSentence}
               </p>
 
               {/* TODO: remove ?prototype=true when making prototype live */}

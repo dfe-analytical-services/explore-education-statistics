@@ -191,7 +191,7 @@ const HomePageRedesign = ({ latestReleases }: Props) => {
             <div className="govuk-grid-column-two-thirds">
               <p className="govuk-!-margin-top-1">
                 The {nameMidSentence} service is operated by{' '}
-                {organisation.nameWithArticle}
+                {organisation.nameWithArticleMidSentence}
                 {organisation.acronym && ` (${organisation.acronym})`}.
               </p>
 
