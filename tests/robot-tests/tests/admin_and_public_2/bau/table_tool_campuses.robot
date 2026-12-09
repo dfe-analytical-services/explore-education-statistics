@@ -37,14 +37,15 @@ Select the school and campus subject
     user waits until page contains    ${SUBJECT_NAME}    %{WAIT_SMALL}
     user clicks radio    ${SUBJECT_NAME}
     user clicks element    id:publicationDataStepForm-submit
-    user waits until table tool wizard step is available    2    Choose locations    %{WAIT_MEDIUM}
+    user waits until table tool wizard step is available    2    Choose Schools    %{WAIT_MEDIUM}
+    user waits until page contains element    xpath://*[@data-testid="wizardStep-2"]//h4/span[text()="Choose Schools"]
 
 Check campuses are not a separate location level
     user checks page contains button    School
     user checks page does not contain button    Campus
 
 Check every school is listed with its URN
-    user clicks button    School    testid:locations-school-accordion
+    user waits until page contains element    xpath:${SCHOOL_ACCORDION_XPATH}//button[@aria-expanded="true"]
     user checks checkbox is not checked    Test College One
     user checks checkbox is not checked    Test College Two
     user checks checkbox is not checked    Test College Three
