@@ -12,6 +12,7 @@ export default function GeographicLevelsGuidanceModal() {
       title={triggerText}
       triggerButton={<ButtonText>{triggerText}</ButtonText>}
     >
+      {/* eslint-disable-next-line local/no-tenant-specific-text -- TODO EGS white-labelling: needs brand-specific content, not a word swap. */}
       <p>
         Geographic levels represent the different scales of administrative and
         physical boundaries used to group and report education data. Education
@@ -41,6 +42,7 @@ export default function GeographicLevelsGuidanceModal() {
           (e.g., North West, South East, London).
         </li>
 
+        {/* eslint-disable-next-line local/no-tenant-specific-text -- TODO EGS white-labelling: needs brand-specific content, not a word swap. */}
         <li>
           Local Authority (LA): Data for the 150+ upper-tier local authorities
           responsible for education (e.g., Kent County Council, Manchester City

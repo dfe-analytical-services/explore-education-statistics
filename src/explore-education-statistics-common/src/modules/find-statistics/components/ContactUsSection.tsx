@@ -3,6 +3,11 @@ import { Contact } from '@common/services/publicationService';
 import { Organisation } from '@common/services/types/organisation';
 import React from 'react';
 
+// Skills England publications show Skills England's own contact address,
+// whichever brand the site uses.
+// eslint-disable-next-line local/no-tenant-specific-text -- Skills England's address, not brand text.
+const skillsEnglandEmail = 'skills.england@education.gov.uk';
+
 const ContactUsSection = ({
   publicationContact,
   publicationTitle,
@@ -53,9 +58,7 @@ const ContactUsSection = ({
           <p className="govuk-!-margin-top-0">If you have a media enquiry:</p>
           <p>
             Email:{' '}
-            <a href="mailto:skills.england@education.gov.uk">
-              skills.england@education.gov.uk
-            </a>
+            <a href={`mailto:${skillsEnglandEmail}`}>{skillsEnglandEmail}</a>
           </p>
 
           <h4 className="govuk-heading-s govuk-!-margin-bottom-0">
@@ -66,9 +69,7 @@ const ContactUsSection = ({
           </p>
           <p>
             Email:{' '}
-            <a href="mailto:skills.england@education.gov.uk">
-              skills.england@education.gov.uk
-            </a>
+            <a href={`mailto:${skillsEnglandEmail}`}>{skillsEnglandEmail}</a>
           </p>
         </>
       ) : (

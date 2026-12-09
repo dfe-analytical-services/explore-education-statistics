@@ -1,4 +1,5 @@
 import render from '@common-test/render';
+import testTenant from '@common-test/testTenant';
 import React from 'react';
 import {
   testCategoricalMapConfiguration,
@@ -654,6 +655,28 @@ describe('MapBlock', () => {
         expect(mapEl).toHaveAttribute(
           'aria-label',
           'Interactive map showing education statistics by area, for alternative see table tab',
+        );
+      });
+    });
+
+    test("uses the brand's subject in the map container's aria-label when alt is not provided", async () => {
+      const { container } = render(<MapBlock {...baseProps} />, {
+        tenant: testTenant,
+      });
+
+      await waitFor(() => {
+        expect(
+          screen.getByLabelText('1. Select data to view'),
+        ).toBeInTheDocument();
+      });
+
+      const mapEl = container.querySelector<HTMLElement>('.leaflet-container');
+      expect(mapEl).not.toBeNull();
+
+      await waitFor(() => {
+        expect(mapEl).toHaveAttribute(
+          'aria-label',
+          'Interactive map showing testing statistics by area, for alternative see table tab',
         );
       });
     });
