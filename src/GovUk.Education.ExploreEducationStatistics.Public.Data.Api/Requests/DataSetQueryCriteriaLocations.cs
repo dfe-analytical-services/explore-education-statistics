@@ -15,6 +15,11 @@ namespace GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Requests;
 /// Whilst codes are generally unique to a single location, they can be
 /// used for multiple locations. This may match more results than you
 /// expect so it's recommended to use IDs where possible.
+///
+/// Campus (`CAMP`) results also contain their parent's location, so
+/// filtering by a school, provider or institution also matches the
+/// results for its campuses. Use the `geographicLevels` criteria to
+/// include or exclude campus results.
 /// </summary>
 public record DataSetQueryCriteriaLocations
 {

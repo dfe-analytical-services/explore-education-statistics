@@ -277,6 +277,16 @@ public class DataSetsController(IDataSetService dataSetService, IDataSetQuerySer
     /// values for all indicators.
     ///
     /// A `Content-Type` request header of `application/json` is required.
+    ///
+    /// ## Campuses
+    ///
+    /// A campus (`CAMP`) is a sub-division of a school, provider or institution. Campus results
+    /// also contain their parent's location, so filtering by a school, provider or institution
+    /// returns its own results **and** the results for all of its campuses.
+    ///
+    /// Use the `geographicLevels` criteria to include or exclude campus results
+    /// e.g. `"geographicLevels": { "notEq": "CAMP" }` returns only the school, provider or
+    /// institution results.
     /// </remarks>
     [HttpPost("{dataSetId:guid}/query")]
     [Consumes(MediaTypeNames.Application.Json)]

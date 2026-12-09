@@ -708,13 +708,56 @@ describe('LocationFiltersForm', () => {
       expect(await screen.findByLabelText('School 1')).toBeChecked();
       expect(screen.getByLabelText('School 3')).not.toBeChecked();
 
-      await userEvent.click(
+      // The selected campus is shown without its parent being selected
+      expect(
         screen.getByRole('button', {
-          name: 'Show campus for School 3',
+          name: 'Hide campus for School 3',
           hidden: true,
         }),
-      );
+      ).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByLabelText('Unassigned students')).toBeChecked();
+
+      // School 1 has no selected campuses, so they stay hidden
+      expect(screen.queryByTestId('School 1 campuses')).not.toBeInTheDocument();
+    });
+
+    test('shows and selects a campus from a search result with only its location ID', async () => {
+      const handleSubmit = jest.fn();
+
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={testSchoolsWithCampuses}
+          initialValues={['campus-id-2']}
+          onSubmit={handleSubmit}
+        />,
+      );
+
+      const campuses = within(
+        await screen.findByTestId('School 1 campuses'),
+      ).getAllByRole('checkbox', { hidden: true });
+      expect(campuses).toHaveLength(3);
+      expect(
+        within(screen.getByTestId('School 1 campuses')).getByRole('checkbox', {
+          checked: true,
+          hidden: true,
+        }),
+      ).toHaveAttribute('value', 'campus-id-2');
+      expect(screen.getByLabelText('School 1')).not.toBeChecked();
+      expect(screen.getByTestId('locations.school-count')).toHaveTextContent(
+        '1 selected',
+      );
+
+      await userEvent.click(
+        screen.getByRole('button', { name: 'Next step', hidden: true }),
+      );
+
+      await waitFor(() => {
+        expect(handleSubmit).toHaveBeenCalledWith({
+          locationIds: ['campus-id-2'],
+        });
+      });
     });
 
     test('opens the school group when it is the only visible location group', async () => {
