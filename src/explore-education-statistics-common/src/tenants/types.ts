@@ -9,6 +9,8 @@ export interface TenantService {
   nameStartSentence: string;
   /** Used mid-sentence, e.g. "...use explore education statistics to find...". */
   nameMidSentence: string;
+  /** The subject the service's statistics cover, used at the start of a sentence/heading, e.g. "Education" in "Education statistics: glossary". */
+  subjectStartSentence: string;
   /** The subject the service's statistics cover, used mid-sentence, e.g. "education" in "a repository for education statistics". */
   subjectMidSentence: string;
   /** The production site's address, with no trailing slash, used in dataset metadata (e.g. CSVW/schema.org). */
@@ -25,11 +27,17 @@ export interface TenantOrganisation {
   /** Bare name, for labels, modifiers and metadata, e.g. "official Department for Education statistics". */
   name: string;
   /**
-   * Name preceded by "the" where the organisation takes one, e.g. "operated by
-   * the Department for Education". Same as `name` for an organisation that
-   * doesn't. Use `upperFirst()` at the start of a sentence.
+   * Name preceded by "The" where the organisation takes one, used at the start
+   * of a sentence, e.g. "The Department for Education is...". Same as `name`
+   * for an organisation that doesn't take an article.
    */
-  nameWithArticle: string;
+  nameWithArticleStartSentence: string;
+  /**
+   * Name preceded by "the" where the organisation takes one, used
+   * mid-sentence, e.g. "operated by the Department for Education". Same as
+   * `name` for an organisation that doesn't take an article.
+   */
+  nameWithArticleMidSentence: string;
   /** Optional short acronym, e.g. "DfE". Rendered as "(acronym)" only when supplied; a blank acronym is treated as absent. */
   acronym?: string;
   url: string;

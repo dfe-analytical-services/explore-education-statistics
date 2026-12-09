@@ -1,6 +1,5 @@
 import { useTenant } from '@common/contexts/TenantContext';
 import InsetText from '@common/components/InsetText';
-import upperFirst from 'lodash/upperFirst';
 import formatOrganisationPossessive from '@common/tenants/utils/formatOrganisationPossessive';
 import Link from '@frontend/components/Link';
 import Page from '@frontend/components/Page';
@@ -8,7 +7,12 @@ import React from 'react';
 
 function HelpSupportPage() {
   const {
-    service: { nameStartSentence, nameMidSentence, subjectMidSentence },
+    service: {
+      nameStartSentence,
+      nameMidSentence,
+      subjectStartSentence,
+      subjectMidSentence,
+    },
     organisation,
     contactEmail,
     officialStatisticsStandardsUrl,
@@ -31,7 +35,7 @@ function HelpSupportPage() {
                 rel="noopener noreferrer nofollow"
                 target="_blank"
               >
-                {organisation.nameWithArticle}
+                {organisation.nameWithArticleMidSentence}
                 {organisation.acronym && ` (${organisation.acronym})`} (opens in
                 new tab)
               </a>{' '}
@@ -81,7 +85,7 @@ function HelpSupportPage() {
               and data set currently published via the service and how and why
               they're collected and published browse our{' '}
               <Link to="/methodology">
-                {upperFirst(subjectMidSentence)} statistics: methodology
+                {subjectStartSentence} statistics: methodology
               </Link>{' '}
               section.
             </p>
@@ -89,7 +93,7 @@ function HelpSupportPage() {
               For a list of definitions and terms used across{' '}
               {subjectMidSentence} statistics and data visit our{' '}
               <Link to="/glossary">
-                {upperFirst(subjectMidSentence)} statistics: glossary
+                {subjectStartSentence} statistics: glossary
               </Link>{' '}
               section.
             </p>
@@ -149,7 +153,7 @@ function HelpSupportPage() {
             <h2 className="govuk-heading-m">Contact us for help and support</h2>
             <p className="govuk-!-margin-top-1">
               The {nameMidSentence} service is operated by{' '}
-              {organisation.nameWithArticle}
+              {organisation.nameWithArticleMidSentence}
               {organisation.acronym && ` (${organisation.acronym})`}.
             </p>
 
