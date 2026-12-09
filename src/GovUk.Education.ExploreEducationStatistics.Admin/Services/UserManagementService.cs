@@ -153,6 +153,7 @@ public class UserManagementService(
         return await userService
             .CheckCanManageAllUsers()
             .OnSuccess(() => ValidateActiveUserDoesNotExist(request.Email))
+            .OnSuccess(() => ValidatePendingInviteIsNotDowngraded(request))
             .OnSuccess(async () =>
                 await contentDbContext.RequireTransaction(async () =>
                 {
@@ -315,6 +316,42 @@ public class UserManagementService(
         await userRepository.FindActiveUserByEmail(email) is not null
             ? ValidationUtils.ValidationActionResult(ValidationErrorMessages.UserAlreadyExists)
             : Unit.Instance;
+
+    /// <summary>
+    /// A pending invite keeps its existing publication roles when the user is re-invited, and a Drafter role is
+    /// never created on a publication where the user already has the more powerful Approver role. Rather than
+    /// silently ignore a request to make them a Drafter in that case, reject it, so that the caller can cancel
+    /// the invite and start again if they really do want to downgrade the user.
+    /// </summary>
+    private async Task<Either<ActionResult, Unit>> ValidatePendingInviteIsNotDowngraded(UserInviteCreateRequest request)
+    {
+        var requestedDrafterPublicationIds = request
+            .UserPublicationRoles.Where(upr => upr.PublicationRole == PublicationRole.Drafter)
+            .Select(upr => upr.PublicationId)
+            .ToHashSet();
+
+        if (requestedDrafterPublicationIds.Count == 0)
+        {
+            return Unit.Instance;
+        }
+
+        var pendingUserInvite = await userRepository.FindPendingUserInviteByEmail(request.Email);
+
+        if (pendingUserInvite is null)
+        {
+            return Unit.Instance;
+        }
+
+        var hasApproverRoleOnRequestedPublication = await userPublicationRoleRepository
+            .Query(ResourceRoleFilter.PendingOnly)
+            .WhereForUser(pendingUserInvite.Id)
+            .WhereRolesIn(PublicationRole.Approver)
+            .AnyAsync(upr => requestedDrafterPublicationIds.Contains(upr.PublicationId));
+
+        return hasApproverRoleOnRequestedPublication
+            ? ValidationUtils.ValidationActionResult(ValidationErrorMessages.UserAlreadyHasMorePowerfulRole)
+            : Unit.Instance;
+    }
 
     private async Task<Either<ActionResult, User>> GetPendingUserInvite(string email) =>
         await userRepository.FindPendingUserInviteByEmail(email)

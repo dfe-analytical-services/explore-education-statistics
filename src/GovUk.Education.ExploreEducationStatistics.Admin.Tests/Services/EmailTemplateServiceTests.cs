@@ -25,13 +25,27 @@ public class EmailTemplateServiceTests
 
         string userEmail = "test@test.com";
 
-        HashSet<(string PublicationTitle, string ReleaseTitle)> preReleaseRolesInfo =
+        var (publicationId1, publicationId2, publicationId3) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var (releaseVersionId1, releaseVersionId2, releaseVersionId3, releaseVersionId4, releaseVersionId5) = (
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            Guid.NewGuid()
+        );
+
+        HashSet<(
+            string PublicationTitle,
+            string ReleaseTitle,
+            Guid PublicationId,
+            Guid ReleaseVersionId
+        )> preReleaseRolesInfo =
         [
-            ("Title 3", "Academic year Q1 2022/23"),
-            ("Title 3", "Academic year Q1 2021/22"),
-            ("Title 1", "Academic year Q1 2022/23"),
-            ("Title 2", "Academic year Q1 2022/23"),
-            ("Title 2", "Academic year Q1 2021/22"),
+            ("Title 3", "Academic year Q1 2022/23", publicationId3, releaseVersionId1),
+            ("Title 3", "Academic year Q1 2021/22", publicationId3, releaseVersionId2),
+            ("Title 1", "Academic year Q1 2022/23", publicationId1, releaseVersionId3),
+            ("Title 2", "Academic year Q1 2022/23", publicationId2, releaseVersionId4),
+            ("Title 2", "Academic year Q1 2021/22", publicationId2, releaseVersionId5),
         ];
 
         HashSet<(string PublicationTitle, PublicationRole Role)> publicationRolesInfo =
@@ -54,13 +68,14 @@ public class EmailTemplateServiceTests
             * Title 3 - Drafter
             """;
 
-        // These should be ordered by publication title, and then by release title
-        var expectedPreReleaseRoleList = """
-            * Title 1, Academic year Q1 2022/23
-            * Title 2, Academic year Q1 2021/22
-            * Title 2, Academic year Q1 2022/23
-            * Title 3, Academic year Q1 2021/22
-            * Title 3, Academic year Q1 2022/23
+        // These should be ordered by publication title, and then by release title, with each one being a link to
+        // the pre-release page for that release version
+        var expectedPreReleaseRoleList = $"""
+            * [Title 1, Academic year Q1 2022/23](https://admin-uri/publication/{publicationId1}/release/{releaseVersionId3}/prerelease/content)
+            * [Title 2, Academic year Q1 2021/22](https://admin-uri/publication/{publicationId2}/release/{releaseVersionId5}/prerelease/content)
+            * [Title 2, Academic year Q1 2022/23](https://admin-uri/publication/{publicationId2}/release/{releaseVersionId4}/prerelease/content)
+            * [Title 3, Academic year Q1 2021/22](https://admin-uri/publication/{publicationId3}/release/{releaseVersionId2}/prerelease/content)
+            * [Title 3, Academic year Q1 2022/23](https://admin-uri/publication/{publicationId3}/release/{releaseVersionId1}/prerelease/content)
             """;
 
         var expectedValues = new Dictionary<string, dynamic>

@@ -484,6 +484,11 @@ public abstract class UserManagementServiceTests
                 .ReturnsAsync((User?)null);
             userRepository
                 .Setup(mock =>
+                    mock.FindPendingUserInviteByEmail(userToCreate.Email.ToLower(), It.IsAny<CancellationToken>())
+                )
+                .ReturnsAsync((User?)null);
+            userRepository
+                .Setup(mock =>
                     mock.CreateOrUpdate(
                         userToCreate.Email.ToLower(),
                         CreatedById,
@@ -728,6 +733,11 @@ public abstract class UserManagementServiceTests
             var userRepository = new Mock<IUserRepository>(Strict);
             userRepository
                 .Setup(mock => mock.FindActiveUserByEmail(userToCreate.Email.ToLower(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((User?)null);
+            userRepository
+                .Setup(mock =>
+                    mock.FindPendingUserInviteByEmail(userToCreate.Email.ToLower(), It.IsAny<CancellationToken>())
+                )
                 .ReturnsAsync((User?)null);
             userRepository
                 .Setup(mock =>
@@ -1095,6 +1105,80 @@ public abstract class UserManagementServiceTests
 
                 result.AssertRight();
             }
+
+            VerifyAllMocks(
+                userPreReleaseRoleRepository,
+                userPublicationRoleRepository,
+                userRepository,
+                userResourceRoleNotificationService
+            );
+        }
+
+        [Fact]
+        public async Task PendingInviteHasApproverRole_RequestingDrafterRoleForSamePublication_ReturnsBadRequest()
+        {
+            User pendingUser = _dataFixture.DefaultUserWithPendingInvite();
+            User otherPendingUser = _dataFixture.DefaultUserWithPendingInvite();
+
+            var (publication1, publication2) = _dataFixture.DefaultPublication().GenerateTuple2();
+
+            // The user's pending invite already includes the more powerful Approver role for publication 1
+            UserPublicationRole existingApproverRole = _dataFixture
+                .DefaultUserPublicationRole()
+                .WithUser(pendingUser)
+                .WithPublication(publication1)
+                .WithRole(PublicationRole.Approver);
+
+            // Another user's Approver role for publication 2, which should not affect this user
+            UserPublicationRole otherUserApproverRole = _dataFixture
+                .DefaultUserPublicationRole()
+                .WithUser(otherPendingUser)
+                .WithPublication(publication2)
+                .WithRole(PublicationRole.Approver);
+
+            var userRepository = new Mock<IUserRepository>(Strict);
+            userRepository
+                .Setup(mock => mock.FindActiveUserByEmail(pendingUser.Email.ToLower(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((User?)null);
+            userRepository
+                .Setup(mock =>
+                    mock.FindPendingUserInviteByEmail(pendingUser.Email.ToLower(), It.IsAny<CancellationToken>())
+                )
+                .ReturnsAsync(pendingUser);
+
+            var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
+            userPublicationRoleRepository.SetupQuery(
+                ResourceRoleFilter.PendingOnly,
+                existingApproverRole,
+                otherUserApproverRole
+            );
+
+            // Strict mocks with no further setups, as nothing should be created, removed or sent
+            var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
+            var userResourceRoleNotificationService = new Mock<IUserResourceRoleNotificationService>(Strict);
+
+            var service = SetupService(
+                userPreReleaseRoleRepository: userPreReleaseRoleRepository.Object,
+                userPublicationRoleRepository: userPublicationRoleRepository.Object,
+                userRepository: userRepository.Object,
+                userResourceRoleNotificationService: userResourceRoleNotificationService.Object
+            );
+
+            var inviteRequest = new UserInviteCreateRequest
+            {
+                Email = pendingUser.Email,
+                IsBau = false,
+                UserPreReleaseRoles = [],
+                UserPublicationRoles =
+                [
+                    new() { PublicationId = publication1.Id, PublicationRole = PublicationRole.Drafter },
+                    new() { PublicationId = publication2.Id, PublicationRole = PublicationRole.Drafter },
+                ],
+            };
+
+            var result = await service.InviteUser(inviteRequest);
+
+            result.AssertBadRequest(ValidationErrorMessages.UserAlreadyHasMorePowerfulRole);
 
             VerifyAllMocks(
                 userPreReleaseRoleRepository,
