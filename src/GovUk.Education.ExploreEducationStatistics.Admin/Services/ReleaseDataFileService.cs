@@ -116,13 +116,13 @@ public class ReleaseDataFileService(
                         await fileRepository.Delete(file.Id);
                         await fileRepository.Delete(metaFile.Id);
                     }
-
-                    await rolloverReviewService.RemoveReviewItem(
-                        releaseVersionId: releaseVersionId,
-                        itemType: RolloverReviewItemType.DataFile,
-                        itemId: file.Id
-                    );
                 }
+
+                await rolloverReviewService.RemoveReviewItems(
+                    releaseVersionId: releaseVersionId,
+                    itemType: RolloverReviewItemType.DataFile,
+                    itemIds: files.Select(file => file.Id).ToList()
+                );
             });
     }
 

@@ -1,4 +1,5 @@
 #nullable enable
+using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -29,7 +30,7 @@ namespace GovUk.Education.ExploreEducationStatistics.Content.Model;
 /// given to an item type it doesn't apply to.
 /// </para>
 /// </remarks>
-public class RolloverReviewItem
+public class RolloverReviewItem : ICreatedTimestamp<DateTimeOffset>
 {
     public Guid Id { get; set; }
 
@@ -48,7 +49,7 @@ public class RolloverReviewItem
 
     public RolloverReviewStatus Status { get; set; } = RolloverReviewStatus.NeedsReview;
 
-    public DateTime Created { get; set; }
+    public DateTimeOffset Created { get; set; }
 
     internal class Config : IEntityTypeConfiguration<RolloverReviewItem>
     {

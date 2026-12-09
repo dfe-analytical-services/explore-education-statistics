@@ -118,10 +118,10 @@ public class FootnoteService : IFootnoteService
             {
                 await _footnoteRepository.DeleteFootnote(releaseVersionId: releaseVersionId, footnoteId: footnote.Id);
 
-                await _rolloverReviewService.RemoveReviewItem(
+                await _rolloverReviewService.RemoveReviewItems(
                     releaseVersionId: releaseVersionId,
                     itemType: RolloverReviewItemType.Footnote,
-                    itemId: footnote.Id
+                    itemIds: [footnote.Id]
                 );
 
                 await _dataBlockService.InvalidateCachedDataBlocks(releaseVersionId);

@@ -5,8 +5,15 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 
 public interface IRolloverReviewService
 {
-    /// <summary>Creates a row at <see cref="RolloverReviewStatus.NeedsReview"/>. Does nothing if one already exists.</summary>
-    Task FlagForReview(Guid releaseVersionId, RolloverReviewItemType itemType, Guid itemId, Guid? sourceItemId = null);
+    /// <summary>
+    /// Creates a row at <see cref="RolloverReviewStatus.NeedsReview"/> for each item. Skips any item that already
+    /// has one.
+    /// </summary>
+    Task CreateReviewItemsIfNotExist(
+        Guid releaseVersionId,
+        RolloverReviewItemType itemType,
+        IReadOnlyCollection<ItemIdAndSourceId> items
+    );
 
     /// <summary>Moves a data file's row to <see cref="RolloverReviewStatus.MappingConfirmed"/>.</summary>
     Task ConfirmMapping(Guid releaseVersionId, Guid fileId);
@@ -20,14 +27,16 @@ public interface IRolloverReviewService
     /// <summary>Moves a row back to <see cref="RolloverReviewStatus.NeedsReview"/>.</summary>
     Task ResetToNeedsReview(Guid releaseVersionId, RolloverReviewItemType itemType, Guid itemId);
 
-    /// <summary>Deletes the row, when the item graduates or is deleted. Does nothing if there isn't one.</summary>
-    Task RemoveReviewItem(Guid releaseVersionId, RolloverReviewItemType itemType, Guid itemId);
+    /// <summary>
+    /// Deletes the items' rows, when the items graduate or are deleted. Skips any item that doesn't have one.
+    /// </summary>
+    Task RemoveReviewItems(Guid releaseVersionId, RolloverReviewItemType itemType, IReadOnlyCollection<Guid> itemIds);
 
-    /// <summary>Every item that hasn't graduated, whatever its status.</summary>
-    Task<List<RolloverReviewItem>> ListNotGraduated(Guid releaseVersionId, RolloverReviewItemType itemType);
+    /// <summary>Every row, whatever its status. Rows are deleted when their item graduates.</summary>
+    Task<List<RolloverReviewItem>> List(Guid releaseVersionId, RolloverReviewItemType itemType);
 
-    /// <inheritdoc cref="ListNotGraduated"/>
-    Task<int> CountNotGraduated(Guid releaseVersionId, RolloverReviewItemType itemType);
+    /// <inheritdoc cref="List"/>
+    Task<int> Count(Guid releaseVersionId, RolloverReviewItemType itemType);
 
     /// <summary>Items still at <see cref="RolloverReviewStatus.NeedsReview"/>, which a person needs to act on.</summary>
     Task<List<RolloverReviewItem>> ListNeedingReview(Guid releaseVersionId, RolloverReviewItemType itemType);
@@ -35,3 +44,6 @@ public interface IRolloverReviewService
     /// <inheritdoc cref="ListNeedingReview"/>
     Task<int> CountNeedingReview(Guid releaseVersionId, RolloverReviewItemType itemType);
 }
+
+/// <param name="SourceItemId">The template item it was copied from. Data files don't have one.</param>
+public record ItemIdAndSourceId(Guid ItemId, Guid? SourceItemId = null);

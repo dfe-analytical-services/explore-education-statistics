@@ -152,7 +152,13 @@ public class ReleaseRolloverService(
                     sourceReleaseVersionId: rollover.TemplateReleaseVersionId,
                     targetReleaseVersionId: rollover.NewReleaseVersionId
                 );
-                await FlagFootnotesForReview(rollover.NewReleaseVersionId, newFootnoteIdsByTemplateId);
+                await rolloverReviewService.CreateReviewItemsIfNotExist(
+                    releaseVersionId: rollover.NewReleaseVersionId,
+                    itemType: RolloverReviewItemType.Footnote,
+                    items: newFootnoteIdsByTemplateId
+                        .Select(entry => new ItemIdAndSourceId(ItemId: entry.Value, SourceItemId: entry.Key))
+                        .ToList()
+                );
             })
             .OnSuccess(rollover => releaseVersionService.GetRelease(rollover.NewReleaseVersionId));
     }
@@ -282,15 +288,13 @@ public class ReleaseRolloverService(
         }
         await context.SaveChangesAsync();
 
-        foreach (var (templateDataBlockVersionId, newDataBlockVersion) in newDataBlockVersionsByTemplateId)
-        {
-            await rolloverReviewService.FlagForReview(
-                releaseVersionId: newReleaseVersionId,
-                itemType: RolloverReviewItemType.DataBlock,
-                itemId: newDataBlockVersion.Id,
-                sourceItemId: templateDataBlockVersionId
-            );
-        }
+        await rolloverReviewService.CreateReviewItemsIfNotExist(
+            releaseVersionId: newReleaseVersionId,
+            itemType: RolloverReviewItemType.DataBlock,
+            items: newDataBlockVersionsByTemplateId
+                .Select(entry => new ItemIdAndSourceId(ItemId: entry.Value.Id, SourceItemId: entry.Key))
+                .ToList()
+        );
 
         return newDataBlockVersionsByTemplateId;
     }
@@ -470,14 +474,16 @@ public class ReleaseRolloverService(
 
             context.ReleaseFiles.Add(BuildNewReleaseFile(templateDataReleaseFile, newReleaseVersionId));
             context.ReleaseFiles.Add(BuildNewReleaseFile(templateMetadataReleaseFile, newReleaseVersionId));
-
-            // Only the Data file is reviewed - its Metadata file goes wherever the Data file goes.
-            await rolloverReviewService.FlagForReview(
-                releaseVersionId: newReleaseVersionId,
-                itemType: RolloverReviewItemType.DataFile,
-                itemId: templateDataReleaseFile.FileId
-            );
         }
+
+        // Only the Data file is reviewed - its Metadata file goes wherever the Data file goes.
+        await rolloverReviewService.CreateReviewItemsIfNotExist(
+            releaseVersionId: newReleaseVersionId,
+            itemType: RolloverReviewItemType.DataFile,
+            items: templateDataReleaseFiles
+                .Select(templateDataReleaseFile => new ItemIdAndSourceId(ItemId: templateDataReleaseFile.FileId))
+                .ToList()
+        );
 
         return templateDataReleaseFiles
             .Select(templateDataReleaseFile => templateDataReleaseFile.File.SubjectId!.Value)
@@ -536,21 +542,5 @@ public class ReleaseRolloverService(
         );
 
         await statisticsDbContext.SaveChangesAsync();
-    }
-
-    private async Task FlagFootnotesForReview(
-        Guid newReleaseVersionId,
-        Dictionary<Guid, Guid> newFootnoteIdsByTemplateId
-    )
-    {
-        foreach (var (templateFootnoteId, newFootnoteId) in newFootnoteIdsByTemplateId)
-        {
-            await rolloverReviewService.FlagForReview(
-                releaseVersionId: newReleaseVersionId,
-                itemType: RolloverReviewItemType.Footnote,
-                itemId: newFootnoteId,
-                sourceItemId: templateFootnoteId
-            );
-        }
     }
 }

@@ -915,14 +915,11 @@ public class ReleaseVersionService(
                     .Select(footnote => footnote.Id)
                     .ToListAsync();
 
-                foreach (var deletedFootnoteId in deletePlan.FootnoteIds.Except(remainingFootnoteIds))
-                {
-                    await rolloverReviewService.RemoveReviewItem(
-                        releaseVersionId: releaseVersionId,
-                        itemType: RolloverReviewItemType.Footnote,
-                        itemId: deletedFootnoteId
-                    );
-                }
+                await rolloverReviewService.RemoveReviewItems(
+                    releaseVersionId: releaseVersionId,
+                    itemType: RolloverReviewItemType.Footnote,
+                    itemIds: deletePlan.FootnoteIds.Except(remainingFootnoteIds).ToList()
+                );
             })
             .OnSuccessDo(DeleteDraftApiDataSetVersion)
             .OnSuccessVoid(() => releaseDataFileService.Delete(releaseVersionId, fileId));

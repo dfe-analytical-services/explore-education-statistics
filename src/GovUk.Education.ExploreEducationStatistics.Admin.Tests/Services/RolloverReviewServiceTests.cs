@@ -1,5 +1,6 @@
 #nullable enable
 using GovUk.Education.ExploreEducationStatistics.Admin.Services;
+using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using Microsoft.EntityFrameworkCore;
@@ -11,37 +12,55 @@ public abstract class RolloverReviewServiceTests
 {
     private static readonly Guid ReleaseVersionId = Guid.NewGuid();
 
-    public class FlagForReviewTests : RolloverReviewServiceTests
+    public class CreateReviewItemsIfNotExistTests : RolloverReviewServiceTests
     {
         [Fact]
-        public async Task CreatesRowThatNeedsReview()
+        public async Task CreatesARowThatNeedsReviewForEachItem()
         {
             var contextId = Guid.NewGuid().ToString();
-            var itemId = Guid.NewGuid();
-            var sourceItemId = Guid.NewGuid();
+            var itemWithSource = new ItemIdAndSourceId(ItemId: Guid.NewGuid(), SourceItemId: Guid.NewGuid());
+            var itemWithoutSource = new ItemIdAndSourceId(ItemId: Guid.NewGuid());
 
             await using (var context = InMemoryApplicationDbContext(contextId))
             {
                 await BuildService(context)
-                    .FlagForReview(ReleaseVersionId, RolloverReviewItemType.DataBlock, itemId, sourceItemId);
+                    .CreateReviewItemsIfNotExist(
+                        ReleaseVersionId,
+                        RolloverReviewItemType.DataBlock,
+                        [itemWithSource, itemWithoutSource]
+                    );
             }
 
             await using (var context = InMemoryApplicationDbContext(contextId))
             {
-                var item = await context.RolloverReviewItems.SingleAsync();
-                Assert.Equal(ReleaseVersionId, item.ReleaseVersionId);
-                Assert.Equal(RolloverReviewItemType.DataBlock, item.ItemType);
-                Assert.Equal(itemId, item.ItemId);
-                Assert.Equal(sourceItemId, item.SourceItemId);
-                Assert.Equal(RolloverReviewStatus.NeedsReview, item.Status);
+                var reviewItems = await context.RolloverReviewItems.ToListAsync();
+                Assert.Equal(2, reviewItems.Count);
+                Assert.All(
+                    reviewItems,
+                    reviewItem =>
+                    {
+                        Assert.Equal(ReleaseVersionId, reviewItem.ReleaseVersionId);
+                        Assert.Equal(RolloverReviewItemType.DataBlock, reviewItem.ItemType);
+                        Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
+                        Assert.NotEqual(default, reviewItem.Created);
+                    }
+                );
+                Assert.Equal(
+                    itemWithSource.SourceItemId,
+                    Assert.Single(reviewItems, reviewItem => reviewItem.ItemId == itemWithSource.ItemId).SourceItemId
+                );
+                Assert.Null(
+                    Assert.Single(reviewItems, reviewItem => reviewItem.ItemId == itemWithoutSource.ItemId).SourceItemId
+                );
             }
         }
 
         [Fact]
-        public async Task GivenAlreadyFlagged_LeavesExistingRowUnchanged()
+        public async Task GivenAnItemThatAlreadyHasARow_LeavesThatRowUnchanged()
         {
             var contextId = Guid.NewGuid().ToString();
             var existing = Item(RolloverReviewItemType.Footnote, RolloverReviewStatus.ValidatedWithChanges);
+            var newItem = new ItemIdAndSourceId(ItemId: Guid.NewGuid());
 
             await using (var context = InMemoryApplicationDbContext(contextId))
             {
@@ -52,15 +71,23 @@ public abstract class RolloverReviewServiceTests
             await using (var context = InMemoryApplicationDbContext(contextId))
             {
                 await BuildService(context)
-                    .FlagForReview(ReleaseVersionId, existing.ItemType, existing.ItemId, sourceItemId: Guid.NewGuid());
+                    .CreateReviewItemsIfNotExist(
+                        ReleaseVersionId,
+                        existing.ItemType,
+                        [new ItemIdAndSourceId(existing.ItemId, SourceItemId: Guid.NewGuid()), newItem]
+                    );
             }
 
             await using (var context = InMemoryApplicationDbContext(contextId))
             {
-                var item = await context.RolloverReviewItems.SingleAsync();
-                Assert.Equal(existing.Id, item.Id);
-                Assert.Equal(existing.SourceItemId, item.SourceItemId);
-                Assert.Equal(RolloverReviewStatus.ValidatedWithChanges, item.Status);
+                var reviewItems = await context.RolloverReviewItems.ToListAsync();
+                Assert.Equal(2, reviewItems.Count);
+
+                var existingReviewItem = Assert.Single(reviewItems, reviewItem => reviewItem.Id == existing.Id);
+                Assert.Equal(existing.SourceItemId, existingReviewItem.SourceItemId);
+                Assert.Equal(RolloverReviewStatus.ValidatedWithChanges, existingReviewItem.Status);
+
+                Assert.Single(reviewItems, reviewItem => reviewItem.ItemId == newItem.ItemId);
             }
         }
     }
@@ -213,49 +240,61 @@ public abstract class RolloverReviewServiceTests
         }
     }
 
-    public class RemoveReviewItemTests : RolloverReviewServiceTests
+    public class RemoveReviewItemsTests : RolloverReviewServiceTests
     {
         [Fact]
-        public async Task DeletesOnlyThatRow()
+        public async Task DeletesOnlyThoseRows()
         {
             var contextId = Guid.NewGuid().ToString();
-            var toRemove = Item(RolloverReviewItemType.DataBlock, RolloverReviewStatus.ValidatedUnchanged);
-            var sameItemIdOtherType = Item(RolloverReviewItemType.Footnote, itemId: toRemove.ItemId);
+            var toRemove1 = Item(RolloverReviewItemType.DataBlock, RolloverReviewStatus.ValidatedUnchanged);
+            var toRemove2 = Item(RolloverReviewItemType.DataBlock);
+            var notListed = Item(RolloverReviewItemType.DataBlock);
+            var sameItemIdOtherType = Item(RolloverReviewItemType.Footnote, itemId: toRemove1.ItemId);
             var sameItemIdOtherReleaseVersion = Item(
                 RolloverReviewItemType.DataBlock,
-                itemId: toRemove.ItemId,
+                itemId: toRemove1.ItemId,
                 releaseVersionId: Guid.NewGuid()
             );
 
             await using (var context = InMemoryApplicationDbContext(contextId))
             {
-                context.RolloverReviewItems.AddRange(toRemove, sameItemIdOtherType, sameItemIdOtherReleaseVersion);
+                context.RolloverReviewItems.AddRange(
+                    toRemove1,
+                    toRemove2,
+                    notListed,
+                    sameItemIdOtherType,
+                    sameItemIdOtherReleaseVersion
+                );
                 await context.SaveChangesAsync();
             }
 
             await using (var context = InMemoryApplicationDbContext(contextId))
             {
                 await BuildService(context)
-                    .RemoveReviewItem(ReleaseVersionId, RolloverReviewItemType.DataBlock, toRemove.ItemId);
+                    .RemoveReviewItems(
+                        ReleaseVersionId,
+                        RolloverReviewItemType.DataBlock,
+                        [toRemove1.ItemId, toRemove2.ItemId]
+                    );
             }
 
             await using (var context = InMemoryApplicationDbContext(contextId))
             {
                 var remainingIds = await context.RolloverReviewItems.Select(item => item.Id).ToListAsync();
                 Assert.Equal(
-                    new[] { sameItemIdOtherType.Id, sameItemIdOtherReleaseVersion.Id }.Order(),
+                    new[] { notListed.Id, sameItemIdOtherType.Id, sameItemIdOtherReleaseVersion.Id }.Order(),
                     remainingIds.Order()
                 );
             }
         }
 
         [Fact]
-        public async Task GivenNoRow_DoesNothing()
+        public async Task GivenItemsWithoutRows_DoesNothing()
         {
             await using var context = InMemoryApplicationDbContext();
 
             await BuildService(context)
-                .RemoveReviewItem(ReleaseVersionId, RolloverReviewItemType.DataFile, Guid.NewGuid());
+                .RemoveReviewItems(ReleaseVersionId, RolloverReviewItemType.DataFile, [Guid.NewGuid()]);
 
             Assert.Empty(context.RolloverReviewItems);
         }
@@ -278,18 +317,18 @@ public abstract class RolloverReviewServiceTests
         );
 
         [Fact]
-        public async Task NotGraduated_IncludesEveryStatus()
+        public async Task ListAndCount_IncludeEveryStatus()
         {
             await using var context = await SeedContext();
             var service = BuildService(context);
 
-            var items = await service.ListNotGraduated(ReleaseVersionId, RolloverReviewItemType.DataFile);
+            var items = await service.List(ReleaseVersionId, RolloverReviewItemType.DataFile);
 
             Assert.Equal(
                 new[] { _needsReviewDataFile.Id, _mappingConfirmedDataFile.Id }.Order(),
                 items.Select(item => item.Id).Order()
             );
-            Assert.Equal(2, await service.CountNotGraduated(ReleaseVersionId, RolloverReviewItemType.DataFile));
+            Assert.Equal(2, await service.Count(ReleaseVersionId, RolloverReviewItemType.DataFile));
         }
 
         [Fact]
@@ -332,7 +371,6 @@ public abstract class RolloverReviewServiceTests
             ItemId = itemId ?? Guid.NewGuid(),
             SourceItemId = Guid.NewGuid(),
             Status = status,
-            Created = DateTime.UtcNow,
         };
 
     private static RolloverReviewService BuildService(ContentDbContext context) => new(context);

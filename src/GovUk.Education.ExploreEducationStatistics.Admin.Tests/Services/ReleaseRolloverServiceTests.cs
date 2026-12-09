@@ -1489,7 +1489,7 @@ public abstract class ReleaseRolloverServiceTests
                 Assert.Single(newReleaseFiles, releaseFile => releaseFile.FileId == templateDataFile2.Id);
                 Assert.Single(newReleaseFiles, releaseFile => releaseFile.FileId == templateMetaFile2.Id);
 
-                // Only the Data files are flagged for review, not their Metadata files.
+                // Only the Data files get a review item, not their Metadata files.
                 var reviewItems = await context.RolloverReviewItems.ToListAsync();
                 Assert.Equal(2, reviewItems.Count);
                 Assert.All(

@@ -8,31 +8,37 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 
 public class RolloverReviewService(ContentDbContext context) : IRolloverReviewService
 {
-    public async Task FlagForReview(
+    public async Task CreateReviewItemsIfNotExist(
         Guid releaseVersionId,
         RolloverReviewItemType itemType,
-        Guid itemId,
-        Guid? sourceItemId = null
+        IReadOnlyCollection<ItemIdAndSourceId> items
     )
     {
-        if (await Find(releaseVersionId, itemType, itemId) is not null)
+        if (items.Count == 0)
         {
             return;
         }
 
-        context.RolloverReviewItems.Add(
-            new RolloverReviewItem
+        var itemIds = items.Select(item => item.ItemId).ToList();
+
+        var existingItemIds = await Query(releaseVersionId, itemType)
+            .Where(item => itemIds.Contains(item.ItemId))
+            .Select(item => item.ItemId)
+            .ToHashSetAsync();
+
+        var newReviewItems = items
+            .Where(item => !existingItemIds.Contains(item.ItemId))
+            .Select(item => new RolloverReviewItem
             {
                 Id = Guid.NewGuid(),
                 ReleaseVersionId = releaseVersionId,
                 ItemType = itemType,
-                ItemId = itemId,
-                SourceItemId = sourceItemId,
+                ItemId = item.ItemId,
+                SourceItemId = item.SourceItemId,
                 Status = RolloverReviewStatus.NeedsReview,
-                Created = DateTime.UtcNow,
-            }
-        );
+            });
 
+        context.RolloverReviewItems.AddRange(newReviewItems);
         await context.SaveChangesAsync();
     }
 
@@ -57,25 +63,31 @@ public class RolloverReviewService(ContentDbContext context) : IRolloverReviewSe
     public Task ResetToNeedsReview(Guid releaseVersionId, RolloverReviewItemType itemType, Guid itemId) =>
         SetStatus(releaseVersionId, itemType, itemId, RolloverReviewStatus.NeedsReview);
 
-    public async Task RemoveReviewItem(Guid releaseVersionId, RolloverReviewItemType itemType, Guid itemId)
+    public async Task RemoveReviewItems(
+        Guid releaseVersionId,
+        RolloverReviewItemType itemType,
+        IReadOnlyCollection<Guid> itemIds
+    )
     {
-        var item = await Find(releaseVersionId, itemType, itemId);
-
-        // Called unconditionally from ordinary delete methods, so most items were never flagged.
-        if (item is null)
+        if (itemIds.Count == 0)
         {
             return;
         }
 
-        context.RolloverReviewItems.Remove(item);
+        // Called unconditionally from ordinary delete methods, so most items never had a review item.
+        var reviewItems = await Query(releaseVersionId, itemType)
+            .Where(item => itemIds.Contains(item.ItemId))
+            .ToListAsync();
+
+        context.RolloverReviewItems.RemoveRange(reviewItems);
         await context.SaveChangesAsync();
     }
 
-    public Task<List<RolloverReviewItem>> ListNotGraduated(Guid releaseVersionId, RolloverReviewItemType itemType) =>
-        QueryNotGraduated(releaseVersionId, itemType).ToListAsync();
+    public Task<List<RolloverReviewItem>> List(Guid releaseVersionId, RolloverReviewItemType itemType) =>
+        Query(releaseVersionId, itemType).ToListAsync();
 
-    public Task<int> CountNotGraduated(Guid releaseVersionId, RolloverReviewItemType itemType) =>
-        QueryNotGraduated(releaseVersionId, itemType).CountAsync();
+    public Task<int> Count(Guid releaseVersionId, RolloverReviewItemType itemType) =>
+        Query(releaseVersionId, itemType).CountAsync();
 
     public Task<List<RolloverReviewItem>> ListNeedingReview(Guid releaseVersionId, RolloverReviewItemType itemType) =>
         QueryNeedingReview(releaseVersionId, itemType).ToListAsync();
@@ -90,24 +102,21 @@ public class RolloverReviewService(ContentDbContext context) : IRolloverReviewSe
         RolloverReviewStatus status
     )
     {
-        var item =
-            await Find(releaseVersionId, itemType, itemId)
+        var reviewItem =
+            await Query(releaseVersionId, itemType).SingleOrDefaultAsync(item => item.ItemId == itemId)
             ?? throw new InvalidOperationException(
                 $"No {itemType} rollover review item {itemId} exists for release version {releaseVersionId}."
             );
 
-        item.Status = status;
+        reviewItem.Status = status;
         await context.SaveChangesAsync();
     }
 
-    private Task<RolloverReviewItem?> Find(Guid releaseVersionId, RolloverReviewItemType itemType, Guid itemId) =>
-        QueryNotGraduated(releaseVersionId, itemType).SingleOrDefaultAsync(item => item.ItemId == itemId);
-
-    private IQueryable<RolloverReviewItem> QueryNotGraduated(Guid releaseVersionId, RolloverReviewItemType itemType) =>
+    private IQueryable<RolloverReviewItem> Query(Guid releaseVersionId, RolloverReviewItemType itemType) =>
         context.RolloverReviewItems.Where(item =>
             item.ReleaseVersionId == releaseVersionId && item.ItemType == itemType
         );
 
     private IQueryable<RolloverReviewItem> QueryNeedingReview(Guid releaseVersionId, RolloverReviewItemType itemType) =>
-        QueryNotGraduated(releaseVersionId, itemType).Where(item => item.Status == RolloverReviewStatus.NeedsReview);
+        Query(releaseVersionId, itemType).Where(item => item.Status == RolloverReviewStatus.NeedsReview);
 }

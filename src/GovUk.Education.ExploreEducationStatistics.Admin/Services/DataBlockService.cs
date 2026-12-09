@@ -127,17 +127,13 @@ public class DataBlockService : IDataBlockService
                 await RemoveChartFileReleaseLinks(deletePlan);
             })
             .OnSuccess(() => DeleteDependentDataBlocks(deletePlan))
-            .OnSuccessDo(async () =>
-            {
-                foreach (var dependentDataBlock in deletePlan.DependentDataBlocks)
-                {
-                    await _rolloverReviewService.RemoveReviewItem(
-                        releaseVersionId: deletePlan.ReleaseId,
-                        itemType: RolloverReviewItemType.DataBlock,
-                        itemId: dependentDataBlock.Id
-                    );
-                }
-            });
+            .OnSuccessDo(() =>
+                _rolloverReviewService.RemoveReviewItems(
+                    releaseVersionId: deletePlan.ReleaseId,
+                    itemType: RolloverReviewItemType.DataBlock,
+                    itemIds: deletePlan.DependentDataBlocks.Select(ddb => ddb.Id).ToList()
+                )
+            );
     }
 
     public async Task<Either<ActionResult, Unit>> RemoveChartFile(Guid releaseVersionId, Guid fileId)
