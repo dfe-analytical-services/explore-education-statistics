@@ -11,7 +11,7 @@ describe('EducationInNumbersPage', () => {
   const testNavItemList: EinNavItem[] = [
     {
       order: 0,
-      title: 'Education in numbers',
+      title: 'Statistics overview',
       slug: undefined,
     },
     {
@@ -23,7 +23,7 @@ describe('EducationInNumbersPage', () => {
 
   const testPageData: EinPage = {
     id: 'root-id',
-    title: 'Education in Numbers',
+    title: 'Statistics overview',
     slug: undefined,
     description: 'Page description',
     published: '2023-08-29T10:00:00Z',
@@ -66,8 +66,16 @@ describe('EducationInNumbersPage', () => {
     );
 
     expect(
-      screen.getByRole('heading', { name: 'Education in Numbers', level: 1 }),
+      screen.getByRole('heading', { name: 'Statistics overview', level: 1 }),
     ).toBeInTheDocument();
+
+    const breadcrumbs = within(
+      screen.getByRole('navigation', { name: 'Breadcrumb' }),
+    ).getAllByRole('listitem');
+    expect(breadcrumbs).toHaveLength(2);
+    expect(breadcrumbs[0]).toHaveTextContent('Home');
+    expect(breadcrumbs[1]).toHaveTextContent('Statistics overview');
+    expect(within(breadcrumbs[1]).queryByRole('link')).not.toBeInTheDocument();
 
     expect(
       screen.getByRole('navigation', { name: 'In this section' }),
@@ -102,8 +110,39 @@ describe('EducationInNumbersPage', () => {
       />,
     );
 
+    const breadcrumbs = within(
+      screen.getByRole('navigation', { name: 'Breadcrumb' }),
+    ).getAllByRole('listitem');
+    expect(breadcrumbs).toHaveLength(3);
+    expect(breadcrumbs[0]).toHaveTextContent('Home');
+    expect(
+      within(breadcrumbs[1]).getByRole('link', { name: 'Statistics overview' }),
+    ).toHaveAttribute('href', '/education-in-numbers');
+    expect(breadcrumbs[2]).toHaveTextContent('Attendance page');
+
     expect(
       screen.getByRole('heading', { name: 'Attendance page', level: 1 }),
     ).toBeInTheDocument();
+  });
+
+  test('renders the EiN sub page without a top-level breadcrumb if the top-level page is not in the list', () => {
+    render(
+      <EducationInNumbersPage
+        pageData={{
+          ...testPageData,
+          id: 'attendance-id',
+          title: 'Attendance page',
+          slug: 'attendance',
+        }}
+        educationInNumbersPageList={testNavItemList.filter(page => page.slug)}
+      />,
+    );
+
+    const breadcrumbs = within(
+      screen.getByRole('navigation', { name: 'Breadcrumb' }),
+    ).getAllByRole('listitem');
+    expect(breadcrumbs).toHaveLength(2);
+    expect(breadcrumbs[0]).toHaveTextContent('Home');
+    expect(breadcrumbs[1]).toHaveTextContent('Attendance page');
   });
 });
