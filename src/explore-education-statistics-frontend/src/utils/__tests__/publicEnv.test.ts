@@ -108,6 +108,7 @@ describe('publicEnv', () => {
         CONTENT_API_BASE_URL: 'http://content',
         GA_TRACKING_ID: '',
         PUBLIC_URL: 'http://public-url/',
+        TENANT: 'ees',
       };
 
       const { getPublicEnvPayload } = loadModule();
@@ -117,6 +118,7 @@ describe('publicEnv', () => {
         CONTENT_API_BASE_URL: 'http://content',
         GA_TRACKING_ID: '',
         PUBLIC_URL: 'http://public-url',
+        TENANT: 'ees',
       });
     });
   });
