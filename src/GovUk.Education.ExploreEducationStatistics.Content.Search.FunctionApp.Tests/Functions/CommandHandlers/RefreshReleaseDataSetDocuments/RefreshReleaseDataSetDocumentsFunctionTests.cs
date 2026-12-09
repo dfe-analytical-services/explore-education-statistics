@@ -44,9 +44,6 @@ public class RefreshReleaseDataSetDocumentsFunctionTests
         );
 
     [Fact]
-    public void CanInstantiateSut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task WhenMessageIdentifiesRelease_ThenDataSetDocumentsOfReleaseCreated()
     {
         await GetSut().RefreshReleaseDataSetDocuments(Message, new FunctionContextMockBuilder().Build());

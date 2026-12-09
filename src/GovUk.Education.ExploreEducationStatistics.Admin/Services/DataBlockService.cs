@@ -59,6 +59,12 @@ public class DataBlockService : IDataBlockService
         return await _persistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
+            .OnSuccessDo(_ =>
+                CheckDataSetAttachedToReleaseVersion(
+                    releaseVersionId: releaseVersionId,
+                    subjectId: createRequest.Query.SubjectId
+                )
+            )
             .OnSuccess(async _ =>
             {
                 var dataBlockVersion = _mapper.Map<DataBlockVersion>(createRequest);
@@ -236,6 +242,12 @@ public class DataBlockService : IDataBlockService
     {
         return await GetDataBlockVersion(dataBlockVersionId)
             .OnSuccessDo(dataBlockVersion => _userService.CheckCanUpdateReleaseVersion(dataBlockVersion.ReleaseVersion))
+            .OnSuccessDo(dataBlockVersion =>
+                CheckDataSetAttachedToReleaseVersion(
+                    releaseVersionId: dataBlockVersion.ReleaseVersionId,
+                    subjectId: updateRequest.Query.SubjectId
+                )
+            )
             .OnSuccessDo(async dataBlockVersion =>
             {
                 // Remove old infographic file if using a new file
@@ -457,6 +469,23 @@ public class DataBlockService : IDataBlockService
             .ToList()
             .Where(dataBlockVersion => subjectId == null || dataBlockVersion.Query.SubjectId == subjectId)
             .ToList();
+    }
+
+    private async Task CheckDataSetAttachedToReleaseVersion(Guid releaseVersionId, Guid subjectId)
+    {
+        var dataSetAttached = await _context.ReleaseFiles.AnyAsync(rf =>
+            rf.ReleaseVersionId == releaseVersionId
+            && rf.File.SubjectId == subjectId
+            && rf.File.Type == FileType.Data
+            && rf.File.ReplacingId == null // just a safeguard: during a replacement, the replacing data set should never have datablocks attached - only the original data set
+        );
+
+        if (!dataSetAttached)
+        {
+            throw new InvalidOperationException(
+                $"Data set with subject id {subjectId} is not attached to release version {releaseVersionId}"
+            );
+        }
     }
 
     private async Task<Either<ActionResult, DataBlockVersion>> GetDataBlockVersion(Guid dataBlockVersionId)

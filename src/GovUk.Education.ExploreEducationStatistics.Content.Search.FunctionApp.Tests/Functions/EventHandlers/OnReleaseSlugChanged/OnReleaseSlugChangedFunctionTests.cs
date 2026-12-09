@@ -12,9 +12,6 @@ public class OnReleaseSlugChangedFunctionTests
     private OnReleaseSlugChangedFunction GetSut() =>
         new(new EventGridEventHandler(new NullLogger<EventGridEventHandler>()));
 
-    [Fact]
-    public void Can_instantiate_Sut() => Assert.NotNull(GetSut());
-
     [Theory]
     [MemberData(nameof(TheoryDatas.Blank.Bools), MemberType = typeof(TheoryDatas.Blank))]
     public async Task GivenEvent_WhenPayloadContainsPublicationSlug_ThenRefreshReleaseDocumentMessageDtoReturned(

@@ -400,27 +400,12 @@ Get public second release link
 Verify newly published release is public
     user navigates to public release page    ${PUBLIC_RELEASE_2_LINK}    ${PUBLICATION_NAME}    ${RELEASE_2_NAME}
 
-User navigates to data catalogue page
-    user navigates to data catalogue page on public frontend
+User navigates to the new API data set version page from the release page
+    user goes to explore and download data and navigates to data set details page    ${SUBJECT_2_NAME}
 
-Search for the new API data set version
-    user clicks element    name:search
-    user presses keys    ${PUBLICATION_NAME}
-    user clicks radio    API data sets only
-
-    user waits until page finishes loading
-    user clicks radio    Newest
-
-    user checks summary list contains    Status    This is the latest data
-    ...    testid:data-set-file-summary-${SUBJECT_2_NAME}
-    user checks summary list contains    Status    Available by API
-    ...    testid:data-set-file-summary-${SUBJECT_2_NAME}
-    user checks page contains link    ${SUBJECT_2_NAME}
-
-User clicks on the new data set version link
-    user clicks link containing text    ${SUBJECT_2_NAME}
-    user waits until page finishes loading
-    user waits until h1 is visible    ${SUBJECT_2_NAME}
+User verifies the new API data set version is the latest data and available by API
+    user checks element contains    testid:data-set-file-info-row    Latest data    exact_match=${True}
+    user checks data set page shows API data set version    1.1
 
 User checks relevant headings exist on the data set details page
     user waits until h2 is visible    Data set details

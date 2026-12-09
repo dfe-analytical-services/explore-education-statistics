@@ -71,6 +71,11 @@ export interface SearchDataPageQuery {
   page?: number;
   publicationId?: string | string[];
   releaseType?: ReleaseType | ReleaseType[];
+  /**
+   * Not exposed as a user-selectable filter. Set by links to the data sets
+   * of a specific release version, e.g. from a release's explore data page.
+   */
+  releaseVersionId?: string;
   search?: string;
   sortBy?: PublicationSortOption;
   themeId?: string | string[];
@@ -102,6 +107,13 @@ const SearchDataPage: NextPage = () => {
 
   const currentRoute = router.pathname as RoutePath;
   const isPublicationsSearch = currentRoute.includes('search-releases');
+
+  const analyticsCategory = isPublicationsSearch
+    ? 'Find statistics and data'
+    : 'Data catalogue';
+  const analyticsResultsName = isPublicationsSearch
+    ? 'Publications'
+    : 'Data sets';
 
   const { publicationsQuery, dataSetsQuery } = getSearchQueries(
     router.query,
@@ -181,6 +193,7 @@ const SearchDataPage: NextPage = () => {
     organisationIds,
     publicationIds,
     releaseTypes,
+    releaseVersionId,
     search,
     sortBy,
     themeIds,
@@ -238,9 +251,16 @@ const SearchDataPage: NextPage = () => {
     publicationIds?.includes(publication.id),
   );
 
+  const isFilteredByRelease = !isPublicationsSearch && !!releaseVersionId;
+  // The release title isn't known without an extra request,
+  // so take it from the results when there are any or use the ID.
+  const selectedReleaseTitle = dataSets[0]?.release.title ?? releaseVersionId;
+
   const isFilteredByDataSetType =
     !isPublicationsSearch && dataSetType === 'api';
-  const isFilteredAllReleases = !isPublicationsSearch && !latestDataOnly;
+  // Filtering by a release ignores the latest data only filter.
+  const isFilteredAllReleases =
+    !isPublicationsSearch && !latestDataOnly && !isFilteredByRelease;
   const isFilteredByGeographicLevel =
     !isPublicationsSearch && selectedGeographicLevels.length > 0;
   const isFilteredByPublicationId =
@@ -254,7 +274,8 @@ const SearchDataPage: NextPage = () => {
     isFilteredByDataSetType ||
     isFilteredAllReleases ||
     isFilteredByGeographicLevel ||
-    isFilteredByPublicationId;
+    isFilteredByPublicationId ||
+    isFilteredByRelease;
 
   const filteredByString = compact(
     [
@@ -268,6 +289,7 @@ const SearchDataPage: NextPage = () => {
       isFilteredByPublicationId
         ? [...selectedPublications.map(p => p.title)]
         : undefined,
+      isFilteredByRelease ? selectedReleaseTitle : undefined,
       isFilteredByDataSetType ? 'API data sets only' : undefined,
       isFilteredAllReleases ? 'All releases' : undefined,
     ].flat(),
@@ -308,6 +330,11 @@ const SearchDataPage: NextPage = () => {
   const handleCopyLink = async () => {
     await navigator.clipboard.writeText(window.location.href);
     showLinkCopied();
+
+    logEvent({
+      category: analyticsCategory,
+      action: 'Copy link clicked',
+    });
   };
 
   const handleSortBy = async (nextSortBy: PublicationSortOption) => {
@@ -317,8 +344,8 @@ const SearchDataPage: NextPage = () => {
     });
 
     logEvent({
-      category: 'Find statistics and data',
-      action: 'Publications sorted',
+      category: analyticsCategory,
+      action: `${analyticsResultsName} sorted`,
       label: nextSortBy,
     });
   };
@@ -338,8 +365,20 @@ const SearchDataPage: NextPage = () => {
       ...omit(router.query, 'page'),
     };
 
+    const addedFilters: { filterType: string; value: string }[] = [];
+    const removedFilters: { filterType: string; value: string }[] = [];
+
     // Apply batch updates
     Object.entries(updates).forEach(([key, values]) => {
+      const currentValues = getAsArray(router.query[key]) ?? [];
+
+      values
+        .filter(value => !currentValues.includes(value))
+        .forEach(value => addedFilters.push({ filterType: key, value }));
+      currentValues
+        .filter(value => !values.includes(value))
+        .forEach(value => removedFilters.push({ filterType: key, value }));
+
       if (values.length === 0) {
         newQuery = omit(newQuery, key);
       } else {
@@ -349,10 +388,26 @@ const SearchDataPage: NextPage = () => {
 
     await updateQueryParams(newQuery as SearchDataPageQuery);
 
-    logEvent({
-      category: 'Find statistics and data',
-      action: `Data filtered by themes or release`,
-    });
+    // Selecting a theme or publication can also deselect related ones,
+    // so only log the removals when nothing was added (i.e. the user
+    // unticked something) to reflect what the user actually did.
+    if (addedFilters.length > 0) {
+      addedFilters.forEach(({ filterType, value }) => {
+        logEvent({
+          category: analyticsCategory,
+          action: `${analyticsResultsName} filtered by ${filterType}`,
+          label: value,
+        });
+      });
+    } else {
+      removedFilters.forEach(({ filterType, value }) => {
+        logEvent({
+          category: analyticsCategory,
+          action: `Reset ${filterType} filter`,
+          label: value,
+        });
+      });
+    }
   };
 
   const handleChangeFilter = async ({
@@ -373,15 +428,18 @@ const SearchDataPage: NextPage = () => {
       sortBy: nextSortBy,
     };
 
-    // 3. Determine if this filter should be handled as an array (checkboxes) or a single string (radios/selects)
-    if (multiValueFilters.includes(filterType)) {
-      // Safely grab the current query param and ensure it's an array.
-      const currentParam = router.query[filterType] as
-        string | string[] | undefined;
-      const currentValues = getAsArray(currentParam) ?? [];
+    // Safely grab the current query param and ensure it's an array.
+    const currentParam = router.query[filterType] as
+      string | string[] | undefined;
+    const currentValues = getAsArray(currentParam) ?? [];
+    const isMultiValueFilter = multiValueFilters.includes(filterType);
+    // Unticking a checkbox or removing a filter tag deselects the value.
+    const isRemoval = isMultiValueFilter && currentValues.includes(nextValue);
 
+    // 3. Determine if this filter should be handled as an array (checkboxes) or a single string (radios/selects)
+    if (isMultiValueFilter) {
       let updatedValues: string[];
-      if (currentValues.includes(nextValue)) {
+      if (isRemoval) {
         // Remove it if already selected
         updatedValues = currentValues.filter(v => v !== nextValue);
       } else {
@@ -403,11 +461,19 @@ const SearchDataPage: NextPage = () => {
       newQuery[filterType] = nextValue;
     }
 
+    // Latest data only can't apply to a specific release version,
+    // so switching to it removes the release filter.
+    if (filterType === 'latestDataOnly' && nextValue === 'true') {
+      newQuery = omit(newQuery, 'releaseVersionId');
+    }
+
     await updateQueryParams(newQuery as SearchDataPageQuery);
 
     logEvent({
-      category: 'Find statistics and data',
-      action: `Publications filtered by ${filterType}`,
+      category: analyticsCategory,
+      action: isRemoval
+        ? `Reset ${filterType} filter`
+        : `${analyticsResultsName} filtered by ${filterType}`,
       label: nextValue,
     });
   };
@@ -433,7 +499,7 @@ const SearchDataPage: NextPage = () => {
     await updateQueryParams(newParams);
 
     logEvent({
-      category: 'Find statistics and data',
+      category: analyticsCategory,
       action: `Reset ${filterType} filter`,
     });
   };
@@ -553,7 +619,7 @@ const SearchDataPage: NextPage = () => {
               geographicLevels={geographicLevels}
               geographicLevelOptions={geographicLevelOptions}
               includeDataFilters={!isPublicationsSearch}
-              latestDataOnly={latestDataOnly}
+              latestDataOnly={latestDataOnly && !isFilteredByRelease}
               organisationIds={organisationIds}
               organisationOptions={organisationOptions}
               publicationIds={publicationIds}
@@ -579,7 +645,7 @@ const SearchDataPage: NextPage = () => {
                 geographicLevels={geographicLevels}
                 geographicLevelOptions={geographicLevelOptions}
                 includeDataFilters={!isPublicationsSearch}
-                latestDataOnly={latestDataOnly}
+                latestDataOnly={latestDataOnly && !isFilteredByRelease}
                 organisationIds={organisationIds}
                 organisationOptions={organisationOptions}
                 publicationIds={publicationIds}
@@ -679,6 +745,16 @@ const SearchDataPage: NextPage = () => {
                     }
                   />
                 ))}
+
+              {isFilteredByRelease && (
+                <FilterResetButton
+                  filterType="Release"
+                  name={selectedReleaseTitle}
+                  onClick={() =>
+                    handleResetFilter({ filterType: 'releaseVersionId' })
+                  }
+                />
+              )}
 
               {selectedReleaseTypes.map(rt => (
                 <FilterResetButton
@@ -808,7 +884,7 @@ const SearchDataPage: NextPage = () => {
                   // otherwise the wrong page number is announced.
                   setPageTitle(`${defaultPageTitle} - page ${pageNumber}`);
                   logEvent({
-                    category: 'Find statistics and data',
+                    category: analyticsCategory,
                     action: `Pagination clicked`,
                     label: `Page ${pageNumber}`,
                   });
@@ -817,10 +893,9 @@ const SearchDataPage: NextPage = () => {
             )}
           </LoadingSpinner>
 
-          {(isPublicationsSearch && publications.length > 0) ||
-            (!isPublicationsSearch && dataSets.length > 0 && (
-              <BackToTopLink className="govuk-!-margin-top-7" />
-            ))}
+          {totalResults > 0 && (
+            <BackToTopLink className="govuk-!-margin-top-7" />
+          )}
         </div>
       </div>
     </Page>

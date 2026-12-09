@@ -902,18 +902,20 @@ public class ReleaseAmendmentServiceTests
         Assert.Equal(originalFootnote.Order, newFootnote.Order);
 
         Assert.Equal(
-            originalFootnote.Filters.SelectNullSafe(f => f.FilterId),
-            newFootnote.Filters.SelectNullSafe(f => f.FilterId)
+            originalFootnote.Filters.SelectNullSafe(f => (f.FilterId, f.SubjectId)),
+            newFootnote.Filters.SelectNullSafe(f => (f.FilterId, f.SubjectId))
         );
 
         Assert.Equal(
-            originalFootnote.FilterGroups.SelectNullSafe(f => f.FilterGroupId),
-            newFootnote.FilterGroups.SelectNullSafe(f => f.FilterGroupId)
+            originalFootnote.FilterGroups.SelectNullSafe(f => (f.FilterGroupId, f.FilterId, f.SubjectId)),
+            newFootnote.FilterGroups.SelectNullSafe(f => (f.FilterGroupId, f.FilterId, f.SubjectId))
         );
 
         Assert.Equal(
-            originalFootnote.FilterItems.SelectNullSafe(f => f.FilterItemId),
-            newFootnote.FilterItems.SelectNullSafe(f => f.FilterItemId)
+            originalFootnote.FilterItems.SelectNullSafe(f =>
+                (f.FilterItemId, f.FilterGroupId, f.FilterId, f.SubjectId)
+            ),
+            newFootnote.FilterItems.SelectNullSafe(f => (f.FilterItemId, f.FilterGroupId, f.FilterId, f.SubjectId))
         );
 
         Assert.Equal(
@@ -922,8 +924,8 @@ public class ReleaseAmendmentServiceTests
         );
 
         Assert.Equal(
-            originalFootnote.Indicators.SelectNullSafe(f => f.IndicatorId),
-            newFootnote.Indicators.SelectNullSafe(f => f.IndicatorId)
+            originalFootnote.Indicators.SelectNullSafe(f => (f.IndicatorId, f.IndicatorGroupId, f.SubjectId)),
+            newFootnote.Indicators.SelectNullSafe(f => (f.IndicatorId, f.IndicatorGroupId, f.SubjectId))
         );
     }
 

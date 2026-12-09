@@ -14,9 +14,6 @@ public class HealthCheckFunctionTests
         new(strategies, new NullLogger<HealthCheckFunction>());
 
     [Fact]
-    public void Can_instantiate_sut() => Assert.NotNull(GetSut([]));
-
-    [Fact]
     public async Task WhenStrategiesAreAllHealthy_ThenHealthCheckIsHealthy()
     {
         // ARRANGE

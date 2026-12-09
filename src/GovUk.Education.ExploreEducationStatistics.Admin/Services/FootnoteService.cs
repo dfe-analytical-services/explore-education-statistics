@@ -3,7 +3,6 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Requests;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
-using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
@@ -11,6 +10,7 @@ using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using static GovUk.Education.ExploreEducationStatistics.Common.Utils.ComparerUtils;
@@ -29,6 +29,7 @@ public class FootnoteService : IFootnoteService
     private readonly IDataBlockService _dataBlockService;
     private readonly IFootnoteRepository _footnoteRepository;
     private readonly IReleaseSubjectRepository _releaseSubjectRepository;
+    private readonly IStorageDataSetResolver _storageDataSetResolver;
 
     public FootnoteService(
         StatisticsDbContext context,
@@ -37,7 +38,8 @@ public class FootnoteService : IFootnoteService
         IDataBlockService dataBlockService,
         IFootnoteRepository footnoteRepository,
         IReleaseSubjectRepository releaseSubjectRepository,
-        IPersistenceHelper<StatisticsDbContext> statisticsPersistenceHelper
+        IPersistenceHelper<StatisticsDbContext> statisticsPersistenceHelper,
+        IStorageDataSetResolver storageDataSetResolver
     )
     {
         _context = context;
@@ -47,6 +49,7 @@ public class FootnoteService : IFootnoteService
         _footnoteRepository = footnoteRepository;
         _releaseSubjectRepository = releaseSubjectRepository;
         _statisticsPersistenceHelper = statisticsPersistenceHelper;
+        _storageDataSetResolver = storageDataSetResolver;
     }
 
     public async Task<Either<ActionResult, Footnote>> CreateFootnote(
@@ -62,8 +65,8 @@ public class FootnoteService : IFootnoteService
         return await _contentPersistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
-            .OnSuccessDo(() =>
-                CheckSubjectsFiltersAndIndicatorsAreLinkedToRelease(
+            .OnSuccess(_ =>
+                CreateFootnoteLinks(
                     releaseVersionId,
                     subjectIds,
                     filterIds,
@@ -72,7 +75,7 @@ public class FootnoteService : IFootnoteService
                     indicatorIds
                 )
             )
-            .OnSuccess(async () =>
+            .OnSuccess(async footnoteLinks =>
             {
                 var currentMaxOrder = await _context
                     .Footnote.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
@@ -83,10 +86,10 @@ public class FootnoteService : IFootnoteService
                 var footnote = await _footnoteRepository.CreateFootnote(
                     releaseVersionId,
                     content,
-                    filterIds: filterIds,
-                    filterGroupIds: filterGroupIds,
-                    filterItemIds: filterItemIds,
-                    indicatorIds: indicatorIds,
+                    filterLinks: footnoteLinks.Filters,
+                    filterGroupLinks: footnoteLinks.FilterGroups,
+                    filterItemLinks: footnoteLinks.FilterItems,
+                    indicatorLinks: footnoteLinks.Indicators,
                     subjectIds: subjectIds,
                     order
                 );
@@ -130,7 +133,7 @@ public class FootnoteService : IFootnoteService
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(_ =>
-                CheckSubjectsFiltersAndIndicatorsAreLinkedToRelease(
+                CreateFootnoteLinks(
                     releaseVersionId,
                     subjectIds,
                     filterIds,
@@ -139,23 +142,27 @@ public class FootnoteService : IFootnoteService
                     indicatorIds
                 )
             )
-            .OnSuccess(_ =>
+            .OnSuccessCombineWith(_ =>
                 _statisticsPersistenceHelper.CheckEntityExists<Footnote>(
                     footnoteId,
                     query => HydrateFootnote(query).Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
                 )
             )
-            .OnSuccess(async footnote =>
+            .OnSuccess(async footnoteLinksAndFootnote =>
             {
+                var (footnoteLinks, footnote) = footnoteLinksAndFootnote;
+
                 _context.Update(footnote);
 
                 footnote.Content = content;
 
-                UpdateFilterLinks(footnote, filterIds);
-                UpdateFilterGroupLinks(footnote, filterGroupIds);
-                UpdateFilterItemLinks(footnote, filterItemIds);
-                UpdateIndicatorLinks(footnote, indicatorIds);
-                UpdateSubjectLinks(footnote, subjectIds);
+                footnote.Filters = footnoteLinks.Filters;
+                footnote.FilterGroups = footnoteLinks.FilterGroups;
+                footnote.FilterItems = footnoteLinks.FilterItems;
+                footnote.Indicators = footnoteLinks.Indicators;
+                footnote.Subjects = subjectIds
+                    .Select(subjectId => new SubjectFootnote { SubjectId = subjectId })
+                    .ToList();
 
                 await _context.SaveChangesAsync();
                 return await _footnoteRepository.GetFootnote(footnoteId);
@@ -213,75 +220,6 @@ public class FootnoteService : IFootnoteService
             .OnSuccess(async _ => await _footnoteRepository.GetFootnotes(releaseVersionId));
     }
 
-    private List<SubjectFootnote> CreateSubjectLinks(Guid footnoteId, IReadOnlyCollection<Guid> subjectIds)
-    {
-        return subjectIds.Select(id => new SubjectFootnote { FootnoteId = footnoteId, SubjectId = id }).ToList();
-    }
-
-    private List<FilterFootnote> CreateFilterLinks(Guid footnoteId, IReadOnlyCollection<Guid> filterIds)
-    {
-        return filterIds.Select(id => new FilterFootnote { FootnoteId = footnoteId, FilterId = id }).ToList();
-    }
-
-    private List<FilterGroupFootnote> CreateFilterGroupLinks(Guid footnoteId, IReadOnlyCollection<Guid> filterGroupIds)
-    {
-        return filterGroupIds
-            .Select(id => new FilterGroupFootnote { FootnoteId = footnoteId, FilterGroupId = id })
-            .ToList();
-    }
-
-    private List<FilterItemFootnote> CreateFilterItemLinks(Guid footnoteId, IReadOnlyCollection<Guid> filterItemIds)
-    {
-        return filterItemIds
-            .Select(id => new FilterItemFootnote { FootnoteId = footnoteId, FilterItemId = id })
-            .ToList();
-    }
-
-    private List<IndicatorFootnote> CreateIndicatorsLinks(Guid footnoteId, IReadOnlyCollection<Guid> indicatorIds)
-    {
-        return indicatorIds.Select(id => new IndicatorFootnote { FootnoteId = footnoteId, IndicatorId = id }).ToList();
-    }
-
-    private void UpdateFilterLinks(Footnote footnote, IReadOnlyCollection<Guid> filterIds)
-    {
-        if (!SequencesAreEqualIgnoringOrder(footnote.Filters.Select(link => link.FilterId), filterIds))
-        {
-            footnote.Filters = CreateFilterLinks(footnote.Id, filterIds);
-        }
-    }
-
-    private void UpdateFilterGroupLinks(Footnote footnote, IReadOnlyCollection<Guid> filterGroupIds)
-    {
-        if (!SequencesAreEqualIgnoringOrder(footnote.FilterGroups.Select(link => link.FilterGroupId), filterGroupIds))
-        {
-            footnote.FilterGroups = CreateFilterGroupLinks(footnote.Id, filterGroupIds);
-        }
-    }
-
-    private void UpdateFilterItemLinks(Footnote footnote, IReadOnlyCollection<Guid> filterItemIds)
-    {
-        if (!SequencesAreEqualIgnoringOrder(footnote.FilterItems.Select(link => link.FilterItemId), filterItemIds))
-        {
-            footnote.FilterItems = CreateFilterItemLinks(footnote.Id, filterItemIds);
-        }
-    }
-
-    private void UpdateIndicatorLinks(Footnote footnote, IReadOnlyCollection<Guid> indicatorIds)
-    {
-        if (!SequencesAreEqualIgnoringOrder(footnote.Indicators.Select(link => link.IndicatorId), indicatorIds))
-        {
-            footnote.Indicators = CreateIndicatorsLinks(footnote.Id, indicatorIds);
-        }
-    }
-
-    private void UpdateSubjectLinks(Footnote footnote, IReadOnlyCollection<Guid> subjectIds)
-    {
-        if (!SequencesAreEqualIgnoringOrder(footnote.Subjects.Select(link => link.SubjectId), subjectIds))
-        {
-            footnote.Subjects = CreateSubjectLinks(footnote.Id, subjectIds);
-        }
-    }
-
     private static IQueryable<Footnote> HydrateFootnote(IQueryable<Footnote> query)
     {
         return query
@@ -310,7 +248,7 @@ public class FootnoteService : IFootnoteService
         return Unit.Instance;
     }
 
-    private async Task<Either<ActionResult, Unit>> CheckSubjectsFiltersAndIndicatorsAreLinkedToRelease(
+    private async Task<Either<ActionResult, FootnoteLinks>> CreateFootnoteLinks(
         Guid releaseVersionId,
         IReadOnlySet<Guid> subjectIds,
         IReadOnlySet<Guid> filterIds,
@@ -319,122 +257,154 @@ public class FootnoteService : IFootnoteService
         IReadOnlySet<Guid> indicatorIds
     )
     {
-        var releaseSubjects = await _releaseSubjectRepository.FindAll(releaseVersionId, HydrateReleaseSubjects);
-
-        if (
-            !AllSpecifiedSubjectsAreLinkedToRelease(subjectIds, releaseSubjects)
-            || !AllSpecifiedFiltersAreLinkedToRelease(filterIds, releaseSubjects)
-            || !AllSpecifiedFilterGroupsAreLinkedToRelease(filterGroupIds, releaseSubjects)
-            || !AllSpecifiedFilterItemsAreLinkedToRelease(filterItemIds, releaseSubjects)
-            || !AllSpecifiedIndicatorsAreLinkedToRelease(indicatorIds, releaseSubjects)
-        )
-        {
-            return new StatusCodeResult(StatusCodes.Status500InternalServerError);
-        }
-
-        return Unit.Instance;
-    }
-
-    private IQueryable<ReleaseSubject> HydrateReleaseSubjects(IQueryable<ReleaseSubject> queryable)
-    {
-        return queryable
-            .Include(rs => rs.Subject)
-                .ThenInclude(s => s.IndicatorGroups)
-                    .ThenInclude(ig => ig.Indicators)
-            .Include(rs => rs.Subject)
-                .ThenInclude(s => s.Filters)
-                    .ThenInclude(f => f.FilterGroups)
-                        .ThenInclude(fg => fg.FilterItems);
-    }
-
-    private static bool AllSpecifiedSubjectsAreLinkedToRelease(
-        IReadOnlySet<Guid> subjectIds,
-        IReadOnlyList<ReleaseSubject> releaseSubjects
-    )
-    {
-        if (!subjectIds.Any())
-        {
-            return true;
-        }
-
-        IReadOnlyList<Guid> releaseSubjectIds = releaseSubjects.Select(rs => rs.SubjectId).ToList();
-
-        return releaseSubjectIds.ContainsAll(subjectIds);
-    }
-
-    private static bool AllSpecifiedFiltersAreLinkedToRelease(
-        IReadOnlySet<Guid> filterIds,
-        IReadOnlyList<ReleaseSubject> releaseSubjects
-    )
-    {
-        if (!filterIds.Any())
-        {
-            return true;
-        }
-
-        IReadOnlyList<Guid> releaseFilterIds = releaseSubjects
-            .SelectMany(rs => rs.Subject.Filters)
-            .Select(f => f.Id)
+        var releaseVersionSubjectIds = (await _releaseSubjectRepository.FindAll(releaseVersionId))
+            .Select(rs => rs.SubjectId)
             .ToList();
 
-        return releaseFilterIds.ContainsAll(filterIds);
-    }
-
-    private static bool AllSpecifiedFilterGroupsAreLinkedToRelease(
-        IReadOnlySet<Guid> filterGroupIds,
-        IReadOnlyList<ReleaseSubject> releaseSubjects
-    )
-    {
-        if (!filterGroupIds.Any())
+        var unlinkedSubjectIds = subjectIds.Except(releaseVersionSubjectIds).ToList();
+        if (unlinkedSubjectIds.Count > 0)
         {
-            return true;
+            return ValidationResult(
+                ValidationMessages.GenerateErrorFootnoteSubjectNotAttachedToRelease(
+                    releaseVersionId,
+                    unlinkedSubjectIds
+                )
+            );
         }
 
-        IReadOnlyList<Guid> releaseFilterGroupIds = releaseSubjects
-            .SelectMany(rs => rs.Subject.Filters)
-            .SelectMany(f => f.FilterGroups)
-            .Select(fg => fg.Id)
-            .ToList();
+        var footnoteLinks = new FootnoteLinks(Filters: [], FilterGroups: [], FilterItems: [], Indicators: []);
 
-        return releaseFilterGroupIds.ContainsAll(filterGroupIds);
-    }
+        // We look for these specified ids in the release's datasets, stopping when all have been found
+        var unlinkedFilterIds = filterIds.ToHashSet();
+        var unlinkedFilterGroupIds = filterGroupIds.ToHashSet();
+        var unlinkedFilterItemIds = filterItemIds.ToHashSet();
+        var unlinkedIndicatorIds = indicatorIds.ToHashSet();
 
-    private static bool AllSpecifiedFilterItemsAreLinkedToRelease(
-        IReadOnlySet<Guid> filterItemIds,
-        IReadOnlyList<ReleaseSubject> releaseSubjects
-    )
-    {
-        if (!filterItemIds.Any())
+        foreach (var subjectId in releaseVersionSubjectIds)
         {
-            return true;
+            if (AllLinked())
+            {
+                break;
+            }
+
+            var dataSet = await _storageDataSetResolver.Resolve(subjectId);
+
+            var filterGroupsOrItemsUnlinked = unlinkedFilterGroupIds.Count > 0 || unlinkedFilterItemIds.Count > 0;
+
+            if (unlinkedFilterIds.Count > 0 || filterGroupsOrItemsUnlinked)
+            {
+                var filters = await dataSet.ListFilters(includeItems: filterGroupsOrItemsUnlinked);
+                LinkFilters(subjectId, filters);
+            }
+
+            if (unlinkedIndicatorIds.Count > 0)
+            {
+                var indicatorGroups = await dataSet.ListIndicatorGroups();
+                LinkIndicators(subjectId, indicatorGroups);
+            }
         }
 
-        IReadOnlyList<Guid> releaseFilterItemIds = releaseSubjects
-            .SelectMany(rs => rs.Subject.Filters)
-            .SelectMany(f => f.FilterGroups)
-            .SelectMany(fg => fg.FilterItems)
-            .Select(fi => fi.Id)
-            .ToList();
-
-        return releaseFilterItemIds.ContainsAll(filterItemIds);
-    }
-
-    private static bool AllSpecifiedIndicatorsAreLinkedToRelease(
-        IReadOnlySet<Guid> indicatorIds,
-        IReadOnlyList<ReleaseSubject> releaseSubjects
-    )
-    {
-        if (!indicatorIds.Any())
+        if (!AllLinked())
         {
-            return true;
+            return ValidationResult(
+                ValidationMessages.GenerateErrorFootnoteFilterOrIndicatorNotAttachedToRelease(
+                    releaseVersionId,
+                    unlinkedFilterIds,
+                    unlinkedFilterGroupIds,
+                    unlinkedFilterItemIds,
+                    unlinkedIndicatorIds
+                )
+            );
         }
 
-        IReadOnlyList<Guid> releaseIndicatorIds = releaseSubjects
-            .SelectMany(rs => rs.Subject.IndicatorGroups)
-            .SelectMany(ig => ig.Indicators)
-            .Select(i => i.Id)
-            .ToList();
+        return footnoteLinks;
 
-        return releaseIndicatorIds.ContainsAll(indicatorIds);
+        bool AllLinked() =>
+            unlinkedFilterIds.Count == 0
+            && unlinkedFilterGroupIds.Count == 0
+            && unlinkedFilterItemIds.Count == 0
+            && unlinkedIndicatorIds.Count == 0;
+
+        void LinkFilters(Guid subjectId, List<Filter> filters)
+        {
+            var filterGroups = filters.SelectMany(filter => filter.FilterGroups).ToList();
+
+            foreach (var filter in filters)
+            {
+                if (unlinkedFilterIds.Remove(filter.Id))
+                {
+                    footnoteLinks.Filters.Add(new FilterFootnote { FilterId = filter.Id, SubjectId = subjectId });
+                }
+            }
+
+            foreach (var filterGroup in filterGroups)
+            {
+                if (unlinkedFilterGroupIds.Remove(filterGroup.Id))
+                {
+                    footnoteLinks.FilterGroups.Add(
+                        new FilterGroupFootnote
+                        {
+                            FilterGroupId = filterGroup.Id,
+                            FilterId = filterGroup.FilterId,
+                            SubjectId = subjectId,
+                        }
+                    );
+                }
+            }
+
+            var filterItems = filterGroups.SelectMany(
+                filterGroup => filterGroup.FilterItems,
+                (filterGroup, filterItem) => (FilterGroup: filterGroup, FilterItem: filterItem)
+            );
+
+            foreach (var (filterGroup, filterItem) in filterItems)
+            {
+                if (unlinkedFilterItemIds.Remove(filterItem.Id))
+                {
+                    footnoteLinks.FilterItems.Add(
+                        new FilterItemFootnote
+                        {
+                            FilterItemId = filterItem.Id,
+                            FilterGroupId = filterGroup.Id,
+                            FilterId = filterGroup.FilterId,
+                            SubjectId = subjectId,
+                        }
+                    );
+                }
+            }
+        }
+
+        void LinkIndicators(Guid subjectId, List<IndicatorGroup> indicatorGroups)
+        {
+            var indicators = indicatorGroups.SelectMany(
+                indicatorGroup => indicatorGroup.Indicators,
+                (indicatorGroup, indicator) => (IndicatorGroup: indicatorGroup, Indicator: indicator)
+            );
+
+            foreach (var (indicatorGroup, indicator) in indicators)
+            {
+                if (unlinkedIndicatorIds.Remove(indicator.Id))
+                {
+                    footnoteLinks.Indicators.Add(
+                        new IndicatorFootnote
+                        {
+                            IndicatorId = indicator.Id,
+                            IndicatorGroupId = indicatorGroup.Id,
+                            SubjectId = subjectId,
+                        }
+                    );
+                }
+            }
+        }
     }
+
+    /// <summary>
+    /// The links from a footnote to each filter, filter group, filter item and indicator it applies to.
+    /// </summary>
+    private record FootnoteLinks(
+        List<FilterFootnote> Filters,
+        List<FilterGroupFootnote> FilterGroups,
+        List<FilterItemFootnote> FilterItems,
+        List<IndicatorFootnote> Indicators
+    );
 }
