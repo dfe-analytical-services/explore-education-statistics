@@ -4,4 +4,3 @@ CREATE TABLE filter_options(id INTEGER PRIMARY KEY, "label" VARCHAR, public_id V
 CREATE TABLE indicators(id VARCHAR PRIMARY KEY, "column" VARCHAR, "label" VARCHAR, unit VARCHAR, decimal_places TINYINT);;
 CREATE TABLE location_options(id INTEGER PRIMARY KEY, "label" VARCHAR, "level" VARCHAR, public_id VARCHAR, code VARCHAR, old_code VARCHAR, urn VARCHAR, laestab VARCHAR, ukprn VARCHAR);;
 CREATE TABLE time_periods(id INTEGER PRIMARY KEY, period VARCHAR, identifier VARCHAR);;
-
