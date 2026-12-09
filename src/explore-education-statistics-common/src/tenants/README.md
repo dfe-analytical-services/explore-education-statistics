@@ -1,0 +1,153 @@
+# Branding
+
+The service can run under more than one brand, such as explore education statistics (EES) and
+explore government statistics (EGS). Each deployed environment shows one brand. A brand sets the
+service name, the organisation that runs it, contact details, related services, and some optional
+sections such as statistical policy enquiries.
+
+In the code, a brand is called a **tenant**.
+
+## Where things live
+
+| What | Where |
+|---|---|
+| The `Tenant` type and the `TenantKey` union | `types.ts` |
+| One file per brand, e.g. `eesTenant.ts`, `egsTenant.ts` | this folder |
+| The `tenants` lookup, `defaultTenantKey`, `isTenantKey()` and `getTenant()` | `index.ts` |
+| `TenantContextProvider` and `useTenant()` | `src/explore-education-statistics-common/src/contexts/TenantContext.tsx` |
+| Test brands: `testTenant`, `minimalTestTenant` and `fullTestTenant` | `src/explore-education-statistics-common/test/testTenant.ts` |
+
+EES is the default brand.
+
+## Using the brand in code
+
+- **In React components**, use `useTenant()`. It throws if there's no `TenantContextProvider`
+  above it. The context has no default value, so every app must wrap itself in a
+  `TenantContextProvider`.
+- **In the public frontend outside React**, e.g. metadata builders, use `getCurrentTenant()` from
+  `src/explore-education-statistics-frontend/src/utils/getCurrentTenant.ts`.
+- **Admin** always uses the EES brand for now. Its `App.tsx` passes `eesTenant` to the provider.
+
+Never hard-code brand text such as the service name, the organisation's name or contact
+details. Read them from the tenant instead.
+
+### Choosing the right field
+
+| Field | Use it for | EES example |
+|---|---|---|
+| `service.nameStartSentence` | Standalone, at the start of a sentence or heading, or after a hyphen | "Explore education statistics" |
+| `service.nameMidSentence` | Mid-sentence | "contact the explore education statistics team" |
+| `service.subjectStartSentence` | The subject the statistics cover, at the start of a sentence, heading or link text | "Education" in "Education statistics: glossary" |
+| `service.subjectMidSentence` | The subject the statistics cover, mid-sentence | "education" in "a repository for education statistics" |
+| `organisation.name` | Labels, modifiers and metadata | "official Department for Education statistics" |
+| `organisation.nameWithArticleStartSentence` | Running text, at the start of a sentence. Includes "The" where the organisation takes one. | "The Department for Education is…" |
+| `organisation.nameWithArticleMidSentence` | Running text, mid-sentence. Includes "the" where the organisation takes one. | "operated by the Department for Education" |
+| `organisation.acronym` | Optional. Show it only when present, e.g. as " (DfE)". | "DfE" |
+| `formatOrganisationPossessive()` in `utils/` | The possessive. Uses the acronym if there is one, otherwise the name with its article. | "DfE's", "the Test Organisation's" |
+
+Text that appears at the start of a sentence and mid-sentence comes as a pair of fields, so
+templates never need to change a brand's capitalisation.
+
+Service names leave out the word "service", so add it where needed, e.g. "The {name} service is
+operated by...".
+
+### Optional sections
+
+These fields are optional. When a brand leaves one out, hide the section that uses it rather than
+showing placeholder text:
+
+- `relatedServices`
+- `userResearchBanner`
+- `organisation.publicEnquiries`
+- `pressOffice`
+- `headOfProfession`
+- `freedomOfInformationUrl`
+- `officialStatisticsStandardsUrl`
+
+## Brands are public
+
+Every brand is bundled into the public site and sent to the browser. Only add fields that are safe
+to publish. Any Admin-only brand settings must go in the Admin project, not in the common `Tenant`
+type.
+
+A test in `__tests__/index.test.ts` checks that every brand only has fields from an agreed public
+list, to avoid brnading details from other brandable sources leaking into browsers e.g. strings
+specifically from Admin.
+
+## Adding a brand
+
+1. Add the brand's key to `TenantKey` in `types.ts`.
+2. Add `<key>Tenant.ts` to this folder, typed with `as const satisfies Tenant`, so that a missing
+   or unknown field fails type-checking.
+3. Register it in `tenants` in `index.ts`.
+4. Add the key to the `@allowed` list of the `tenant` parameter in each app's app settings Bicep
+   file under `infrastructure/templates/main-app-release/appsettings/`. At the moment only the
+   public site has one: `public-site/public-site-appsettings.bicep`.
+
+The existing tests in `__tests__/index.test.ts` cover every brand in `tenants` automatically.
+
+## Adding a field
+
+1. Add it to `Tenant` or one of its nested types in `types.ts`. If the section it supports can be hidden, make it optional.
+2. Add a value to every brand's `.ts` file.
+3. If it's a new top-level field for the public site, add it to `publicTenantFields` in 
+`__tests__/index.test.ts`. That list is the record of what's allowed to be public.
+4. Add it to the test brands in `testTenant.ts`. `fullTestTenant` should always include every optional field.
+
+## Testing with a brand
+
+The common `render()` helper in `@common-test/render` wraps components in a
+`TenantContextProvider`. It uses EES unless you pass a different brand:
+
+```tsx
+render(<ContactPage />, { tenant: testTenant });
+```
+
+Test with a non-EES brand when text comes from the brand, so the test fails if the text is
+hard-coded:
+
+- `testTenant` leaves out all the optional top-level sections.
+- `minimalTestTenant` also leaves out the organisation's acronym and public enquiries.
+- `fullTestTenant` has every optional section.
+
+## Choosing an environment's brand
+
+### Locally
+
+The public frontend reads the brand key from the `TENANT` environment variable, which is `ees` in
+`src/explore-education-statistics-frontend/.env`. To run as another brand, set it in `.env.local`
+and restart the frontend:
+
+```
+TENANT=egs
+```
+
+### Deployed environments
+
+1. The main application release pipeline reads a `tenant` variable for each environment. The
+   environment's variable group can set it. If it doesn't, the default of `ees` in
+   `infrastructure/templates/main-app-release/ci/stages/deploy.yml` applies.
+2. The public site's deploy job passes it to the `tenant` parameter of
+   `public-site-appsettings.bicep`.
+3. The Bicep sets it as the public site's `TENANT` app setting.
+
+To change an environment's brand, set `tenant` in its variable group and redeploy.
+
+### Unknown brand keys
+
+- **In a deployment**, a key that isn't in the Bicep `@allowed` list fails the deploy at template
+  validation, before any app settings change. A blank `tenant` in a variable group fails the same
+  way.
+- **If `TENANT` is set some other way**, e.g. edited by hand in the app settings or mistyped in
+  `.env.local`, the public site still starts and shows the EES brand.
+  `src/explore-education-statistics-frontend/src/instrumentation.ts` logs an error once at startup,
+  which reaches App Insights as an exception.
+
+## Production always uses EES
+
+Production must only ever show the EES brand. The app settings Bicep enforces this by using `ees` in
+Production, ignoring whatever `tenant` is set to:
+
+```bicep
+var validatedTenant = environmentName == 'Production' ? 'ees' : tenant
+```
