@@ -8,6 +8,7 @@ import js from "@eslint/js";
 import {FlatCompat} from "@eslint/eslintrc";
 import nextPlugin from '@next/eslint-plugin-next'
 import * as airbnbExtendedLegacy from "eslint-config-airbnb-extended/legacy";
+import noTenantSpecificText from "./eslint-rules/no-tenant-specific-text.mjs";
 
 const filename = fileURLToPath(import.meta.url);
 const dirname = path.dirname(filename);
@@ -213,6 +214,30 @@ export default defineConfig([
     },
 
 
+  },
+  {
+    // Text specific to one brand (tenant) must come from the brand config.
+    // See src/explore-education-statistics-common/src/tenants/README.md.
+    files: [
+      "src/explore-education-statistics-frontend/src/**/*.tsx",
+      "src/explore-education-statistics-common/src/**/*.tsx",
+    ],
+    ignores: [
+      "**/__tests__/**",
+      "**/test/**",
+      "**/prototype*/**",
+      "**/prototypes/**",
+    ],
+    plugins: {
+      local: {
+        rules: {
+          "no-tenant-specific-text": noTenantSpecificText,
+        },
+      },
+    },
+    rules: {
+      "local/no-tenant-specific-text": "error",
+    },
   },
   {
     files: ["**/*.d.ts"],
