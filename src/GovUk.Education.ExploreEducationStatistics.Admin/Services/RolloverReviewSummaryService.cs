@@ -3,7 +3,6 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
-using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
@@ -115,57 +114,21 @@ public class RolloverReviewSummaryService(
             return [];
         }
 
-        var links = new List<(Guid FootnoteId, Guid SubjectId)>();
+        var links = await statisticsDbContext
+            .SubjectFootnote.Select(link => new { link.FootnoteId, link.SubjectId })
+            .Concat(statisticsDbContext.FilterFootnote.Select(link => new { link.FootnoteId, link.SubjectId }))
+            .Concat(statisticsDbContext.FilterGroupFootnote.Select(link => new { link.FootnoteId, link.SubjectId }))
+            .Concat(statisticsDbContext.FilterItemFootnote.Select(link => new { link.FootnoteId, link.SubjectId }))
+            .Concat(statisticsDbContext.IndicatorFootnote.Select(link => new { link.FootnoteId, link.SubjectId }))
+            .Where(link => footnoteIds.Contains(link.FootnoteId))
+            .ToListAsync();
 
-        links.AddRange(
-            (
-                await statisticsDbContext
-                    .SubjectFootnote.Where(link => footnoteIds.Contains(link.FootnoteId))
-                    .Select(link => new { link.FootnoteId, link.SubjectId })
-                    .ToListAsync()
-            ).Select(link => (link.FootnoteId, link.SubjectId))
-        );
-
-        links.AddRange(
-            (
-                await statisticsDbContext
-                    .FilterFootnote.Where(link => footnoteIds.Contains(link.FootnoteId))
-                    .Select(link => new { link.FootnoteId, link.SubjectId })
-                    .ToListAsync()
-            ).Select(link => (link.FootnoteId, link.SubjectId))
-        );
-
-        links.AddRange(
-            (
-                await statisticsDbContext
-                    .FilterGroupFootnote.Where(link => footnoteIds.Contains(link.FootnoteId))
-                    .Select(link => new { link.FootnoteId, link.SubjectId })
-                    .ToListAsync()
-            ).Select(link => (link.FootnoteId, link.SubjectId))
-        );
-
-        links.AddRange(
-            (
-                await statisticsDbContext
-                    .FilterItemFootnote.Where(link => footnoteIds.Contains(link.FootnoteId))
-                    .Select(link => new { link.FootnoteId, link.SubjectId })
-                    .ToListAsync()
-            ).Select(link => (link.FootnoteId, link.SubjectId))
-        );
-
-        links.AddRange(
-            (
-                await statisticsDbContext
-                    .IndicatorFootnote.Where(link => footnoteIds.Contains(link.FootnoteId))
-                    .Select(link => new { link.FootnoteId, link.SubjectId })
-                    .ToListAsync()
-            ).Select(link => (link.FootnoteId, link.SubjectId))
-        );
+        var subjectIdsByFootnoteId = links.ToLookup(link => link.FootnoteId, link => link.SubjectId);
 
         // A footnote with no links left still needs reviewing, so it's kept, with no data files to wait on.
         return footnoteIds.ToDictionary(
             footnoteId => footnoteId,
-            footnoteId => links.Where(link => link.FootnoteId == footnoteId).Select(link => link.SubjectId).ToHashSet()
+            footnoteId => subjectIdsByFootnoteId[footnoteId].ToHashSet()
         );
     }
 
