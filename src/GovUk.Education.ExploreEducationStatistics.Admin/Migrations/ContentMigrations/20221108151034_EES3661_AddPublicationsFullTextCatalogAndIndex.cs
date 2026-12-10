@@ -1,7 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using Microsoft.EntityFrameworkCore.Migrations;
-using static GovUk.Education.ExploreEducationStatistics.Admin.Migrations.MigrationConstants;
 
 #nullable disable
 
@@ -15,17 +13,33 @@ public partial class EES3661_AddPublicationsFullTextCatalogAndIndex : Migration
 
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        // Add a full-text catalog with an index on the Publications Summary and Title columns
-        migrationBuilder.SqlFromFile(
-            ContentMigrationsPath,
-            $"{MigrationId}_PublicationsFullTextCatalogAndIndex.sql",
-            suppressTransaction: true
-        );
+        // Intentionally a no-op migration.
+        //
+        // Full-text search via the database was removed in EES-6063 and EES-7966, whose migrations drop anything
+        // this migration created.
+        //
+        // EES-7966 also removed the SQL Server full-text search component from the database container used for
+        // local development. Skipping this migration means an empty database can be set up on a SQL Server
+        // instance that doesn't have the full-text search component installed.
+        //
+        // See the git history of this file for the original migration.
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("DROP FULLTEXT INDEX ON dbo.Publications", suppressTransaction: true);
-        migrationBuilder.Sql("DROP FULLTEXT CATALOG PublicationsFullTextCatalog", suppressTransaction: true);
+        migrationBuilder.Sql(
+            """
+            IF EXISTS (SELECT 1 FROM sys.fulltext_indexes WHERE object_id = OBJECT_ID(N'dbo.Publications'))
+                DROP FULLTEXT INDEX ON dbo.Publications;
+            """,
+            suppressTransaction: true
+        );
+        migrationBuilder.Sql(
+            """
+            IF EXISTS (SELECT 1 FROM sys.fulltext_catalogs WHERE name = N'PublicationsFullTextCatalog')
+                DROP FULLTEXT CATALOG PublicationsFullTextCatalog;
+            """,
+            suppressTransaction: true
+        );
     }
 }
