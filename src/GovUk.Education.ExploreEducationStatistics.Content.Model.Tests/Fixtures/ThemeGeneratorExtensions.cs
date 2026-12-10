@@ -52,6 +52,9 @@ public static class ThemeGeneratorExtensions
     public static Generator<Theme> WithTitle(this Generator<Theme> generator, string title) =>
         generator.ForInstance(s => s.SetTitle(title));
 
+    public static Generator<Theme> WithTenant(this Generator<Theme> generator, string tenant) =>
+        generator.ForInstance(s => s.SetTenant(tenant));
+
     public static InstanceSetters<Theme> SetSlug(this InstanceSetters<Theme> setters, string slug) =>
         setters.Set(t => t.Slug, slug);
 
@@ -60,4 +63,7 @@ public static class ThemeGeneratorExtensions
 
     public static InstanceSetters<Theme> SetTitle(this InstanceSetters<Theme> setters, string title) =>
         setters.Set(t => t.Title, title);
+
+    public static InstanceSetters<Theme> SetTenant(this InstanceSetters<Theme> setters, string tenant) =>
+        setters.Set(t => t.Tenant, tenant);
 }

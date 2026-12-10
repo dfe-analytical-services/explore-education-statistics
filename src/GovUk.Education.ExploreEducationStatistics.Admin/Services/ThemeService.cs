@@ -8,6 +8,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Secur
 using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
@@ -25,6 +26,7 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 
 public class ThemeService(
     IOptions<AppOptions> appOptions,
+    IOptions<TenantOptions> tenantOptions,
     ContentDbContext contentDbContext,
     IDataSetVersionRepository dataSetVersionRepository,
     IMapper mapper,
@@ -59,6 +61,7 @@ public class ThemeService(
                         Slug = created.Slug,
                         Summary = created.Summary,
                         Title = created.Title,
+                        Tenant = tenantOptions.Value.Key,
                     }
                 );
 

@@ -1,5 +1,6 @@
 import { getResourceNamesForEnvironment } from '../../../common/resource-names.bicep'
-import { secretRefsFromSecrets } from '../../../common/functions.bicep'
+import { secretRefsFromSecrets, validatedTenant } from '../../../common/functions.bicep'
+import { TenantKey } from '../../../common/types.bicep'
 
 @description('Identifier for resources in this environment, used as a prefix for all resources e.g. s101d01. Supplied by the pipeline from the environment\'s variable group ("subscription").')
 param environmentIdentifier string = ''
@@ -30,8 +31,7 @@ param defaultCacheStaleWhileRevalidateSeconds int = 30
 param publicApiUrl string
 
 @description('The tenant (brand) key for the public site e.g. "ees". Supplied by the pipeline from the environment\'s variable group ("tenant"). Production must always use "ees"!')
-@allowed(['ees'])
-param tenant string = 'ees'
+param tenant TenantKey = 'ees'
 
 @description('''
 A deploy timestamp as an appsettings that is exposed via the health endpoint and allows us to determine
@@ -52,9 +52,6 @@ var keyVaultName = resourceNames.keyVault.keyVault
 var contentApiPublicHostname = '${environmentName == 'Pre-Production' ? 'cont' : 'content'}.${domain}'
 var dataApiPublicHostname = 'data.${domain}'
 var publicAppUrl = 'https://${domain}'
-
-// We must only ever let Production use the EES brand, so ignore any other setting of tenant.
-var validatedTenant = environmentName == 'Production' ? 'ees' : tenant
 
 resource searchService 'Microsoft.Search/searchServices@2025-05-01' existing = {
   name: resourceNames.search.service
@@ -103,7 +100,7 @@ output appSettings object = union({
   PUBLIC_URL: '${publicAppUrl}/'
   PUBLIC_API_BASE_URL: 'https://${publicApiUrl}'
   PUBLIC_API_DOCS_URL: 'https://${publicApiUrl}/docs'
-  TENANT: validatedTenant
+  TENANT: validatedTenant(environmentName, tenant)
   DEFAULT_CACHE_MAX_AGE_SECONDS: defaultCacheMaxAgeSeconds
   DEFAULT_CACHE_STALE_WHILE_REVALIDATE_SECONDS: defaultCacheStaleWhileRevalidateSeconds
   DEPLOYED_AT: deployedAt

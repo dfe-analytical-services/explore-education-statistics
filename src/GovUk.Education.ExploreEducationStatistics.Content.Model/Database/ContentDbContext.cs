@@ -7,6 +7,7 @@ using GovUk.Education.ExploreEducationStatistics.Common.Model.Chart;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data.Query;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Screener;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -681,6 +682,13 @@ public class ContentDbContext : DbContext
             .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
         modelBuilder.Entity<GlossaryEntry>().HasOne(rs => rs.CreatedBy).WithMany().OnDelete(DeleteBehavior.NoAction);
+
+        modelBuilder
+            .Entity<GlossaryEntry>()
+            .Property(rs => rs.Tenant)
+            .HasMaxLength(20)
+            .IsRequired()
+            .HasDefaultValue(TenantOptions.DefaultKey);
     }
 
     private static void ConfigureKeyStatisticsDataBlock(ModelBuilder modelBuilder)

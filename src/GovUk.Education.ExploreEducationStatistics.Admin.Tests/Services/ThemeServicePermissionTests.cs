@@ -9,6 +9,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Cache
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Methodologies;
 using GovUk.Education.ExploreEducationStatistics.Admin.Tests.MockBuilders;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
@@ -169,6 +170,7 @@ public class ThemeServicePermissionTests
 
         return new ThemeService(
             appOptions: DefaultAppOptions(),
+            tenantOptions: new TenantOptions().ToOptionsWrapper(),
             contentDbContext: contentContext,
             dataSetVersionRepository: new DataSetVersionRepository(
                 contentDbContext: contentContext,
