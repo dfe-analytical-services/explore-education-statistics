@@ -62,9 +62,8 @@ public class EmbedBlockService : IEmbedBlockService
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(_ =>
-                _persistenceHelper.CheckEntityExists<ContentSection>(
-                    request.ContentSectionId,
-                    query => query.Include(contentSection => contentSection.Content)
+                _persistenceHelper.CheckEntityExists<ContentSection>(request.ContentSectionId, query =>
+                    query.Include(contentSection => contentSection.Content)
                 )
             )
             .OnSuccessDo(_ =>
@@ -114,9 +113,8 @@ public class EmbedBlockService : IEmbedBlockService
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(_ =>
-                _persistenceHelper.CheckEntityExists<EmbedBlockLink>(
-                    contentBlockId,
-                    query => query.Include(cb => cb.EmbedBlock)
+                _persistenceHelper.CheckEntityExists<EmbedBlockLink>(contentBlockId, query =>
+                    query.Include(cb => cb.EmbedBlock)
                 )
             )
             .OnSuccessDo(contentBlock =>
@@ -148,9 +146,8 @@ public class EmbedBlockService : IEmbedBlockService
             .OnSuccessVoid(async releaseVersion =>
             {
                 return await _persistenceHelper
-                    .CheckEntityExists<EmbedBlockLink>(
-                        contentBlockId,
-                        query => query.Include(block => block.EmbedBlock)
+                    .CheckEntityExists<EmbedBlockLink>(contentBlockId, query =>
+                        query.Include(block => block.EmbedBlock)
                     )
                     .OnSuccess<ActionResult, EmbedBlockLink, Unit>(async contentBlock =>
                     {

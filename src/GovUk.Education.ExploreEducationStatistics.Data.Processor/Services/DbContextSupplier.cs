@@ -43,9 +43,8 @@ public class DbContextSupplier : IDbContextSupplier
     private ContentDbContext CreateContentDbContext()
     {
         var optionsBuilder = new DbContextOptionsBuilder<ContentDbContext>();
-        optionsBuilder.UseSqlServer(
-            GetAzureSqlConnectionString("ContentDb"),
-            providerOptions => providerOptions.EnableCustomRetryOnFailure()
+        optionsBuilder.UseSqlServer(GetAzureSqlConnectionString("ContentDb"), providerOptions =>
+            providerOptions.EnableCustomRetryOnFailure()
         );
         return new ContentDbContext(optionsBuilder.Options);
     }
@@ -53,9 +52,8 @@ public class DbContextSupplier : IDbContextSupplier
     private static StatisticsDbContext CreateStatisticsDbContext()
     {
         var optionsBuilder = new DbContextOptionsBuilder<StatisticsDbContext>();
-        optionsBuilder.UseSqlServer(
-            GetAzureSqlConnectionString("StatisticsDb"),
-            providerOptions => providerOptions.EnableCustomRetryOnFailure()
+        optionsBuilder.UseSqlServer(GetAzureSqlConnectionString("StatisticsDb"), providerOptions =>
+            providerOptions.EnableCustomRetryOnFailure()
         );
         return new StatisticsDbContext(optionsBuilder.Options);
     }

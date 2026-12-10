@@ -31,18 +31,14 @@ public class DataFixture
     public Generator<T> Generator<T>(string locale = "en")
         where T : class
     {
-        return new Generator<T>(
-            faker: new Faker(locale),
-            fixture: this,
-            seeder: () =>
-            {
-                return _seeds.AddOrUpdate(
-                    key: typeof(T),
-                    addValue: GenerateUniqueStartingSeedForType<T>(_seedFrom),
-                    updateValueFactory: (_, current) => current + 1
-                );
-            }
-        );
+        return new Generator<T>(faker: new Faker(locale), fixture: this, seeder: () =>
+        {
+            return _seeds.AddOrUpdate(
+                key: typeof(T),
+                addValue: GenerateUniqueStartingSeedForType<T>(_seedFrom),
+                updateValueFactory: (_, current) => current + 1
+            );
+        });
     }
 
     /// <summary>

@@ -735,20 +735,14 @@ public class FeaturedTableServiceTests
         var featuredTables = _fixture
             .DefaultFeaturedTable()
             .WithReleaseVersion(releaseVersion)
-            .ForIndex(
-                0,
-                s =>
-                    s.SetDataBlockVersion(dataBlocks[0].LatestPublishedVersion!).SetDataBlock(dataBlocks[0]).SetOrder(3)
+            .ForIndex(0, s =>
+                s.SetDataBlockVersion(dataBlocks[0].LatestPublishedVersion!).SetDataBlock(dataBlocks[0]).SetOrder(3)
             )
-            .ForIndex(
-                1,
-                s =>
-                    s.SetDataBlockVersion(dataBlocks[1].LatestPublishedVersion!).SetDataBlock(dataBlocks[1]).SetOrder(1)
+            .ForIndex(1, s =>
+                s.SetDataBlockVersion(dataBlocks[1].LatestPublishedVersion!).SetDataBlock(dataBlocks[1]).SetOrder(1)
             )
-            .ForIndex(
-                2,
-                s =>
-                    s.SetDataBlockVersion(dataBlocks[2].LatestPublishedVersion!).SetDataBlock(dataBlocks[2]).SetOrder(2)
+            .ForIndex(2, s =>
+                s.SetDataBlockVersion(dataBlocks[2].LatestPublishedVersion!).SetDataBlock(dataBlocks[2]).SetOrder(2)
             )
             .GenerateList(3);
 

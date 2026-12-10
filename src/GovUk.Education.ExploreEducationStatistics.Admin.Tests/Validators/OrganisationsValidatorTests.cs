@@ -88,18 +88,15 @@ public abstract class OrganisationsValidatorTests
                 // Assert
                 var validationProblem = result.AssertBadRequestWithValidationProblem();
                 Assert.Equal(organisationIdsNotExisting.Length, validationProblem.Errors.Count);
-                Assert.All(
-                    organisationIdsNotExisting,
-                    organisationId =>
-                    {
-                        validationProblem.AssertHasError(
-                            expectedCode: ValidationMessages.OrganisationNotFound.Code,
-                            expectedMessage: ValidationMessages.OrganisationNotFound.Message,
-                            expectedPath: errorPath,
-                            expectedDetail: new InvalidErrorDetail<Guid>(organisationId)
-                        );
-                    }
-                );
+                Assert.All(organisationIdsNotExisting, organisationId =>
+                {
+                    validationProblem.AssertHasError(
+                        expectedCode: ValidationMessages.OrganisationNotFound.Code,
+                        expectedMessage: ValidationMessages.OrganisationNotFound.Message,
+                        expectedPath: errorPath,
+                        expectedDetail: new InvalidErrorDetail<Guid>(organisationId)
+                    );
+                });
             }
         }
 

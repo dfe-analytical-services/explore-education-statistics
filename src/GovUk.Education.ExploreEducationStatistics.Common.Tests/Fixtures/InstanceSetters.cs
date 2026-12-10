@@ -78,9 +78,8 @@ public class InstanceSetters<T>
     /// </summary>
     public InstanceSetters<T> SetDefaultUnique(Expression<Func<T, string?>> property)
     {
-        return Set(
-            property,
-            (faker, _, context) => $"{GenerateDefaultString(property, context, faker)} :: {Guid.NewGuid()}"
+        return Set(property, (faker, _, context) =>
+            $"{GenerateDefaultString(property, context, faker)} :: {Guid.NewGuid()}"
         );
     }
 
@@ -92,20 +91,15 @@ public class InstanceSetters<T>
 
     public InstanceSetters<T> SetDefault(Expression<Func<T, IList<string>>> property)
     {
-        return Set(
-            property,
-            (faker, _, context) =>
-            {
-                var index = GetDisplayIndex(context, faker);
+        return Set(property, (faker, _, context) =>
+        {
+            var index = GetDisplayIndex(context, faker);
 
-                return Enumerable
-                    .Range(0, faker.Random.Int(2, 5))
-                    .Select(itemIndex =>
-                        $"{typeof(T).Name} {index} :: {PropertyName.For(property)} :: Item {itemIndex}"
-                    )
-                    .ToList();
-            }
-        );
+            return Enumerable
+                .Range(0, faker.Random.Int(2, 5))
+                .Select(itemIndex => $"{typeof(T).Name} {index} :: {PropertyName.For(property)} :: Item {itemIndex}")
+                .ToList();
+        });
     }
 
     public InstanceSetters<T> SetDefault<TEnum>(Expression<Func<T, IList<TEnum>>> property)

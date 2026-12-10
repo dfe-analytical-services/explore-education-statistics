@@ -40,18 +40,15 @@ public class GlossaryUtilsTests
         Assert.Equal(26, result.Count);
 
         var expectedHeadingWithEntries = new[] { 'A', 'E' };
-        Assert.All(
-            result.WithIndex(),
-            tuple =>
+        Assert.All(result.WithIndex(), tuple =>
+        {
+            var (category, index) = tuple;
+            Assert.Equal(AzCharArray[index], category.Heading);
+            if (!expectedHeadingWithEntries.Contains(category.Heading))
             {
-                var (category, index) = tuple;
-                Assert.Equal(AzCharArray[index], category.Heading);
-                if (!expectedHeadingWithEntries.Contains(category.Heading))
-                {
-                    Assert.Empty(category.Entries);
-                }
+                Assert.Empty(category.Entries);
             }
-        );
+        });
 
         var categoryA = result[0];
         Assert.Single(categoryA.Entries);
@@ -72,15 +69,12 @@ public class GlossaryUtilsTests
 
         Assert.Equal(26, result.Count);
 
-        Assert.All(
-            result.WithIndex(),
-            tuple =>
-            {
-                var (category, index) = tuple;
-                Assert.Equal(AzCharArray[index], category.Heading);
-                Assert.Empty(category.Entries);
-            }
-        );
+        Assert.All(result.WithIndex(), tuple =>
+        {
+            var (category, index) = tuple;
+            Assert.Equal(AzCharArray[index], category.Heading);
+            Assert.Empty(category.Entries);
+        });
     }
 
     private static void AssertGlossaryEntry(GlossaryEntry glossaryEntry, GlossaryEntryViewModel viewModel)

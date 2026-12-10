@@ -76,39 +76,31 @@ public abstract class DataSetScreenerServiceTests
             var dataSetsUndergoingScreening = _dataFixture
                 .DefaultDataSetUpload()
                 .WithStatus(DataSetUploadScreeningStatus.Screening)
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetScreenerProgress(
-                                new DataSetScreenerProgress
-                                {
-                                    Completed = false,
-                                    Passed = false,
-                                    PercentageComplete = 50,
-                                    Stage = "validation",
-                                }
-                            )
-                            .SetScreenerProgressLastChecked(utcNow.AddSeconds(-ScreenerProgressUpdateIntervalSeconds))
-                            .SetScreenerProgressLastUpdated(utcNow.AddSeconds(-ScreenerProgressUpdateIntervalSeconds))
+                .ForIndex(0, s =>
+                    s.SetScreenerProgress(
+                            new DataSetScreenerProgress
+                            {
+                                Completed = false,
+                                Passed = false,
+                                PercentageComplete = 50,
+                                Stage = "validation",
+                            }
+                        )
+                        .SetScreenerProgressLastChecked(utcNow.AddSeconds(-ScreenerProgressUpdateIntervalSeconds))
+                        .SetScreenerProgressLastUpdated(utcNow.AddSeconds(-ScreenerProgressUpdateIntervalSeconds))
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetScreenerProgress(
-                                new DataSetScreenerProgress
-                                {
-                                    Completed = false,
-                                    Passed = false,
-                                    PercentageComplete = 70,
-                                    Stage = "screening",
-                                }
-                            )
-                            .SetScreenerProgressLastChecked(
-                                utcNow.AddSeconds(-ScreenerProgressUpdateIntervalSeconds - 1)
-                            )
-                            .SetScreenerProgressLastUpdated(
-                                utcNow.AddSeconds(-ScreenerProgressUpdateIntervalSeconds - 1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetScreenerProgress(
+                            new DataSetScreenerProgress
+                            {
+                                Completed = false,
+                                Passed = false,
+                                PercentageComplete = 70,
+                                Stage = "screening",
+                            }
+                        )
+                        .SetScreenerProgressLastChecked(utcNow.AddSeconds(-ScreenerProgressUpdateIntervalSeconds - 1))
+                        .SetScreenerProgressLastUpdated(utcNow.AddSeconds(-ScreenerProgressUpdateIntervalSeconds - 1))
                 )
                 .GenerateList();
 
@@ -548,32 +540,28 @@ public abstract class DataSetScreenerServiceTests
             var dataSetsUndergoingScreening = _dataFixture
                 .DefaultDataSetUpload()
                 .WithReleaseVersionId(releaseVersion.Id)
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetScreenerProgress(
-                            new DataSetScreenerProgress
-                            {
-                                Completed = false,
-                                Passed = false,
-                                PercentageComplete = 50,
-                                Stage = "validation",
-                            }
-                        )
+                .ForIndex(0, s =>
+                    s.SetScreenerProgress(
+                        new DataSetScreenerProgress
+                        {
+                            Completed = false,
+                            Passed = false,
+                            PercentageComplete = 50,
+                            Stage = "validation",
+                        }
+                    )
                 )
                 // Add an unrelated DataSetUpload.
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetScreenerProgress(
-                            new DataSetScreenerProgress
-                            {
-                                Completed = false,
-                                Passed = false,
-                                PercentageComplete = 70,
-                                Stage = "screening",
-                            }
-                        )
+                .ForIndex(1, s =>
+                    s.SetScreenerProgress(
+                        new DataSetScreenerProgress
+                        {
+                            Completed = false,
+                            Passed = false,
+                            PercentageComplete = 70,
+                            Stage = "screening",
+                        }
+                    )
                 )
                 .GenerateList();
 
@@ -746,37 +734,33 @@ public abstract class DataSetScreenerServiceTests
             var dataSetsUndergoingScreening = _dataFixture
                 .DefaultDataSetUpload()
                 .WithStatus(DataSetUploadScreeningStatus.Screening)
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetScreenerProgress(
-                                new DataSetScreenerProgress
-                                {
-                                    Completed = false,
-                                    Passed = false,
-                                    PercentageComplete = 50,
-                                    Stage = "validation",
-                                }
-                            )
-                            .SetScreenerProgressLastChecked(dataSet1LastChecked)
-                            .SetScreenerProgressLastUpdated(
-                                dataSet1LastChecked.AddMinutes(-ScreenerProgressUpdateFailureIntervalMinutes)
-                            )
+                .ForIndex(0, s =>
+                    s.SetScreenerProgress(
+                            new DataSetScreenerProgress
+                            {
+                                Completed = false,
+                                Passed = false,
+                                PercentageComplete = 50,
+                                Stage = "validation",
+                            }
+                        )
+                        .SetScreenerProgressLastChecked(dataSet1LastChecked)
+                        .SetScreenerProgressLastUpdated(
+                            dataSet1LastChecked.AddMinutes(-ScreenerProgressUpdateFailureIntervalMinutes)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetScreenerProgress(
-                                new DataSetScreenerProgress
-                                {
-                                    Completed = false,
-                                    Passed = false,
-                                    PercentageComplete = 70,
-                                    Stage = "screening",
-                                }
-                            )
-                            .SetScreenerProgressLastChecked(dataSet2LastChecked)
-                            .SetScreenerProgressLastUpdated(dataSet2LastChecked.AddDays(-1))
+                .ForIndex(1, s =>
+                    s.SetScreenerProgress(
+                            new DataSetScreenerProgress
+                            {
+                                Completed = false,
+                                Passed = false,
+                                PercentageComplete = 70,
+                                Stage = "screening",
+                            }
+                        )
+                        .SetScreenerProgressLastChecked(dataSet2LastChecked)
+                        .SetScreenerProgressLastUpdated(dataSet2LastChecked.AddDays(-1))
                 )
                 .GenerateList();
 
@@ -955,46 +939,40 @@ public abstract class DataSetScreenerServiceTests
                 .DefaultDataSetUpload()
                 .WithStatus(DataSetUploadScreeningStatus.Screening)
                 // The first data set has had a progress update that shows it has completed successfully.
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetScreenerProgress(
-                            new DataSetScreenerProgress
-                            {
-                                Completed = true,
-                                Passed = false,
-                                PercentageComplete = 100,
-                                Stage = "Completed",
-                            }
-                        )
+                .ForIndex(0, s =>
+                    s.SetScreenerProgress(
+                        new DataSetScreenerProgress
+                        {
+                            Completed = true,
+                            Passed = false,
+                            PercentageComplete = 100,
+                            Stage = "Completed",
+                        }
+                    )
                 )
                 // The second data set has had a progress update that shows it has not yet completed.
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetScreenerProgress(
-                            new DataSetScreenerProgress
-                            {
-                                Completed = false,
-                                Passed = false,
-                                PercentageComplete = 70,
-                                Stage = "screening",
-                            }
-                        )
+                .ForIndex(1, s =>
+                    s.SetScreenerProgress(
+                        new DataSetScreenerProgress
+                        {
+                            Completed = false,
+                            Passed = false,
+                            PercentageComplete = 70,
+                            Stage = "screening",
+                        }
+                    )
                 )
                 // The third data set has had a progress update that shows it has completed, but not successfully.
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetScreenerProgress(
-                            new DataSetScreenerProgress
-                            {
-                                Completed = true,
-                                Passed = false,
-                                PercentageComplete = 70,
-                                Stage = "failed",
-                            }
-                        )
+                .ForIndex(2, s =>
+                    s.SetScreenerProgress(
+                        new DataSetScreenerProgress
+                        {
+                            Completed = true,
+                            Passed = false,
+                            PercentageComplete = 70,
+                            Stage = "failed",
+                        }
+                    )
                 )
                 .GenerateList();
 

@@ -1169,28 +1169,22 @@ public class MethodologyApprovalServiceTests
 
         var userPublicationRoles = _dataFixture
             .DefaultUserPublicationRole()
-            .ForIndex(
-                0,
-                s =>
-                    s.SetRole(PublicationRole.Approver)
-                        .SetUser(_dataFixture.DefaultUser().WithEmail("publication-approver1@email.com"))
-                        .SetPublication(publication)
+            .ForIndex(0, s =>
+                s.SetRole(PublicationRole.Approver)
+                    .SetUser(_dataFixture.DefaultUser().WithEmail("publication-approver1@email.com"))
+                    .SetPublication(publication)
             )
             // This one will not receive an email as only users with the Approver role should be notified
-            .ForIndex(
-                1,
-                s =>
-                    s.SetRole(PublicationRole.Drafter)
-                        .SetUser(_dataFixture.DefaultUser().WithEmail("publication-owner@email.com"))
-                        .SetPublication(publication)
+            .ForIndex(1, s =>
+                s.SetRole(PublicationRole.Drafter)
+                    .SetUser(_dataFixture.DefaultUser().WithEmail("publication-owner@email.com"))
+                    .SetPublication(publication)
             )
             // This one will not receive an email as only users for the owning publication should be notified
-            .ForIndex(
-                2,
-                s =>
-                    s.SetRole(PublicationRole.Approver)
-                        .SetUser(_dataFixture.DefaultUser().WithEmail("publication-approver2@email.com"))
-                        .SetPublication(_dataFixture.DefaultPublication())
+            .ForIndex(2, s =>
+                s.SetRole(PublicationRole.Approver)
+                    .SetUser(_dataFixture.DefaultUser().WithEmail("publication-approver2@email.com"))
+                    .SetPublication(_dataFixture.DefaultPublication())
             )
             .Generate(3);
 

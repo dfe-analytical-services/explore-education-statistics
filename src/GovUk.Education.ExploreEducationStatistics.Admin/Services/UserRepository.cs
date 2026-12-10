@@ -78,8 +78,7 @@ public class UserRepository(
         CancellationToken cancellationToken = default
     )
     {
-        var activeUser =
-            await FindActiveUserById(userId, cancellationToken)
+        var activeUser = await FindActiveUserById(userId, cancellationToken)
             ?? throw new InvalidOperationException("Cannot update the global role for a user that is not active.");
 
         await contentDbContext.RequireTransaction(async () =>
@@ -135,8 +134,7 @@ public class UserRepository(
 
     public async Task SoftDeleteUser(Guid userId, Guid deletedById, CancellationToken cancellationToken = default)
     {
-        var activeUser =
-            await FindUserById(userId, cancellationToken)
+        var activeUser = await FindUserById(userId, cancellationToken)
             ?? throw new InvalidOperationException(
                 "Cannot soft delete a user that is already soft deleted, or does not exist."
             );

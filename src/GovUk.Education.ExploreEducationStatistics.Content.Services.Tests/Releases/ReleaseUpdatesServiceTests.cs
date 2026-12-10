@@ -201,13 +201,11 @@ public abstract class ReleaseUpdatesServiceTests
             var (updateBeforeFirstPublished, updateAfterFirstPublished) = _dataFixture
                 .DefaultUpdate()
                 .WithReleaseVersionId(releaseVersion.Id)
-                .ForIndex(
-                    0,
-                    setters => setters.SetOn(releaseVersion.PublishedDisplayDate!.Value.AddDays(-1).UtcDateTime)
+                .ForIndex(0, setters =>
+                    setters.SetOn(releaseVersion.PublishedDisplayDate!.Value.AddDays(-1).UtcDateTime)
                 )
-                .ForIndex(
-                    1,
-                    setters => setters.SetOn(releaseVersion.PublishedDisplayDate!.Value.AddDays(1).UtcDateTime)
+                .ForIndex(1, setters =>
+                    setters.SetOn(releaseVersion.PublishedDisplayDate!.Value.AddDays(1).UtcDateTime)
                 )
                 .GenerateTuple2();
             releaseVersion.Updates = [updateBeforeFirstPublished, updateAfterFirstPublished];
@@ -296,19 +294,15 @@ public abstract class ReleaseUpdatesServiceTests
                             .WithVersions(_ =>
                                 _dataFixture
                                     .DefaultReleaseVersion()
-                                    .ForIndex(
-                                        0,
-                                        s =>
-                                            s.SetPublished(DateTimeOffset.UtcNow.AddDays(-2))
-                                                .SetPublishedDisplayDate(DateTimeOffset.UtcNow.AddDays(-2))
-                                                .SetVersion(0)
+                                    .ForIndex(0, s =>
+                                        s.SetPublished(DateTimeOffset.UtcNow.AddDays(-2))
+                                            .SetPublishedDisplayDate(DateTimeOffset.UtcNow.AddDays(-2))
+                                            .SetVersion(0)
                                     )
-                                    .ForIndex(
-                                        1,
-                                        s =>
-                                            s.SetPublished(DateTimeOffset.UtcNow.AddDays(-1))
-                                                .SetPublishedDisplayDate(DateTimeOffset.UtcNow.AddDays(-1))
-                                                .SetVersion(1)
+                                    .ForIndex(1, s =>
+                                        s.SetPublished(DateTimeOffset.UtcNow.AddDays(-1))
+                                            .SetPublishedDisplayDate(DateTimeOffset.UtcNow.AddDays(-1))
+                                            .SetVersion(1)
                                     )
                                     .Generate(2)
                             ),

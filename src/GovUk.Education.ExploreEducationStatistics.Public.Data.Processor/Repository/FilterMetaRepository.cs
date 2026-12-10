@@ -232,7 +232,9 @@ public class FilterMetaRepository(
                     """
                 )
                 .QueryAsync<string>(cancellationToken: cancellationToken)
-        ).Select(label => new FilterOptionMeta { Label = label }).ToList();
+        )
+            .Select(label => new FilterOptionMeta { Label = label })
+            .ToList();
     }
 
     private async Task<PublicIdMappings> GetPublicIdMappings(
@@ -276,9 +278,9 @@ public class FilterMetaRepository(
     )
     {
         return publicIdMappings.GetPublicIdForFilterOptionCandidate(
-                filterKey: MappingKeyGenerators.Filter(filter),
-                filterOptionCandidateKey: MappingKeyGenerators.FilterOptionMeta(option)
-            ) ?? defaultPublicIdFn.Invoke();
+            filterKey: MappingKeyGenerators.Filter(filter),
+            filterOptionCandidateKey: MappingKeyGenerators.FilterOptionMeta(option)
+        ) ?? defaultPublicIdFn.Invoke();
     }
 
     private record PublicIdMappings

@@ -68,14 +68,11 @@ public abstract class CreateNextDataSetVersionMappingsFunctionTests(
 
             ProcessDataSetVersionContext? processNextDataSetVersionContext = null;
             StartOrchestrationOptions? startOrchestrationOptions = null;
-            SetUpMockDurableTaskClient(
-                durableTaskClientMock,
-                (_, input, options, _) =>
-                {
-                    processNextDataSetVersionContext = Assert.IsAssignableFrom<ProcessDataSetVersionContext>(input);
-                    startOrchestrationOptions = options;
-                }
-            );
+            SetUpMockDurableTaskClient(durableTaskClientMock, (_, input, options, _) =>
+            {
+                processNextDataSetVersionContext = Assert.IsAssignableFrom<ProcessDataSetVersionContext>(input);
+                startOrchestrationOptions = options;
+            });
 
             var result = await CreateNextDataSetVersion(
                 dataSetId: dataSet.Id,
@@ -440,33 +437,24 @@ public abstract class CreateNextDataSetVersionMappingsFunctionTests(
             var versions = DataFixture
                 .DefaultDataSetVersion()
                 .WithDefaults()
-                .ForIndex(
-                    0,
-                    dsv =>
-                    {
-                        dsv.SetDataSet(dataSet);
-                        dsv.SetStatusPublished();
-                        dsv.SetVersionNumber(1, 0);
-                    }
-                )
-                .ForIndex(
-                    1,
-                    dsv =>
-                    {
-                        dsv.SetDataSet(dataSet);
-                        dsv.SetStatusPublished();
-                        dsv.SetVersionNumber(1, 1);
-                    }
-                )
-                .ForIndex(
-                    2,
-                    dsv =>
-                    {
-                        dsv.SetDataSet(dataSet);
-                        dsv.SetStatusPublished();
-                        dsv.SetVersionNumber(2, 0);
-                    }
-                )
+                .ForIndex(0, dsv =>
+                {
+                    dsv.SetDataSet(dataSet);
+                    dsv.SetStatusPublished();
+                    dsv.SetVersionNumber(1, 0);
+                })
+                .ForIndex(1, dsv =>
+                {
+                    dsv.SetDataSet(dataSet);
+                    dsv.SetStatusPublished();
+                    dsv.SetVersionNumber(1, 1);
+                })
+                .ForIndex(2, dsv =>
+                {
+                    dsv.SetDataSet(dataSet);
+                    dsv.SetStatusPublished();
+                    dsv.SetVersionNumber(2, 0);
+                })
                 .GenerateList();
 
             dataSet.Versions.AddRange(versions);
@@ -494,14 +482,11 @@ public abstract class CreateNextDataSetVersionMappingsFunctionTests(
             ProcessDataSetVersionContext? processNextDataSetVersionContext = null;
             StartOrchestrationOptions? startOrchestrationOptions = null;
 
-            SetUpMockDurableTaskClient(
-                durableTaskClientMock,
-                (_, input, options, _) =>
-                {
-                    processNextDataSetVersionContext = Assert.IsAssignableFrom<ProcessDataSetVersionContext>(input);
-                    startOrchestrationOptions = options;
-                }
-            );
+            SetUpMockDurableTaskClient(durableTaskClientMock, (_, input, options, _) =>
+            {
+                processNextDataSetVersionContext = Assert.IsAssignableFrom<ProcessDataSetVersionContext>(input);
+                startOrchestrationOptions = options;
+            });
 
             var result = await CreateNextDataSetVersion(
                 dataSetId: dataSet.Id,
@@ -585,9 +570,8 @@ public abstract class CreateNextDataSetVersionMappingsFunctionTests(
         {
             // Arrange
             var durableTaskClientMock = new Mock<DurableTaskClient>(MockBehavior.Strict, "TestClient");
-            SetUpMockDurableTaskClient(
-                durableTaskClientMock,
-                (_, [UsedImplicitly] input, _, _) => Assert.IsAssignableFrom<ProcessDataSetVersionContext>(input)
+            SetUpMockDurableTaskClient(durableTaskClientMock, (_, [UsedImplicitly] input, _, _) =>
+                Assert.IsAssignableFrom<ProcessDataSetVersionContext>(input)
             );
 
             var (dataSet, _) = await AddDataSetAndLatestLiveVersion();

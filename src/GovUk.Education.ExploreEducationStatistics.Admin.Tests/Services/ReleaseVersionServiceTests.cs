@@ -871,10 +871,8 @@ public abstract class ReleaseVersionServiceTests
                 var viewModel = result.AssertRight();
 
                 Assert.Equal(updatedOrganisations.Length, viewModel.PublishingOrganisations.Count);
-                Assert.All(
-                    updatedOrganisations,
-                    expectedOrganisation =>
-                        Assert.Contains(viewModel.PublishingOrganisations, ovm => expectedOrganisation.Id == ovm.Id)
+                Assert.All(updatedOrganisations, expectedOrganisation =>
+                    Assert.Contains(viewModel.PublishingOrganisations, ovm => expectedOrganisation.Id == ovm.Id)
                 );
             }
 
@@ -887,13 +885,8 @@ public abstract class ReleaseVersionServiceTests
                     .FirstAsync(rv => rv.Id == releaseVersion.Id);
 
                 Assert.Equal(updatedOrganisations.Length, actualReleaseVersion.PublishingOrganisations.Count);
-                Assert.All(
-                    updatedOrganisations,
-                    expectedOrganisation =>
-                        Assert.Contains(
-                            actualReleaseVersion.PublishingOrganisations,
-                            o => expectedOrganisation.Id == o.Id
-                        )
+                Assert.All(updatedOrganisations, expectedOrganisation =>
+                    Assert.Contains(actualReleaseVersion.PublishingOrganisations, o => expectedOrganisation.Id == o.Id)
                 );
             }
         }
@@ -962,10 +955,8 @@ public abstract class ReleaseVersionServiceTests
                 var viewModel = result.AssertRight();
 
                 Assert.Equal(updatedOrganisations.Length, viewModel.PublishingOrganisations.Count);
-                Assert.All(
-                    updatedOrganisations,
-                    expectedOrganisation =>
-                        Assert.Contains(viewModel.PublishingOrganisations, ovm => expectedOrganisation.Id == ovm.Id)
+                Assert.All(updatedOrganisations, expectedOrganisation =>
+                    Assert.Contains(viewModel.PublishingOrganisations, ovm => expectedOrganisation.Id == ovm.Id)
                 );
             }
 
@@ -978,13 +969,8 @@ public abstract class ReleaseVersionServiceTests
                     .FirstAsync(rv => rv.Id == releaseVersion.Id);
 
                 Assert.Equal(updatedOrganisations.Length, actualReleaseVersion.PublishingOrganisations.Count);
-                Assert.All(
-                    updatedOrganisations,
-                    expectedOrganisation =>
-                        Assert.Contains(
-                            actualReleaseVersion.PublishingOrganisations,
-                            o => expectedOrganisation.Id == o.Id
-                        )
+                Assert.All(updatedOrganisations, expectedOrganisation =>
+                    Assert.Contains(actualReleaseVersion.PublishingOrganisations, o => expectedOrganisation.Id == o.Id)
                 );
             }
         }
@@ -1252,16 +1238,13 @@ public abstract class ReleaseVersionServiceTests
                 Assert.Equal(releaseVersion.UpdatePublishedDisplayDate, viewModel.UpdatePublishedDisplayDate);
 
                 Assert.Equal(releaseVersion.PublishingOrganisations.Count, viewModel.PublishingOrganisations.Count);
-                Assert.All(
-                    releaseVersion.PublishingOrganisations,
-                    (expectedOrganisation, index) =>
-                    {
-                        var actualOrganisation = viewModel.PublishingOrganisations[index];
-                        Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
-                        Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
-                        Assert.Equal(expectedOrganisation.Url, actualOrganisation.Url);
-                    }
-                );
+                Assert.All(releaseVersion.PublishingOrganisations, (expectedOrganisation, index) =>
+                {
+                    var actualOrganisation = viewModel.PublishingOrganisations[index];
+                    Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
+                    Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
+                    Assert.Equal(expectedOrganisation.Url, actualOrganisation.Url);
+                });
 
                 Assert.Null(viewModel.PreviousVersionId);
                 Assert.True(viewModel.LatestRelease);

@@ -74,18 +74,16 @@ public record DataSetSearchableDocumentDto
         var releaseVersion = releaseFile.ReleaseVersion;
         var release = releaseVersion.Release;
         var publication = release.Publication;
-        var meta =
-            file.DataSetFileMeta
+        var meta = file.DataSetFileMeta
             ?? throw InvalidReleaseFileException(releaseFile, "File must include data set metadata");
 
         return new DataSetSearchableDocumentDto
         {
             FileId = releaseFile.FileId,
-            DataSetFileId =
-                file.DataSetFileId
+            DataSetFileId = file.DataSetFileId
                 ?? throw InvalidReleaseFileException(releaseFile, "File must include a data set file ID"),
-            SubjectId =
-                file.SubjectId ?? throw InvalidReleaseFileException(releaseFile, "File must include a subject ID"),
+            SubjectId = file.SubjectId
+                ?? throw InvalidReleaseFileException(releaseFile, "File must include a subject ID"),
             Filename = file.Filename,
             FileExtension = Path.GetExtension(file.Filename).TrimStart('.'),
             FileSize = file.DisplaySize(),
@@ -103,8 +101,7 @@ public record DataSetSearchableDocumentDto
             ReleaseType = releaseVersion.Type,
             LatestData = releaseVersion.Id == publication.LatestPublishedReleaseVersionId,
             IsSuperseded = publication.SupersededBy?.LatestPublishedReleaseVersionId != null,
-            Published =
-                releaseVersion.PublishedDisplayDate
+            Published = releaseVersion.PublishedDisplayDate
                 ?? throw InvalidReleaseFileException(releaseFile, "Release version must be published"),
             LastUpdated = new DateTimeOffset(
                 releaseFile.Published

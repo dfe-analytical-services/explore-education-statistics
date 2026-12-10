@@ -158,15 +158,12 @@ public abstract class ReleaseSearchableDocumentsServiceTests
                 var expectedOrganisations = releaseVersion.PublishingOrganisations.OrderBy(o => o.Title).ToArray();
 
                 Assert.Equal(expectedOrganisations.Length, result.PublishingOrganisations.Length);
-                Assert.All(
-                    expectedOrganisations,
-                    (expectedOrganisation, index) =>
-                    {
-                        var actualOrganisation = result.PublishingOrganisations[index];
-                        Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
-                        Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
-                    }
-                );
+                Assert.All(expectedOrganisations, (expectedOrganisation, index) =>
+                {
+                    var actualOrganisation = result.PublishingOrganisations[index];
+                    Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
+                    Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
+                });
             }
         }
 

@@ -30,24 +30,18 @@ public abstract class PublicationRepositoryTests
             var userPublicationRoles = _dataFixture
                 .DefaultUserPublicationRole()
                 .WithUser(user)
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublication(_dataFixture.DefaultPublication().WithTheme(theme1))
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(0, s =>
+                    s.SetPublication(_dataFixture.DefaultPublication().WithTheme(theme1))
+                        .SetRole(PublicationRole.Approver)
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublication(_dataFixture.DefaultPublication().WithTheme(theme1))
-                            .SetRole(PublicationRole.Drafter)
+                .ForIndex(1, s =>
+                    s.SetPublication(_dataFixture.DefaultPublication().WithTheme(theme1))
+                        .SetRole(PublicationRole.Drafter)
                 )
                 // This one should be excluded from the results due to being for a different theme
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublication(_dataFixture.DefaultPublication().WithTheme(theme2))
-                            .SetRole(PublicationRole.Drafter)
+                .ForIndex(2, s =>
+                    s.SetPublication(_dataFixture.DefaultPublication().WithTheme(theme2))
+                        .SetRole(PublicationRole.Drafter)
                 )
                 .GenerateList(3);
 
@@ -96,17 +90,13 @@ public abstract class PublicationRepositoryTests
             var userPublicationRoles = _dataFixture
                 .DefaultUserPublicationRole()
                 .WithUser(user)
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublication(_dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme()))
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(0, s =>
+                    s.SetPublication(_dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme()))
+                        .SetRole(PublicationRole.Approver)
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublication(_dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme()))
-                            .SetRole(PublicationRole.Drafter)
+                .ForIndex(1, s =>
+                    s.SetPublication(_dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme()))
+                        .SetRole(PublicationRole.Drafter)
                 )
                 .GenerateList(2);
 

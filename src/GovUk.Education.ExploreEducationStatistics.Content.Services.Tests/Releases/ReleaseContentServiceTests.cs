@@ -137,25 +137,19 @@ public abstract class ReleaseContentServiceTests
 
                 var expectedContentSections = releaseVersion.GenericContent.OrderBy(cs => cs.Order).ToList();
                 Assert.Equal(expectedContentSections.Count, result.Content.Length);
-                Assert.All(
-                    expectedContentSections,
-                    (expectedContentSection, index) =>
-                    {
-                        var actualContentSection = result.Content[index];
-                        AssertContentSectionEqual(expectedContentSection, actualContentSection);
-                    }
-                );
+                Assert.All(expectedContentSections, (expectedContentSection, index) =>
+                {
+                    var actualContentSection = result.Content[index];
+                    AssertContentSectionEqual(expectedContentSection, actualContentSection);
+                });
 
                 var expectedKeyStatistics = releaseVersion.KeyStatistics.OrderBy(ks => ks.Order).ToList();
                 Assert.Equal(expectedKeyStatistics.Count, result.KeyStatistics.Length);
-                Assert.All(
-                    expectedKeyStatistics,
-                    (expectedKeyStatistic, index) =>
-                    {
-                        var actualKeyStatistic = result.KeyStatistics[index];
-                        AssertKeyStatisticEqual(expectedKeyStatistic, actualKeyStatistic);
-                    }
-                );
+                Assert.All(expectedKeyStatistics, (expectedKeyStatistic, index) =>
+                {
+                    var actualKeyStatistic = result.KeyStatistics[index];
+                    AssertKeyStatisticEqual(expectedKeyStatistic, actualKeyStatistic);
+                });
             }
         }
 
@@ -430,30 +424,27 @@ public abstract class ReleaseContentServiceTests
             var expectedContentBlocks = expected.Content.OrderBy(cb => cb.Order).ToList();
 
             Assert.Equal(expectedContentBlocks.Count, actual.Content.Length);
-            Assert.All(
-                expectedContentBlocks,
-                (expectedBlock, index) =>
+            Assert.All(expectedContentBlocks, (expectedBlock, index) =>
+            {
+                var actualBlock = actual.Content[index];
+                AssertContentBlockTypeEqual(expectedBlock, actualBlock);
+                switch (expectedBlock)
                 {
-                    var actualBlock = actual.Content[index];
-                    AssertContentBlockTypeEqual(expectedBlock, actualBlock);
-                    switch (expectedBlock)
-                    {
-                        case DataBlockVersionLink expectedDataBlock
-                            when actualBlock is DataBlockVersionLinkDto actualDataBlock:
-                            AssertDataBlockEqual(expectedDataBlock, actualDataBlock);
-                            break;
-                        case EmbedBlockLink expectedEmbedBlockLink
-                            when actualBlock is EmbedBlockLinkDto actualEmbedBlockLink:
-                            AssertEmbedBlockLinkEqual(expectedEmbedBlockLink, actualEmbedBlockLink);
-                            break;
-                        case HtmlBlock expectedHtmlBlock when actualBlock is HtmlBlockDto actualHtmlBlock:
-                            AssertHtmlBlockEqual(expectedHtmlBlock, actualHtmlBlock);
-                            break;
-                        default:
-                            throw new ArgumentOutOfRangeException(nameof(expectedBlock), expectedBlock, null);
-                    }
+                    case DataBlockVersionLink expectedDataBlock
+                        when actualBlock is DataBlockVersionLinkDto actualDataBlock:
+                        AssertDataBlockEqual(expectedDataBlock, actualDataBlock);
+                        break;
+                    case EmbedBlockLink expectedEmbedBlockLink
+                        when actualBlock is EmbedBlockLinkDto actualEmbedBlockLink:
+                        AssertEmbedBlockLinkEqual(expectedEmbedBlockLink, actualEmbedBlockLink);
+                        break;
+                    case HtmlBlock expectedHtmlBlock when actualBlock is HtmlBlockDto actualHtmlBlock:
+                        AssertHtmlBlockEqual(expectedHtmlBlock, actualHtmlBlock);
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(expectedBlock), expectedBlock, null);
                 }
-            );
+            });
         }
 
         private static void AssertContentBlockTypeEqual(ContentBlock expected, ContentBlockBaseDto actual)

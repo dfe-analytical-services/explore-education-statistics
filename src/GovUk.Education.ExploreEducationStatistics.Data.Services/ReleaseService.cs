@@ -110,8 +110,10 @@ public class ReleaseService : IReleaseService
                     lastUpdated: releaseFile.Published
                 );
             })
-        ).OrderBy(svm => svm.Order).ThenBy(svm => svm.Name) // For subjects existing before ordering was added
-        .ToList();
+        )
+            .OrderBy(svm => svm.Order)
+            .ThenBy(svm => svm.Name) // For subjects existing before ordering was added
+            .ToList();
     }
 
     private async Task<List<string>> GetGeographicLevels(Guid subjectId, bool csvOnly = false)

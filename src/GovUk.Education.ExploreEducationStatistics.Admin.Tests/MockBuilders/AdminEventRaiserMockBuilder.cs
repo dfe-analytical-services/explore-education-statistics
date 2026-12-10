@@ -200,19 +200,17 @@ public class AdminEventRaiserMockBuilder
                 publication.IsArchived()
             );
 
-            Xunit.Assert.Single(
-                mockBuilder._invocations,
-                inv =>
-                    new PublicationLatestPublishedReleaseReorderedEvent(
-                        inv.Publication.Id,
-                        inv.Publication.Title,
-                        inv.Publication.Slug,
-                        inv.Publication.LatestPublishedReleaseVersion!.ReleaseId,
-                        inv.Publication.LatestPublishedReleaseVersionId!.Value,
-                        inv.OldLatestPublishedReleaseId,
-                        inv.OldLatestPublishedReleaseVersionId,
-                        inv.Publication.IsArchived()
-                    ) == expectedEvent
+            Xunit.Assert.Single(mockBuilder._invocations, inv =>
+                new PublicationLatestPublishedReleaseReorderedEvent(
+                    inv.Publication.Id,
+                    inv.Publication.Title,
+                    inv.Publication.Slug,
+                    inv.Publication.LatestPublishedReleaseVersion!.ReleaseId,
+                    inv.Publication.LatestPublishedReleaseVersionId!.Value,
+                    inv.OldLatestPublishedReleaseId,
+                    inv.OldLatestPublishedReleaseVersionId,
+                    inv.Publication.IsArchived()
+                ) == expectedEvent
             );
         }
 

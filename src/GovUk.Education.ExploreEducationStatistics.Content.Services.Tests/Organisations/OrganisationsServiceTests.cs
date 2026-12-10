@@ -42,19 +42,16 @@ public abstract class OrganisationsServiceTests
                 var expectedOrganisations = organisations.OrderBy(o => o.Title).ToArray();
 
                 Assert.Equal(expectedOrganisations.Length, result.Length);
-                Assert.All(
-                    expectedOrganisations,
-                    (expectedOrganisation, index) =>
-                    {
-                        var actualOrganisation = result[index];
-                        Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
-                        Assert.Equal(expectedOrganisation.GISLogoHexCode, actualOrganisation.GISLogoHexCode);
-                        Assert.Equal(expectedOrganisation.LogoFileName, actualOrganisation.LogoFileName);
-                        Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
-                        Assert.Equal(expectedOrganisation.Url, actualOrganisation.Url);
-                        Assert.Equal(expectedOrganisation.UseGISLogo, actualOrganisation.UseGISLogo);
-                    }
-                );
+                Assert.All(expectedOrganisations, (expectedOrganisation, index) =>
+                {
+                    var actualOrganisation = result[index];
+                    Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
+                    Assert.Equal(expectedOrganisation.GISLogoHexCode, actualOrganisation.GISLogoHexCode);
+                    Assert.Equal(expectedOrganisation.LogoFileName, actualOrganisation.LogoFileName);
+                    Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
+                    Assert.Equal(expectedOrganisation.Url, actualOrganisation.Url);
+                    Assert.Equal(expectedOrganisation.UseGISLogo, actualOrganisation.UseGISLogo);
+                });
             }
         }
 

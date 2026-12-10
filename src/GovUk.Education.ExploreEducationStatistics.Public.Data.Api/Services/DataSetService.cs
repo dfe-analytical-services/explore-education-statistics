@@ -396,8 +396,10 @@ internal class DataSetService(
             .OrderBy(im => im.Label)
             .ToList();
 
-        var geographicLevels =
-            dataSetVersion.GeographicLevelMeta?.Levels.Select(GeographicLevelViewModel.Create).ToList() ?? [];
+        var geographicLevels = dataSetVersion
+            .GeographicLevelMeta?.Levels.Select(GeographicLevelViewModel.Create)
+            .ToList()
+            ?? [];
 
         var locations = dataSetVersion.LocationMetas.Select(MapLocationGroupOptions).ToList();
 

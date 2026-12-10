@@ -149,26 +149,22 @@ public abstract class PreReleaseUserServiceTests
                 // These should be returned, regardless of whether the user is active, pending or expired
                 .DefaultUserPreReleaseRole()
                 .ForIndex(0, s => s.SetUser(_dataFixture.DefaultUser()).SetReleaseVersion(releaseVersion))
-                .ForIndex(
-                    1,
-                    s => s.SetUser(_dataFixture.DefaultUserWithPendingInvite()).SetReleaseVersion(releaseVersion)
+                .ForIndex(1, s =>
+                    s.SetUser(_dataFixture.DefaultUserWithPendingInvite()).SetReleaseVersion(releaseVersion)
                 )
-                .ForIndex(
-                    2,
-                    s => s.SetUser(_dataFixture.DefaultUserWithExpiredInvite()).SetReleaseVersion(releaseVersion)
+                .ForIndex(2, s =>
+                    s.SetUser(_dataFixture.DefaultUserWithExpiredInvite()).SetReleaseVersion(releaseVersion)
                 )
                 // This should be filtered out as it is for a different release version
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetUser(_dataFixture.DefaultUser())
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(3, s =>
+                    s.SetUser(_dataFixture.DefaultUser())
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(
+                                    _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication())
+                                )
+                        )
                 )
                 .GenerateList(4);
 

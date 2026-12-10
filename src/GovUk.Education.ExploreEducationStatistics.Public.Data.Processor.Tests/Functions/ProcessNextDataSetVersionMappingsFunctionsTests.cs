@@ -297,41 +297,35 @@ public abstract class ProcessNextDataSetVersionMappingsFunctionsTests(
             var initialLocationMeta = DataFixture
                 .DefaultLocationMeta()
                 .WithDataSetVersionId(initialVersion.Id)
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetLevel(GeographicLevel.LocalAuthority)
-                            .SetOptions(
-                                DataFixture
-                                    .DefaultLocationLocalAuthorityOptionMeta()
-                                    .GenerateList(2)
-                                    .Select(meta => meta as LocationOptionMeta)
-                                    .ToList()
-                            )
+                .ForIndex(0, s =>
+                    s.SetLevel(GeographicLevel.LocalAuthority)
+                        .SetOptions(
+                            DataFixture
+                                .DefaultLocationLocalAuthorityOptionMeta()
+                                .GenerateList(2)
+                                .Select(meta => meta as LocationOptionMeta)
+                                .ToList()
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetLevel(GeographicLevel.School)
-                            .SetOptions(
-                                DataFixture
-                                    .DefaultLocationSchoolOptionMeta()
-                                    .GenerateList(2)
-                                    .Select(meta => meta as LocationOptionMeta)
-                                    .ToList()
-                            )
+                .ForIndex(1, s =>
+                    s.SetLevel(GeographicLevel.School)
+                        .SetOptions(
+                            DataFixture
+                                .DefaultLocationSchoolOptionMeta()
+                                .GenerateList(2)
+                                .Select(meta => meta as LocationOptionMeta)
+                                .ToList()
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetLevel(GeographicLevel.Provider)
-                            .SetOptions(
-                                DataFixture
-                                    .DefaultLocationProviderOptionMeta()
-                                    .GenerateList(2)
-                                    .Select(meta => meta as LocationOptionMeta)
-                                    .ToList()
-                            )
+                .ForIndex(2, s =>
+                    s.SetLevel(GeographicLevel.Provider)
+                        .SetOptions(
+                            DataFixture
+                                .DefaultLocationProviderOptionMeta()
+                                .GenerateList(2)
+                                .Select(meta => meta as LocationOptionMeta)
+                                .ToList()
+                        )
                 )
                 .GenerateList();
 

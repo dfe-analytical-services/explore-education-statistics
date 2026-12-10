@@ -56,7 +56,10 @@ public class GeographicLevelMetaRepository(
                     """
                 )
                 .QueryAsync<string>(cancellationToken: cancellationToken)
-        ).Select(EnumToEnumLabelConverter<GeographicLevel>.FromProvider).OrderBy(EnumToEnumLabelConverter<GeographicLevel>.ToProvider).ToList();
+        )
+            .Select(EnumToEnumLabelConverter<GeographicLevel>.FromProvider)
+            .OrderBy(EnumToEnumLabelConverter<GeographicLevel>.ToProvider)
+            .ToList();
 
         return new GeographicLevelMeta { DataSetVersionId = dataSetVersion.Id, Levels = geographicLevels };
     }

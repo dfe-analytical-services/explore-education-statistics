@@ -172,9 +172,9 @@ public class LocationMetaRepository(
     )
     {
         return publicIdMappings.GetPublicIdForCandidate(
-                level: level,
-                candidateKey: MappingKeyGenerators.LocationOptionMetaRow(option)
-            ) ?? SqidEncoder.Encode(option.Id);
+            level: level,
+            candidateKey: MappingKeyGenerators.LocationOptionMetaRow(option)
+        ) ?? SqidEncoder.Encode(option.Id);
     }
 
     private async Task<List<LocationOptionMetaRow>> GetLocationOptionMetas(
@@ -203,7 +203,11 @@ public class LocationMetaRepository(
                     """
                 )
                 .QueryAsync(cancellationToken: cancellationToken)
-        ).Cast<IDictionary<string, object?>>().Select(row => row.ToDictionary(kv => kv.Key, kv => (string)kv.Value!)).Select(row => MapLocationOptionMeta(row, meta.Level).ToRow()).ToList();
+        )
+            .Cast<IDictionary<string, object?>>()
+            .Select(row => row.ToDictionary(kv => kv.Key, kv => (string)kv.Value!))
+            .Select(row => MapLocationOptionMeta(row, meta.Level).ToRow())
+            .ToList();
     }
 
     private static List<LocationMeta> GetLocationMetas(

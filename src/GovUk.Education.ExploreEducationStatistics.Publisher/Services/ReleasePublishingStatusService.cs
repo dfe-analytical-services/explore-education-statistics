@@ -167,14 +167,11 @@ public class ReleasePublishingStatusService(
 
     public async Task UpdateState(ReleasePublishingKey releasePublishingKey, ReleasePublishingStatusState state)
     {
-        await UpdateWithRetries(
-            releasePublishingKey,
-            row =>
-            {
-                row.State = state;
-                return row;
-            }
-        );
+        await UpdateWithRetries(releasePublishingKey, row =>
+        {
+            row.State = state;
+            return row;
+        });
     }
 
     public async Task UpdateFilesStage(
@@ -183,15 +180,12 @@ public class ReleasePublishingStatusService(
         ReleasePublishingStatusLogMessage? logMessage = null
     )
     {
-        await UpdateWithRetries(
-            releasePublishingKey,
-            row =>
-            {
-                row.State.Files = stage;
-                row.AppendLogMessage(logMessage);
-                return row;
-            }
-        );
+        await UpdateWithRetries(releasePublishingKey, row =>
+        {
+            row.State.Files = stage;
+            row.AppendLogMessage(logMessage);
+            return row;
+        });
     }
 
     public async Task UpdatePublishingStage(
@@ -200,15 +194,12 @@ public class ReleasePublishingStatusService(
         ReleasePublishingStatusLogMessage? logMessage = null
     )
     {
-        await UpdateWithRetries(
-            releasePublishingKey,
-            row =>
-            {
-                row.State.Publishing = stage;
-                row.AppendLogMessage(logMessage);
-                return row;
-            }
-        );
+        await UpdateWithRetries(releasePublishingKey, row =>
+        {
+            row.State.Publishing = stage;
+            row.AppendLogMessage(logMessage);
+            return row;
+        });
     }
 
     private async Task UpdateWithRetries(

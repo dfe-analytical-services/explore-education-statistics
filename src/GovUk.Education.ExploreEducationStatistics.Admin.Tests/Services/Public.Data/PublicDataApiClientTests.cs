@@ -131,8 +131,7 @@ public class PublicDataApiClientTests
         var client = _mockHttp.ToHttpClient();
         client.BaseAddress = BaseUri;
 
-        var authenticationManager =
-            azureAuthenticationManager
+        var authenticationManager = azureAuthenticationManager
             ?? Mock.Of<IHttpClientAzureAuthenticationManager<PublicDataApiOptions>>(MockBehavior.Loose);
         return new PublicDataApiClient(Mock.Of<ILogger<PublicDataApiClient>>(), client, authenticationManager);
     }

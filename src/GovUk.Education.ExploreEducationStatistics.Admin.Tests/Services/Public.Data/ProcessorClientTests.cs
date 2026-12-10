@@ -311,8 +311,7 @@ public class ProcessorClientTests
         var client = _mockHttp.ToHttpClient();
         client.BaseAddress = BaseUri;
 
-        var authenticationManager =
-            azureAuthenticationManager
+        var authenticationManager = azureAuthenticationManager
             ?? Mock.Of<IHttpClientAzureAuthenticationManager<PublicDataProcessorOptions>>(MockBehavior.Loose);
         return new ProcessorClient(Mock.Of<ILogger<ProcessorClient>>(), client, authenticationManager);
     }

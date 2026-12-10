@@ -299,8 +299,7 @@ public class ManageContentPageService(
     {
         await contentDbContext.Entry(releaseVersion).Reference(rv => rv.PreviousVersion).LoadAsync(cancellationToken);
 
-        var previousVersion =
-            releaseVersion.PreviousVersion
+        var previousVersion = releaseVersion.PreviousVersion
             ?? throw new ArgumentException(
                 $"Expected release version '{releaseVersion.Id}' (v{releaseVersion.Version}) to have a previous version."
             );

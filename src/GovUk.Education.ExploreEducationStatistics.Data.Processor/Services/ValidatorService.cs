@@ -141,16 +141,13 @@ public class ValidatorService : IValidatorService
         var errors = new List<DataImportError>();
 
         // Check for unexpected column names
-        Array.ForEach(
-            ImporterMetaService.RequiredMetaColumns,
-            col =>
+        Array.ForEach(ImporterMetaService.RequiredMetaColumns, col =>
+        {
+            if (!csvHeaders.Contains(col))
             {
-                if (!csvHeaders.Contains(col))
-                {
-                    errors.Add(new DataImportError($"{MetaFileMissingExpectedColumn.GetEnumLabel()} : {col}"));
-                }
+                errors.Add(new DataImportError($"{MetaFileMissingExpectedColumn.GetEnumLabel()} : {col}"));
             }
-        );
+        });
 
         if (errors.Count > 0)
         {
@@ -163,43 +160,40 @@ public class ValidatorService : IValidatorService
         var filterGroups = new List<string>();
         var filters = new List<string>();
 
-        await CsvUtils.ForEachRow(
-            fileStreamProvider,
-            (cells, index, _) =>
+        await CsvUtils.ForEachRow(fileStreamProvider, (cells, index, _) =>
+        {
+            totalRows++;
+
+            if (cells.Count != csvHeaders.Count)
             {
-                totalRows++;
+                var errorCode = MetaFileHasInvalidNumberOfColumns;
+                errors.Add(new DataImportError($"Error at data row {index + 1}: {errorCode.GetEnumLabel()}"));
+            }
 
-                if (cells.Count != csvHeaders.Count)
+            try
+            {
+                var row = reader.GetMetaRow(cells);
+
+                // TODO: Remove following two conditions for EES-5884
+                if (row.ColumnType == ColumnType.Filter)
                 {
-                    var errorCode = MetaFileHasInvalidNumberOfColumns;
-                    errors.Add(new DataImportError($"Error at data row {index + 1}: {errorCode.GetEnumLabel()}"));
+                    filters.Add(row.ColumnName);
                 }
 
-                try
+                if (!string.IsNullOrWhiteSpace(row?.FilterGroupingColumn))
                 {
-                    var row = reader.GetMetaRow(cells);
-
-                    // TODO: Remove following two conditions for EES-5884
-                    if (row.ColumnType == ColumnType.Filter)
-                    {
-                        filters.Add(row.ColumnName);
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(row?.FilterGroupingColumn))
-                    {
-                        filterGroups.Add(row.FilterGroupingColumn);
-                    }
-                }
-                catch (Exception e)
-                {
-                    errors.Add(
-                        new DataImportError(
-                            $"error at data row {index + 1}: {MetaFileHasInvalidValues.GetEnumLabel()} : {e.Message}"
-                        )
-                    );
+                    filterGroups.Add(row.FilterGroupingColumn);
                 }
             }
-        );
+            catch (Exception e)
+            {
+                errors.Add(
+                    new DataImportError(
+                        $"error at data row {index + 1}: {MetaFileHasInvalidValues.GetEnumLabel()} : {e.Message}"
+                    )
+                );
+            }
+        });
 
         // EES-5860 resolved a bug introduced as part of EES-4735, but doesn't include support for filter hierarchies.
         // The following condition prevents publishers from uploading data sets which would cause the importer to fail.
@@ -259,75 +253,72 @@ public class ValidatorService : IValidatorService
 
         var fixedInformationReader = new FixedInformationDataFileReader(csvHeaders);
 
-        await CsvUtils.ForEachRow(
-            dataFileStreamProvider,
-            async (rowValues, index, _) =>
+        await CsvUtils.ForEachRow(dataFileStreamProvider, async (rowValues, index, _) =>
+        {
+            if (errors.Count == 100)
             {
-                if (errors.Count == 100)
-                {
-                    errors.Add(new DataImportError(FirstOneHundredErrors.GetEnumLabel()));
-                    return false;
-                }
+                errors.Add(new DataImportError(FirstOneHundredErrors.GetEnumLabel()));
+                return false;
+            }
 
-                if (rowValues.Count != csvHeaders.Count)
-                {
-                    errors.Add(
-                        new DataImportError(
-                            $"Error at row {index + 1}: cell count {rowValues.Count} "
-                                + $"does not match column header count of {csvHeaders.Count}"
-                        )
-                    );
-                    return true;
-                }
-
-                if (index % Stage1RowCheck == 0)
-                {
-                    var currentStatus = await _dataImportService.GetImportStatus(import.Id);
-
-                    if (currentStatus.IsFinishedOrAborting())
-                    {
-                        _logger.LogInformation(
-                            "Import for {FileName} has finished or is being aborted, "
-                                + "so finishing importing Filters and Locations early",
-                            import.File.Filename
-                        );
-                        return false;
-                    }
-                }
-
-                try
-                {
-                    fixedInformationReader.GetTimeIdentifier(rowValues);
-                    fixedInformationReader.GetYear(rowValues);
-
-                    var level = fixedInformationReader.GetGeographicLevel(rowValues);
-
-                    if (rowCountByGeographicLevel.ContainsKey(level))
-                    {
-                        rowCountByGeographicLevel[level]++;
-                    }
-                    else
-                    {
-                        rowCountByGeographicLevel.Add(level, 1);
-                    }
-                }
-                catch (Exception e)
-                {
-                    errors.Add(new DataImportError($"Error at row {index + 1}: {e.Message}"));
-                }
-
-                if (index % Stage1RowCheck == 0)
-                {
-                    await _dataImportService.UpdateStatus(
-                        import.Id,
-                        DataImportStatus.STAGE_1,
-                        (double)index / totalRows * 100
-                    );
-                }
-
+            if (rowValues.Count != csvHeaders.Count)
+            {
+                errors.Add(
+                    new DataImportError(
+                        $"Error at row {index + 1}: cell count {rowValues.Count} "
+                            + $"does not match column header count of {csvHeaders.Count}"
+                    )
+                );
                 return true;
             }
-        );
+
+            if (index % Stage1RowCheck == 0)
+            {
+                var currentStatus = await _dataImportService.GetImportStatus(import.Id);
+
+                if (currentStatus.IsFinishedOrAborting())
+                {
+                    _logger.LogInformation(
+                        "Import for {FileName} has finished or is being aborted, "
+                            + "so finishing importing Filters and Locations early",
+                        import.File.Filename
+                    );
+                    return false;
+                }
+            }
+
+            try
+            {
+                fixedInformationReader.GetTimeIdentifier(rowValues);
+                fixedInformationReader.GetYear(rowValues);
+
+                var level = fixedInformationReader.GetGeographicLevel(rowValues);
+
+                if (rowCountByGeographicLevel.ContainsKey(level))
+                {
+                    rowCountByGeographicLevel[level]++;
+                }
+                else
+                {
+                    rowCountByGeographicLevel.Add(level, 1);
+                }
+            }
+            catch (Exception e)
+            {
+                errors.Add(new DataImportError($"Error at row {index + 1}: {e.Message}"));
+            }
+
+            if (index % Stage1RowCheck == 0)
+            {
+                await _dataImportService.UpdateStatus(
+                    import.Id,
+                    DataImportStatus.STAGE_1,
+                    (double)index / totalRows * 100
+                );
+            }
+
+            return true;
+        });
 
         if (errors.Count > 0)
         {

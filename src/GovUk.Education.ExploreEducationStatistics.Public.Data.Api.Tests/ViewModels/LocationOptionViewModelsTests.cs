@@ -46,19 +46,16 @@ public static class LocationOptionViewModelsTests
 
             nonLabelProperties.ForEach(p => p.SetValue(option, p.Name.ToLowerFirst()));
 
-            Assert.All(
-                nonLabelProperties,
-                property =>
-                {
-                    var otherOption = option with { };
+            Assert.All(nonLabelProperties, property =>
+            {
+                var otherOption = option with { };
 
-                    Assert.NotNull(otherOption);
+                Assert.NotNull(otherOption);
 
-                    property.SetValue(otherOption, "updated " + property.Name.ToLowerFirst());
+                property.SetValue(otherOption, "updated " + property.Name.ToLowerFirst());
 
-                    Assert.True(option.HasMajorChange(otherOption));
-                }
-            );
+                Assert.True(option.HasMajorChange(otherOption));
+            });
         }
     }
 }

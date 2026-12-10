@@ -180,16 +180,16 @@ public abstract class DataSetQueryParserTests
         [InlineData(
             "In",
             """
-                (data."field_a" IN (?, ?)
-                 OR data."field_b" IN (?, ?))
-                """
+            (data."field_a" IN (?, ?)
+             OR data."field_b" IN (?, ?))
+            """
         )]
         [InlineData(
             "NotIn",
             """
-                (data."field_a" NOT IN (?, ?)
-                 AND data."field_b" NOT IN (?, ?))
-                """
+            (data."field_a" NOT IN (?, ?)
+             AND data."field_b" NOT IN (?, ?))
+            """
         )]
         public async Task InComparators_MultipleOptionsForMultipleFilters(string comparator, string expectedSql)
         {
@@ -230,16 +230,16 @@ public abstract class DataSetQueryParserTests
         [InlineData(
             "In",
             """
-                (data."field_a" IN (?)
-                 OR data."field_b" IN (?))
-                """
+            (data."field_a" IN (?)
+             OR data."field_b" IN (?))
+            """
         )]
         [InlineData(
             "NotIn",
             """
-                (data."field_a" NOT IN (?)
-                 AND data."field_b" NOT IN (?))
-                """
+            (data."field_a" NOT IN (?)
+             AND data."field_b" NOT IN (?))
+            """
         )]
         public async Task InComparators_MultipleOptionsSomeNotFound(string comparator, string expectedSql)
         {
@@ -732,18 +732,18 @@ public abstract class DataSetQueryParserTests
         [InlineData(
             "In",
             """
-                (data.locations_nat_id IN (?)
-                 OR data.locations_la_id IN (?, ?)
-                 OR data.locations_prov_id IN (?, ?))
-                """
+            (data.locations_nat_id IN (?)
+             OR data.locations_la_id IN (?, ?)
+             OR data.locations_prov_id IN (?, ?))
+            """
         )]
         [InlineData(
             "NotIn",
             """
-                (data.locations_nat_id NOT IN (?)
-                 AND data.locations_la_id NOT IN (?, ?)
-                 AND data.locations_prov_id NOT IN (?, ?))
-                """
+            (data.locations_nat_id NOT IN (?)
+             AND data.locations_la_id NOT IN (?, ?)
+             AND data.locations_prov_id NOT IN (?, ?))
+            """
         )]
         public async Task InComparators_MultipleOptionsForMultipleLevels(string comparator, string expectedSql)
         {
@@ -785,16 +785,16 @@ public abstract class DataSetQueryParserTests
         [InlineData(
             "In",
             """
-                (data.locations_la_id IN (?)
-                 OR data.locations_prov_id IN (?))
-                """
+            (data.locations_la_id IN (?)
+             OR data.locations_prov_id IN (?))
+            """
         )]
         [InlineData(
             "NotIn",
             """
-                (data.locations_la_id NOT IN (?)
-                 AND data.locations_prov_id NOT IN (?))
-                """
+            (data.locations_la_id NOT IN (?)
+             AND data.locations_prov_id NOT IN (?))
+            """
         )]
         public async Task InComparators_MultipleOptionsSomeNotFound(string comparator, string expectedSql)
         {
@@ -966,16 +966,16 @@ public abstract class DataSetQueryParserTests
         [InlineData(
             "In",
             """
-                (data.locations_nat_id IN (?)
-                 OR data.locations_sch_id IN (?, ?))
-                """
+            (data.locations_nat_id IN (?)
+             OR data.locations_sch_id IN (?, ?))
+            """
         )]
         [InlineData(
             "NotIn",
             """
-                (data.locations_nat_id NOT IN (?)
-                 AND data.locations_sch_id NOT IN (?, ?))
-                """
+            (data.locations_nat_id NOT IN (?)
+             AND data.locations_sch_id NOT IN (?, ?))
+            """
         )]
         public async Task InComparators_SchoolUrnMatchesMultipleOptionsWithOtherLocations(
             string comparator,

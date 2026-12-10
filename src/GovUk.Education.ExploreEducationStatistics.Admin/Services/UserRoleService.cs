@@ -62,7 +62,8 @@ public class UserRoleService(
         await contentPersistenceHelper
             .CheckEntityExists<Publication>(publicationId)
             .OnSuccess(userService.CheckCanViewPublication)
-            .OnSuccess(async () => (
+            .OnSuccess(async () =>
+                (
                     await userPublicationRoleRepository
                         .Query()
                         .WhereForPublication(publicationId)
@@ -78,7 +79,10 @@ public class UserRoleService(
                             Email = upr.User.Email,
                         })
                         .ToListAsync(cancellationToken)
-                ).OrderBy(upr => upr.UserName).ToList());
+                )
+                    .OrderBy(upr => upr.UserName)
+                    .ToList()
+            );
 
     public async Task<
         Either<ActionResult, List<UserPublicationRoleInviteViewModel>>
@@ -86,7 +90,8 @@ public class UserRoleService(
         await contentPersistenceHelper
             .CheckEntityExists<Publication>(publicationId)
             .OnSuccess(userService.CheckCanViewPublication)
-            .OnSuccess(async () => (
+            .OnSuccess(async () =>
+                (
                     await userPublicationRoleRepository
                         .Query(ResourceRoleFilter.PendingOnly)
                         .WhereForPublication(publicationId)
@@ -100,7 +105,10 @@ public class UserRoleService(
                             Email = upr.User.Email,
                         })
                         .ToListAsync(cancellationToken)
-                ).OrderBy(upr => upr.Email).ToList());
+                )
+                    .OrderBy(upr => upr.Email)
+                    .ToList()
+            );
 
     public async Task<Either<ActionResult, Unit>> AddPublicationRole(
         Guid userId,
@@ -288,8 +296,7 @@ public class UserRoleService(
 
         await contentDbContext.RequireTransaction(async () =>
         {
-            var user =
-                activeUser
+            var user = activeUser
                 ?? await userRepository.CreateOrUpdate(
                     email: email,
                     createdById: userService.GetUserId(),

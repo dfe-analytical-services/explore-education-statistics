@@ -65,39 +65,32 @@ public class ProcessorStage3Tests
             .WithFilters(
                 _fixture
                     .DefaultFilter()
-                    .ForIndex(
-                        0,
-                        s =>
-                            s.SetLabel("Filter one")
-                                .SetHint("Hint 1")
-                                .SetFilterGroups(
-                                    _fixture
-                                        .DefaultFilterGroup()
-                                        .WithFilterItems(_fixture.DefaultFilterItem().WithLabel("Total").Generate(1))
-                                        .Generate(1)
-                                )
+                    .ForIndex(0, s =>
+                        s.SetLabel("Filter one")
+                            .SetHint("Hint 1")
+                            .SetFilterGroups(
+                                _fixture
+                                    .DefaultFilterGroup()
+                                    .WithFilterItems(_fixture.DefaultFilterItem().WithLabel("Total").Generate(1))
+                                    .Generate(1)
+                            )
                     )
-                    .ForIndex(
-                        1,
-                        s =>
-                            s.SetLabel("Filter two")
-                                .SetHint(null)
-                                .SetFilterGroups(
-                                    _fixture
-                                        .DefaultFilterGroup()
-                                        .WithFilterItems(
-                                            _fixture
-                                                .DefaultFilterItem()
-                                                .ForInstance(s =>
-                                                    s.Set(
-                                                        fi => fi.Label,
-                                                        (_, _, context) => $"Choice {context.Index + 1}"
-                                                    )
-                                                )
-                                                .Generate(16)
-                                        )
-                                        .Generate(1)
-                                )
+                    .ForIndex(1, s =>
+                        s.SetLabel("Filter two")
+                            .SetHint(null)
+                            .SetFilterGroups(
+                                _fixture
+                                    .DefaultFilterGroup()
+                                    .WithFilterItems(
+                                        _fixture
+                                            .DefaultFilterItem()
+                                            .ForInstance(s =>
+                                                s.Set(fi => fi.Label, (_, _, context) => $"Choice {context.Index + 1}")
+                                            )
+                                            .Generate(16)
+                                    )
+                                    .Generate(1)
+                            )
                     )
                     .GenerateList()
             )

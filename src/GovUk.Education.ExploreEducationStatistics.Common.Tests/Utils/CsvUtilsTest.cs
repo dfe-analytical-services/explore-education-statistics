@@ -83,16 +83,13 @@ public class CsvUtilsTest
         var rowIndexesProvided = new List<int>();
         var lastLinesProvided = new List<bool>();
 
-        await CsvUtils.ForEachRow(
-            GetFileStreamSupplier(),
-            (cells, rowIndex, lastLine) =>
-            {
-                rowsProvided.Add(cells);
-                rowIndexesProvided.Add(rowIndex);
-                lastLinesProvided.Add(lastLine);
-                return Task.FromResult(true);
-            }
-        );
+        await CsvUtils.ForEachRow(GetFileStreamSupplier(), (cells, rowIndex, lastLine) =>
+        {
+            rowsProvided.Add(cells);
+            rowIndexesProvided.Add(rowIndex);
+            lastLinesProvided.Add(lastLine);
+            return Task.FromResult(true);
+        });
 
         // We should have been provided 160 rows of data, each containing 22 cells.
         Assert.Equal(160, rowsProvided.Count);
@@ -120,16 +117,13 @@ public class CsvUtilsTest
         var rowIndexesProvided = new List<int>();
         var lastLinesProvided = new List<bool>();
 
-        await CsvUtils.ForEachRow(
-            GetFileStreamSupplier(),
-            (cells, rowIndex, lastLine) =>
-            {
-                rowsProvided.Add(cells);
-                rowIndexesProvided.Add(rowIndex);
-                lastLinesProvided.Add(lastLine);
-                return Task.CompletedTask;
-            }
-        );
+        await CsvUtils.ForEachRow(GetFileStreamSupplier(), (cells, rowIndex, lastLine) =>
+        {
+            rowsProvided.Add(cells);
+            rowIndexesProvided.Add(rowIndex);
+            lastLinesProvided.Add(lastLine);
+            return Task.CompletedTask;
+        });
 
         // We should have been provided 160 rows of data, each containing 22 cells.
         Assert.Equal(160, rowsProvided.Count);
@@ -157,15 +151,12 @@ public class CsvUtilsTest
         var rowIndexesProvided = new List<int>();
         var lastLinesProvided = new List<bool>();
 
-        await CsvUtils.ForEachRow(
-            GetFileStreamSupplier(),
-            (cells, rowIndex, lastLine) =>
-            {
-                rowsProvided.Add(cells);
-                rowIndexesProvided.Add(rowIndex);
-                lastLinesProvided.Add(lastLine);
-            }
-        );
+        await CsvUtils.ForEachRow(GetFileStreamSupplier(), (cells, rowIndex, lastLine) =>
+        {
+            rowsProvided.Add(cells);
+            rowIndexesProvided.Add(rowIndex);
+            lastLinesProvided.Add(lastLine);
+        });
 
         // We should have been provided 160 rows of data, each containing 22 cells.
         Assert.Equal(160, rowsProvided.Count);
@@ -193,16 +184,13 @@ public class CsvUtilsTest
         var rowIndexesProvided = new List<int>();
         var lastLinesProvided = new List<bool>();
 
-        await CsvUtils.ForEachRow(
-            GetFileStreamSupplier(),
-            (cells, rowIndex, lastLine) =>
-            {
-                rowsProvided.Add(cells);
-                rowIndexesProvided.Add(rowIndex);
-                lastLinesProvided.Add(lastLine);
-                return true;
-            }
-        );
+        await CsvUtils.ForEachRow(GetFileStreamSupplier(), (cells, rowIndex, lastLine) =>
+        {
+            rowsProvided.Add(cells);
+            rowIndexesProvided.Add(rowIndex);
+            lastLinesProvided.Add(lastLine);
+            return true;
+        });
 
         // We should have been provided 160 rows of data, each containing 22 cells.
         Assert.Equal(160, rowsProvided.Count);
@@ -229,20 +217,17 @@ public class CsvUtilsTest
         var rowsProvided = new List<List<string>>();
 
         // Return false to exit the ForEachRow early.
-        await CsvUtils.ForEachRow(
-            GetFileStreamSupplier(),
-            (cells, rowIndex, _) =>
+        await CsvUtils.ForEachRow(GetFileStreamSupplier(), (cells, rowIndex, _) =>
+        {
+            if (rowIndex == 10)
             {
-                if (rowIndex == 10)
-                {
-                    return Task.FromResult(false);
-                }
-
-                rowsProvided.Add(cells);
-
-                return Task.FromResult(true);
+                return Task.FromResult(false);
             }
-        );
+
+            rowsProvided.Add(cells);
+
+            return Task.FromResult(true);
+        });
 
         // We should have been provided 10 rows of data before we chose to exit the iterations.
         Assert.Equal(10, rowsProvided.Count);
@@ -293,16 +278,12 @@ public class CsvUtilsTest
         var batchesProvided = new List<List<List<string>>>();
         var batchIndexesProvided = new List<int>();
 
-        await CsvUtils.Batch(
-            GetFileStreamSupplier(),
-            batchSize: 50,
-            (batchOfRows, batchIndex) =>
-            {
-                batchesProvided.Add(batchOfRows);
-                batchIndexesProvided.Add(batchIndex);
-                return Task.FromResult(true);
-            }
-        );
+        await CsvUtils.Batch(GetFileStreamSupplier(), batchSize: 50, (batchOfRows, batchIndex) =>
+        {
+            batchesProvided.Add(batchOfRows);
+            batchIndexesProvided.Add(batchIndex);
+            return Task.FromResult(true);
+        });
 
         // The test csv has 160 data rows, so we expect 4 batches of 50, 50, 50 and 10 rows respectively
         // to have been provided to our function.
@@ -371,20 +352,16 @@ public class CsvUtilsTest
     {
         var batchesProvided = new List<List<List<string>>>();
 
-        await CsvUtils.Batch(
-            GetFileStreamSupplier(),
-            batchSize: 50,
-            (batchOfRows, batchIndex) =>
+        await CsvUtils.Batch(GetFileStreamSupplier(), batchSize: 50, (batchOfRows, batchIndex) =>
+        {
+            if (batchIndex == 2)
             {
-                if (batchIndex == 2)
-                {
-                    return Task.FromResult(false);
-                }
-
-                batchesProvided.Add(batchOfRows);
-                return Task.FromResult(true);
+                return Task.FromResult(false);
             }
-        );
+
+            batchesProvided.Add(batchOfRows);
+            return Task.FromResult(true);
+        });
 
         // We should have been provided 2 batches of rows before we chose to exit the iterations.
         Assert.Equal(2, batchesProvided.Count);

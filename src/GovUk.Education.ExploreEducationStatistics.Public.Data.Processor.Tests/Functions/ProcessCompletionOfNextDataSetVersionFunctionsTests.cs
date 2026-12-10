@@ -92,21 +92,17 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(1);
 
@@ -115,37 +111,29 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             var newFilterMeta = DataFixture
                 .DefaultFilterMeta()
                 .ForIndex(0, UnchangedFilterMetaSetter(oldFilterMeta[0])) // Filter and ALL options unchanged
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2)) // Filter added
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    ) // Filter Option added
-                                    .Generate(1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2)) // Filter added
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                ) // Filter Option added
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(3)) // Filter added
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    ) // Filter Option added
-                                    .Generate(1)
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(3)) // Filter added
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                ) // Filter Option added
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(3);
 
@@ -180,53 +168,41 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2)) // Filter and ALL options deleted
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2)) // Filter and ALL options deleted
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(3)) // Filter and ALL options deleted
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(3)) // Filter and ALL options deleted
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                )
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(3);
 
@@ -268,53 +244,41 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(3))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(3))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                )
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(3);
 
@@ -323,51 +287,39 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             var newFilterMeta = DataFixture
                 .DefaultFilterMeta()
                 .ForIndex(0, UnchangedFilterMetaSetter(oldFilterMeta[0])) // Filter and ALL options unchanged
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2)) // Filter updated
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[0])) // Filter Option unchanged
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    ) // Filter Option added
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(5))
-                                    ) // Filter Option added
-                                    .Generate(3)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2)) // Filter updated
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[0])) // Filter Option unchanged
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                ) // Filter Option added
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
+                                ) // Filter Option added
+                                .Generate(3)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(3)) // Filter updated
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[2].OptionLinks[0])) // Filter Option unchanged
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(6))
-                                    ) // Filter Option added
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(7))
-                                    ) // Filter Option added
-                                    .Generate(3)
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(3)) // Filter updated
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[2].OptionLinks[0])) // Filter Option unchanged
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
+                                ) // Filter Option added
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(7))
+                                ) // Filter Option added
+                                .Generate(3)
+                        )
                 )
                 .GenerateList(3);
 
@@ -440,77 +392,57 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    ) // Filter Option deleted
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    ) // Filter Option deleted
-                                    .Generate(3)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                ) // Filter Option deleted
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                ) // Filter Option deleted
+                                .Generate(3)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(3))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(5))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(6))
-                                    ) // Filter Option deleted
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(7))
-                                    ) // Filter Option deleted
-                                    .Generate(3)
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(3))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
+                                ) // Filter Option deleted
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(7))
+                                ) // Filter Option deleted
+                                .Generate(3)
+                        )
                 )
                 .GenerateList(3);
 
@@ -519,27 +451,23 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             var newFilterMeta = DataFixture
                 .DefaultFilterMeta()
                 .ForIndex(0, UnchangedFilterMetaSetter(oldFilterMeta[0])) // Filter and ALL options unchanged
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2)) // Filter updated
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[0])) // Filter Option unchanged
-                                    .Generate(1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2)) // Filter updated
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[0])) // Filter Option unchanged
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(3)) // Filter updated
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[2].OptionLinks[0])) // Filter Option unchanged
-                                    .Generate(1)
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(3)) // Filter updated
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[2].OptionLinks[0])) // Filter Option unchanged
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(3);
 
@@ -612,77 +540,57 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    )
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    )
-                                    .Generate(3)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                )
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                )
+                                .Generate(3)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(3))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(5))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(6))
-                                    )
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(7))
-                                    )
-                                    .Generate(3)
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(3))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
+                                )
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(7))
+                                )
+                                .Generate(3)
+                        )
                 )
                 .GenerateList(3);
 
@@ -691,51 +599,39 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             var newFilterMeta = DataFixture
                 .DefaultFilterMeta()
                 .ForIndex(0, UnchangedFilterMetaSetter(oldFilterMeta[0])) // Filter and ALL options unchanged
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2)) // Filter updated
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[0])) // Filter Option unchanged
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    ) // Filter Option updated
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    ) // Filter Option updated
-                                    .Generate(3)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2)) // Filter updated
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[0])) // Filter Option unchanged
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                ) // Filter Option updated
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                ) // Filter Option updated
+                                .Generate(3)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(3)) // Filter updated
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[2].OptionLinks[0])) // Filter Option unchanged
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(6))
-                                    ) // Filter Option updated
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(7))
-                                    ) // Filter Option updated
-                                    .Generate(3)
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(3)) // Filter updated
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[2].OptionLinks[0])) // Filter Option unchanged
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
+                                ) // Filter Option updated
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(7))
+                                ) // Filter Option updated
+                                .Generate(3)
+                        )
                 )
                 .GenerateList(3);
 
@@ -815,65 +711,49 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    )
-                                    .Generate(2)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                )
+                                .Generate(2)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(3))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(5))
-                                    )
-                                    .Generate(2)
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(3))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
+                                )
+                                .Generate(2)
+                        )
                 )
                 .GenerateList(3);
 
@@ -882,29 +762,25 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             var newFilterMeta = DataFixture
                 .DefaultFilterMeta()
                 .ForIndex(0, UnchangedFilterMetaSetter(oldFilterMeta[0])) // Filter and ALL options unchanged
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2)) // Filter updated
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[0])) // Filter Option unchanged
-                                    .ForIndex(1, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[1])) // Filter Option unchanged
-                                    .Generate(2)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2)) // Filter updated
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[0])) // Filter Option unchanged
+                                .ForIndex(1, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[1])) // Filter Option unchanged
+                                .Generate(2)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(3)) // Filter updated
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[2].OptionLinks[0])) // Filter Option unchanged
-                                    .ForIndex(1, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[2].OptionLinks[1])) // Filter Option unchanged
-                                    .Generate(2)
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(3)) // Filter updated
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[2].OptionLinks[0])) // Filter Option unchanged
+                                .ForIndex(1, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[2].OptionLinks[1])) // Filter Option unchanged
+                                .Generate(2)
+                        )
                 )
                 .GenerateList(3);
 
@@ -949,37 +825,29 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(2);
 
@@ -995,17 +863,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                             DataFixture
                                 .DefaultFilterOptionMetaLink()
                                 .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[0].OptionLinks[0])) // Filter Option unchanged
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(3))
+                                .ForIndex(1, s =>
+                                    s.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
                                 ) // Filter Option added
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(4))
+                                .ForIndex(2, s =>
+                                    s.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
                                 ) // Filter Option added
                                 .Generate(3)
                     )
@@ -1018,17 +882,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                             DataFixture
                                 .DefaultFilterOptionMetaLink()
                                 .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[0])) // Filter Option unchanged
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(5))
+                                .ForIndex(1, s =>
+                                    s.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
                                 ) // Filter Option added
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(6))
+                                .ForIndex(2, s =>
+                                    s.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
                                 ) // Filter Option added
                                 .Generate(3)
                     )
@@ -1087,61 +947,45 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    ) // Filter Option deleted
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    ) // Filter Option deleted
-                                    .Generate(3)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                ) // Filter Option deleted
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                ) // Filter Option deleted
+                                .Generate(3)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(5))
-                                    ) // Filter Option deleted
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(6))
-                                    ) // Filter Option deleted
-                                    .Generate(3)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
+                                ) // Filter Option deleted
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
+                                ) // Filter Option deleted
+                                .Generate(3)
+                        )
                 )
                 .GenerateList(2);
 
@@ -1225,61 +1069,45 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    )
-                                    .Generate(3)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                )
+                                .Generate(3)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(5))
-                                    )
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(6))
-                                    )
-                                    .Generate(3)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
+                                )
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
+                                )
+                                .Generate(3)
+                        )
                 )
                 .GenerateList(2);
 
@@ -1295,17 +1123,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                             DataFixture
                                 .DefaultFilterOptionMetaLink()
                                 .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[0].OptionLinks[0])) // Filter Option unchanged
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(2))
+                                .ForIndex(1, s =>
+                                    s.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
                                 ) // Filter Option updated
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(3))
+                                .ForIndex(2, s =>
+                                    s.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
                                 ) // Filter Option updated
                                 .Generate(3)
                     )
@@ -1318,17 +1142,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                             DataFixture
                                 .DefaultFilterOptionMetaLink()
                                 .ForIndex(0, UnchangedFilterOptionMetaLinkSetter(oldFilterMeta[1].OptionLinks[0])) // Filter Option unchanged
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(5))
+                                .ForIndex(1, s =>
+                                    s.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
                                 ) // Filter Option updated
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(6))
+                                .ForIndex(2, s =>
+                                    s.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
                                 ) // Filter Option updated
                                 .Generate(3)
                     )
@@ -1396,37 +1216,29 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(2);
 
@@ -1460,17 +1272,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1)) // Filter deleted
-                            .SetLabel("f")
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1)) // Filter deleted
+                        .SetLabel("f")
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2)) // Filter deleted
-                            .SetLabel("a")
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2)) // Filter deleted
+                        .SetLabel("a")
                 )
                 .ForIndex(2, s => s.SetPublicId(SqidEncoder.Encode(3)).SetLabel("e"))
                 .ForIndex(3, s => s.SetPublicId(SqidEncoder.Encode(4)).SetLabel("b"))
@@ -1482,17 +1290,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                 .DefaultFilterMeta()
                 .ForIndex(0, s => s.SetPublicId(SqidEncoder.Encode(3))) // Filter updated
                 .ForIndex(1, s => s.SetPublicId(SqidEncoder.Encode(4))) // Filter updated
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(5)) // Filter added
-                            .SetLabel("d")
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(5)) // Filter added
+                        .SetLabel("d")
                 )
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(6)) // Filter added
-                            .SetLabel("c")
+                .ForIndex(3, s =>
+                    s.SetPublicId(SqidEncoder.Encode(6)) // Filter added
+                        .SetLabel("c")
                 )
                 .GenerateList(4);
 
@@ -1545,73 +1349,53 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldFilterMeta = DataFixture
                 .DefaultFilterMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("d"))
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    ) // Filter Option deleted
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("a"))
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    ) // Filter Option deleted
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("b"))
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    )
-                                    .ForIndex(
-                                        3,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("k"))
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    )
-                                    .Generate(4)
-                            )
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("d"))
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                ) // Filter Option deleted
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("a"))
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                ) // Filter Option deleted
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("b"))
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                )
+                                .ForIndex(3, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("k"))
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                )
+                                .Generate(4)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2))
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultFilterOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("c"))
-                                                .SetPublicId(SqidEncoder.Encode(5))
-                                    ) // Filter Option deleted
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("h"))
-                                                .SetPublicId(SqidEncoder.Encode(6))
-                                    ) // Filter Option deleted
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("f"))
-                                                .SetPublicId(SqidEncoder.Encode(7))
-                                    )
-                                    .ForIndex(
-                                        3,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("i"))
-                                                .SetPublicId(SqidEncoder.Encode(8))
-                                    )
-                                    .Generate(4)
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2))
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultFilterOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("c"))
+                                        .SetPublicId(SqidEncoder.Encode(5))
+                                ) // Filter Option deleted
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("h"))
+                                        .SetPublicId(SqidEncoder.Encode(6))
+                                ) // Filter Option deleted
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("f"))
+                                        .SetPublicId(SqidEncoder.Encode(7))
+                                )
+                                .ForIndex(3, ls =>
+                                    ls.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("i"))
+                                        .SetPublicId(SqidEncoder.Encode(8))
+                                )
+                                .Generate(4)
+                        )
                 )
                 .GenerateList(2);
 
@@ -1621,70 +1405,46 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                 .DefaultFilterMeta()
                 .ForIndex(
                     0,
-                    UnchangedFilterMetaSetter(
-                        filterMeta: oldFilterMeta[0],
-                        newOptionLinks: () =>
-                            DataFixture
-                                .DefaultFilterOptionMetaLink()
-                                .ForIndex(
-                                    0,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(3))
-                                ) // Filter Option updated
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(4))
-                                ) // Filter Option updated
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("j"))
-                                            .SetPublicId(SqidEncoder.Encode(9))
-                                ) // Filter Option added
-                                .ForIndex(
-                                    3,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("e"))
-                                            .SetPublicId(SqidEncoder.Encode(10))
-                                ) // Filter Option added
-                                .Generate(4)
+                    UnchangedFilterMetaSetter(filterMeta: oldFilterMeta[0], newOptionLinks: () =>
+                        DataFixture
+                            .DefaultFilterOptionMetaLink()
+                            .ForIndex(0, s =>
+                                s.SetOption(DataFixture.DefaultFilterOptionMeta()).SetPublicId(SqidEncoder.Encode(3))
+                            ) // Filter Option updated
+                            .ForIndex(1, s =>
+                                s.SetOption(DataFixture.DefaultFilterOptionMeta()).SetPublicId(SqidEncoder.Encode(4))
+                            ) // Filter Option updated
+                            .ForIndex(2, s =>
+                                s.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("j"))
+                                    .SetPublicId(SqidEncoder.Encode(9))
+                            ) // Filter Option added
+                            .ForIndex(3, s =>
+                                s.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("e"))
+                                    .SetPublicId(SqidEncoder.Encode(10))
+                            ) // Filter Option added
+                            .Generate(4)
                     )
                 )
                 .ForIndex(
                     1,
-                    UnchangedFilterMetaSetter(
-                        filterMeta: oldFilterMeta[1],
-                        newOptionLinks: () =>
-                            DataFixture
-                                .DefaultFilterOptionMetaLink()
-                                .ForIndex(
-                                    0,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(7))
-                                ) // Filter Option updated
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(8))
-                                ) // Filter Option updated
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("g"))
-                                            .SetPublicId(SqidEncoder.Encode(11))
-                                ) // Filter Option added
-                                .ForIndex(
-                                    3,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("l"))
-                                            .SetPublicId(SqidEncoder.Encode(12))
-                                ) // Filter Option added
-                                .Generate(4)
+                    UnchangedFilterMetaSetter(filterMeta: oldFilterMeta[1], newOptionLinks: () =>
+                        DataFixture
+                            .DefaultFilterOptionMetaLink()
+                            .ForIndex(0, s =>
+                                s.SetOption(DataFixture.DefaultFilterOptionMeta()).SetPublicId(SqidEncoder.Encode(7))
+                            ) // Filter Option updated
+                            .ForIndex(1, s =>
+                                s.SetOption(DataFixture.DefaultFilterOptionMeta()).SetPublicId(SqidEncoder.Encode(8))
+                            ) // Filter Option updated
+                            .ForIndex(2, s =>
+                                s.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("g"))
+                                    .SetPublicId(SqidEncoder.Encode(11))
+                            ) // Filter Option added
+                            .ForIndex(3, s =>
+                                s.SetOption(DataFixture.DefaultFilterOptionMeta().WithLabel("l"))
+                                    .SetPublicId(SqidEncoder.Encode(12))
+                            ) // Filter Option added
+                            .Generate(4)
                     )
                 )
                 .GenerateList(2);
@@ -1788,17 +1548,15 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             FilterMeta expectedFilter
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) => c.PreviousStateId == expectedFilter.Id && c.CurrentStateId is null
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousStateId == expectedFilter.Id && c.CurrentStateId is null
             );
         }
 
         private static void AssertSingleFilterAdded(IReadOnlyList<FilterMetaChange> changes, FilterMeta expectedFilter)
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) => c.PreviousStateId is null && c.CurrentStateId == expectedFilter.Id
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousStateId is null && c.CurrentStateId == expectedFilter.Id
             );
         }
 
@@ -1808,10 +1566,8 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             FilterMeta expectedNewFilter
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) =>
-                    c.PreviousStateId == expectedOldFilter.Id && c.CurrentStateId == expectedNewFilter.Id
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousStateId == expectedOldFilter.Id && c.CurrentStateId == expectedNewFilter.Id
             );
         }
 
@@ -1843,13 +1599,11 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             FilterOptionMetaLink expectedOptionLink
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) =>
-                    c.PreviousState!.PublicId == expectedOptionLink.PublicId
-                    && c.PreviousState.MetaId == expectedOptionLink.MetaId
-                    && c.PreviousState.OptionId == expectedOptionLink.OptionId
-                    && c.CurrentState is null
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousState!.PublicId == expectedOptionLink.PublicId
+                && c.PreviousState.MetaId == expectedOptionLink.MetaId
+                && c.PreviousState.OptionId == expectedOptionLink.OptionId
+                && c.CurrentState is null
             );
         }
 
@@ -1858,13 +1612,11 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             FilterOptionMetaLink expectedOptionLink
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) =>
-                    c.PreviousState is null
-                    && c.CurrentState!.PublicId == expectedOptionLink.PublicId
-                    && c.CurrentState.MetaId == expectedOptionLink.MetaId
-                    && c.CurrentState.OptionId == expectedOptionLink.OptionId
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousState is null
+                && c.CurrentState!.PublicId == expectedOptionLink.PublicId
+                && c.CurrentState.MetaId == expectedOptionLink.MetaId
+                && c.CurrentState.OptionId == expectedOptionLink.OptionId
             );
         }
 
@@ -1874,15 +1626,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             FilterOptionMetaLink expectedNewOptionLink
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) =>
-                    c.PreviousState!.PublicId == expectedOldOptionLink.PublicId
-                    && c.PreviousState.MetaId == expectedOldOptionLink.MetaId
-                    && c.PreviousState.OptionId == expectedOldOptionLink.OptionId
-                    && c.CurrentState!.PublicId == expectedNewOptionLink.PublicId
-                    && c.CurrentState.MetaId == expectedNewOptionLink.MetaId
-                    && c.CurrentState.OptionId == expectedNewOptionLink.OptionId
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousState!.PublicId == expectedOldOptionLink.PublicId
+                && c.PreviousState.MetaId == expectedOldOptionLink.MetaId
+                && c.PreviousState.OptionId == expectedOldOptionLink.OptionId
+                && c.CurrentState!.PublicId == expectedNewOptionLink.PublicId
+                && c.CurrentState.MetaId == expectedNewOptionLink.MetaId
+                && c.CurrentState.OptionId == expectedNewOptionLink.OptionId
             );
         }
 
@@ -2016,21 +1766,17 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldLocationMeta = DataFixture
                 .DefaultLocationMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetLevel(GeographicLevel.LocalAuthority)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetLevel(GeographicLevel.LocalAuthority)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(1);
 
@@ -2039,37 +1785,29 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             var newLocationMeta = DataFixture
                 .DefaultLocationMeta()
                 .ForIndex(0, UnchangedLocationMetaSetter(oldLocationMeta[0])) // Location and ALL options unchanged
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetLevel(GeographicLevel.School) // Location added
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    ) // Location Option added
-                                    .Generate(1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetLevel(GeographicLevel.School) // Location added
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                ) // Location Option added
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetLevel(GeographicLevel.RscRegion) // Location added
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationRscRegionOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    ) // Location Option added
-                                    .Generate(1)
-                            )
+                .ForIndex(2, s =>
+                    s.SetLevel(GeographicLevel.RscRegion) // Location added
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationRscRegionOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                ) // Location Option added
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(3);
 
@@ -2104,53 +1842,41 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldLocationMeta = DataFixture
                 .DefaultLocationMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetLevel(GeographicLevel.LocalAuthority)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetLevel(GeographicLevel.LocalAuthority)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetLevel(GeographicLevel.School) // Location and ALL options deleted
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetLevel(GeographicLevel.School) // Location and ALL options deleted
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetLevel(GeographicLevel.RscRegion) // Location and ALL options deleted
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationRscRegionOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(2, s =>
+                    s.SetLevel(GeographicLevel.RscRegion) // Location and ALL options deleted
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationRscRegionOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                )
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(3);
 
@@ -2192,37 +1918,29 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldLocationMeta = DataFixture
                 .DefaultLocationMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetLevel(GeographicLevel.LocalAuthority)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetLevel(GeographicLevel.LocalAuthority)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetLevel(GeographicLevel.School)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetLevel(GeographicLevel.School)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(2);
 
@@ -2238,17 +1956,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                             DataFixture
                                 .DefaultLocationOptionMetaLink()
                                 .ForIndex(0, UnchangedLocationOptionMetaLinkSetter(oldLocationMeta[0].OptionLinks[0])) // Location Option unchanged
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(3))
+                                .ForIndex(1, s =>
+                                    s.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
                                 ) // Location Option added
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(4))
+                                .ForIndex(2, s =>
+                                    s.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
                                 ) // Location Option added
                                 .Generate(3)
                     )
@@ -2261,17 +1975,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                             DataFixture
                                 .DefaultLocationOptionMetaLink()
                                 .ForIndex(0, UnchangedLocationOptionMetaLinkSetter(oldLocationMeta[1].OptionLinks[0])) // Location Option unchanged
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(5))
+                                .ForIndex(1, s =>
+                                    s.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
                                 ) // Location Option added
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(6))
+                                .ForIndex(2, s =>
+                                    s.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
                                 ) // Location Option added
                                 .Generate(3)
                     )
@@ -2330,61 +2040,45 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldLocationMeta = DataFixture
                 .DefaultLocationMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetLevel(GeographicLevel.LocalAuthority)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    ) // Location Option deleted
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    ) // Location Option deleted
-                                    .Generate(3)
-                            )
+                .ForIndex(0, s =>
+                    s.SetLevel(GeographicLevel.LocalAuthority)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                ) // Location Option deleted
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                ) // Location Option deleted
+                                .Generate(3)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetLevel(GeographicLevel.School)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(5))
-                                    ) // Location Option deleted
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(6))
-                                    ) // Location Option deleted
-                                    .Generate(3)
-                            )
+                .ForIndex(1, s =>
+                    s.SetLevel(GeographicLevel.School)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
+                                ) // Location Option deleted
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
+                                ) // Location Option deleted
+                                .Generate(3)
+                        )
                 )
                 .GenerateList(2);
 
@@ -2468,61 +2162,45 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldLocationMeta = DataFixture
                 .DefaultLocationMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetLevel(GeographicLevel.LocalAuthority)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    )
-                                    .Generate(3)
-                            )
+                .ForIndex(0, s =>
+                    s.SetLevel(GeographicLevel.LocalAuthority)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                )
+                                .Generate(3)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetLevel(GeographicLevel.School)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    )
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(5))
-                                    )
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(6))
-                                    )
-                                    .Generate(3)
-                            )
+                .ForIndex(1, s =>
+                    s.SetLevel(GeographicLevel.School)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                )
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
+                                )
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
+                                )
+                                .Generate(3)
+                        )
                 )
                 .GenerateList(2);
 
@@ -2538,17 +2216,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                             DataFixture
                                 .DefaultLocationOptionMetaLink()
                                 .ForIndex(0, UnchangedLocationOptionMetaLinkSetter(oldLocationMeta[0].OptionLinks[0])) // Location Option unchanged
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(2))
+                                .ForIndex(1, s =>
+                                    s.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
                                 ) // Location Option updated
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(3))
+                                .ForIndex(2, s =>
+                                    s.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(3))
                                 ) // Location Option updated
                                 .Generate(3)
                     )
@@ -2561,17 +2235,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                             DataFixture
                                 .DefaultLocationOptionMetaLink()
                                 .ForIndex(0, UnchangedLocationOptionMetaLinkSetter(oldLocationMeta[1].OptionLinks[0])) // Location Option unchanged
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(5))
+                                .ForIndex(1, s =>
+                                    s.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(5))
                                 ) // Location Option updated
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(6))
+                                .ForIndex(2, s =>
+                                    s.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(6))
                                 ) // Location Option updated
                                 .Generate(3)
                     )
@@ -2639,37 +2309,29 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldLocationMeta = DataFixture
                 .DefaultLocationMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetLevel(GeographicLevel.LocalAuthority)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(0, s =>
+                    s.SetLevel(GeographicLevel.LocalAuthority)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationLocalAuthorityOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                )
+                                .Generate(1)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetLevel(GeographicLevel.School)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    )
-                                    .Generate(1)
-                            )
+                .ForIndex(1, s =>
+                    s.SetLevel(GeographicLevel.School)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationSchoolOptionMeta())
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                )
+                                .Generate(1)
+                        )
                 )
                 .GenerateList(2);
 
@@ -2764,73 +2426,53 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldLocationMeta = DataFixture
                 .DefaultLocationMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetLevel(GeographicLevel.EnglishDevolvedArea)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("d"))
-                                                .SetPublicId(SqidEncoder.Encode(1))
-                                    ) // Location Option deleted
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("a"))
-                                                .SetPublicId(SqidEncoder.Encode(2))
-                                    ) // Location Option deleted
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("b"))
-                                                .SetPublicId(SqidEncoder.Encode(3))
-                                    )
-                                    .ForIndex(
-                                        3,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("k"))
-                                                .SetPublicId(SqidEncoder.Encode(4))
-                                    )
-                                    .Generate(4)
-                            )
+                .ForIndex(0, s =>
+                    s.SetLevel(GeographicLevel.EnglishDevolvedArea)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("d"))
+                                        .SetPublicId(SqidEncoder.Encode(1))
+                                ) // Location Option deleted
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("a"))
+                                        .SetPublicId(SqidEncoder.Encode(2))
+                                ) // Location Option deleted
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("b"))
+                                        .SetPublicId(SqidEncoder.Encode(3))
+                                )
+                                .ForIndex(3, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("k"))
+                                        .SetPublicId(SqidEncoder.Encode(4))
+                                )
+                                .Generate(4)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetLevel(GeographicLevel.Country)
-                            .SetOptionLinks(() =>
-                                DataFixture
-                                    .DefaultLocationOptionMetaLink()
-                                    .ForIndex(
-                                        0,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("c"))
-                                                .SetPublicId(SqidEncoder.Encode(5))
-                                    ) // Location Option deleted
-                                    .ForIndex(
-                                        1,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("h"))
-                                                .SetPublicId(SqidEncoder.Encode(6))
-                                    ) // Location Option deleted
-                                    .ForIndex(
-                                        2,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("f"))
-                                                .SetPublicId(SqidEncoder.Encode(7))
-                                    )
-                                    .ForIndex(
-                                        3,
-                                        ls =>
-                                            ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("i"))
-                                                .SetPublicId(SqidEncoder.Encode(8))
-                                    )
-                                    .Generate(4)
-                            )
+                .ForIndex(1, s =>
+                    s.SetLevel(GeographicLevel.Country)
+                        .SetOptionLinks(() =>
+                            DataFixture
+                                .DefaultLocationOptionMetaLink()
+                                .ForIndex(0, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("c"))
+                                        .SetPublicId(SqidEncoder.Encode(5))
+                                ) // Location Option deleted
+                                .ForIndex(1, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("h"))
+                                        .SetPublicId(SqidEncoder.Encode(6))
+                                ) // Location Option deleted
+                                .ForIndex(2, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("f"))
+                                        .SetPublicId(SqidEncoder.Encode(7))
+                                )
+                                .ForIndex(3, ls =>
+                                    ls.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("i"))
+                                        .SetPublicId(SqidEncoder.Encode(8))
+                                )
+                                .Generate(4)
+                        )
                 )
                 .GenerateList(2);
 
@@ -2840,70 +2482,50 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                 .DefaultLocationMeta()
                 .ForIndex(
                     0,
-                    UnchangedLocationMetaSetter(
-                        locationMeta: oldLocationMeta[0],
-                        newOptionLinks: () =>
-                            DataFixture
-                                .DefaultLocationOptionMetaLink()
-                                .ForIndex(
-                                    0,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationCodedOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(3))
-                                ) // Location Option updated
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationCodedOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(4))
-                                ) // Location Option updated
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("j"))
-                                            .SetPublicId(SqidEncoder.Encode(9))
-                                ) // Location Option added
-                                .ForIndex(
-                                    3,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("e"))
-                                            .SetPublicId(SqidEncoder.Encode(10))
-                                ) // Location Option added
-                                .Generate(4)
+                    UnchangedLocationMetaSetter(locationMeta: oldLocationMeta[0], newOptionLinks: () =>
+                        DataFixture
+                            .DefaultLocationOptionMetaLink()
+                            .ForIndex(0, s =>
+                                s.SetOption(DataFixture.DefaultLocationCodedOptionMeta())
+                                    .SetPublicId(SqidEncoder.Encode(3))
+                            ) // Location Option updated
+                            .ForIndex(1, s =>
+                                s.SetOption(DataFixture.DefaultLocationCodedOptionMeta())
+                                    .SetPublicId(SqidEncoder.Encode(4))
+                            ) // Location Option updated
+                            .ForIndex(2, s =>
+                                s.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("j"))
+                                    .SetPublicId(SqidEncoder.Encode(9))
+                            ) // Location Option added
+                            .ForIndex(3, s =>
+                                s.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("e"))
+                                    .SetPublicId(SqidEncoder.Encode(10))
+                            ) // Location Option added
+                            .Generate(4)
                     )
                 )
                 .ForIndex(
                     1,
-                    UnchangedLocationMetaSetter(
-                        locationMeta: oldLocationMeta[1],
-                        newOptionLinks: () =>
-                            DataFixture
-                                .DefaultLocationOptionMetaLink()
-                                .ForIndex(
-                                    0,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationCodedOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(7))
-                                ) // Location Option updated
-                                .ForIndex(
-                                    1,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationCodedOptionMeta())
-                                            .SetPublicId(SqidEncoder.Encode(8))
-                                ) // Location Option updated
-                                .ForIndex(
-                                    2,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("g"))
-                                            .SetPublicId(SqidEncoder.Encode(11))
-                                ) // Location Option added
-                                .ForIndex(
-                                    3,
-                                    s =>
-                                        s.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("l"))
-                                            .SetPublicId(SqidEncoder.Encode(12))
-                                ) // Location Option added
-                                .Generate(4)
+                    UnchangedLocationMetaSetter(locationMeta: oldLocationMeta[1], newOptionLinks: () =>
+                        DataFixture
+                            .DefaultLocationOptionMetaLink()
+                            .ForIndex(0, s =>
+                                s.SetOption(DataFixture.DefaultLocationCodedOptionMeta())
+                                    .SetPublicId(SqidEncoder.Encode(7))
+                            ) // Location Option updated
+                            .ForIndex(1, s =>
+                                s.SetOption(DataFixture.DefaultLocationCodedOptionMeta())
+                                    .SetPublicId(SqidEncoder.Encode(8))
+                            ) // Location Option updated
+                            .ForIndex(2, s =>
+                                s.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("g"))
+                                    .SetPublicId(SqidEncoder.Encode(11))
+                            ) // Location Option added
+                            .ForIndex(3, s =>
+                                s.SetOption(DataFixture.DefaultLocationCodedOptionMeta().WithLabel("l"))
+                                    .SetPublicId(SqidEncoder.Encode(12))
+                            ) // Location Option added
+                            .Generate(4)
                     )
                 )
                 .GenerateList(2);
@@ -3007,9 +2629,8 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             LocationMeta expectedLocation
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) => c.PreviousStateId == expectedLocation.Id && c.CurrentStateId is null
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousStateId == expectedLocation.Id && c.CurrentStateId is null
             );
         }
 
@@ -3018,9 +2639,8 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             LocationMeta expectedLocation
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) => c.PreviousStateId is null && c.CurrentStateId == expectedLocation.Id
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousStateId is null && c.CurrentStateId == expectedLocation.Id
             );
         }
 
@@ -3042,13 +2662,11 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             LocationOptionMetaLink expectedOptionLink
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) =>
-                    c.PreviousState!.PublicId == expectedOptionLink.PublicId
-                    && c.PreviousState.MetaId == expectedOptionLink.MetaId
-                    && c.PreviousState.OptionId == expectedOptionLink.OptionId
-                    && c.CurrentState is null
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousState!.PublicId == expectedOptionLink.PublicId
+                && c.PreviousState.MetaId == expectedOptionLink.MetaId
+                && c.PreviousState.OptionId == expectedOptionLink.OptionId
+                && c.CurrentState is null
             );
         }
 
@@ -3057,13 +2675,11 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             LocationOptionMetaLink expectedOptionLink
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) =>
-                    c.PreviousState is null
-                    && c.CurrentState!.PublicId == expectedOptionLink.PublicId
-                    && c.CurrentState.MetaId == expectedOptionLink.MetaId
-                    && c.CurrentState.OptionId == expectedOptionLink.OptionId
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousState is null
+                && c.CurrentState!.PublicId == expectedOptionLink.PublicId
+                && c.CurrentState.MetaId == expectedOptionLink.MetaId
+                && c.CurrentState.OptionId == expectedOptionLink.OptionId
             );
         }
 
@@ -3073,15 +2689,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             LocationOptionMetaLink expectedNewOptionLink
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) =>
-                    c.PreviousState!.PublicId == expectedOldOptionLink.PublicId
-                    && c.PreviousState.MetaId == expectedOldOptionLink.MetaId
-                    && c.PreviousState.OptionId == expectedOldOptionLink.OptionId
-                    && c.CurrentState!.PublicId == expectedNewOptionLink.PublicId
-                    && c.CurrentState.MetaId == expectedNewOptionLink.MetaId
-                    && c.CurrentState.OptionId == expectedNewOptionLink.OptionId
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousState!.PublicId == expectedOldOptionLink.PublicId
+                && c.PreviousState.MetaId == expectedOldOptionLink.MetaId
+                && c.PreviousState.OptionId == expectedOldOptionLink.OptionId
+                && c.CurrentState!.PublicId == expectedNewOptionLink.PublicId
+                && c.CurrentState.MetaId == expectedNewOptionLink.MetaId
+                && c.CurrentState.OptionId == expectedNewOptionLink.OptionId
             );
         }
 
@@ -3474,17 +3088,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
         {
             var oldIndicatorMeta = DataFixture
                 .DefaultIndicatorMeta()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(1)) // Indicator deleted
-                            .SetLabel("f")
+                .ForIndex(0, s =>
+                    s.SetPublicId(SqidEncoder.Encode(1)) // Indicator deleted
+                        .SetLabel("f")
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(2)) // Indicator deleted
-                            .SetLabel("a")
+                .ForIndex(1, s =>
+                    s.SetPublicId(SqidEncoder.Encode(2)) // Indicator deleted
+                        .SetLabel("a")
                 )
                 .ForIndex(2, s => s.SetPublicId(SqidEncoder.Encode(3)).SetLabel("e"))
                 .ForIndex(3, s => s.SetPublicId(SqidEncoder.Encode(4)).SetLabel("b"))
@@ -3496,17 +3106,13 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
                 .DefaultIndicatorMeta()
                 .ForIndex(0, s => s.SetPublicId(SqidEncoder.Encode(3))) // Indicator updated
                 .ForIndex(1, s => s.SetPublicId(SqidEncoder.Encode(4))) // Indicator updated
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(5)) // Indicator added
-                            .SetLabel("d")
+                .ForIndex(2, s =>
+                    s.SetPublicId(SqidEncoder.Encode(5)) // Indicator added
+                        .SetLabel("d")
                 )
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetPublicId(SqidEncoder.Encode(6)) // Indicator added
-                            .SetLabel("c")
+                .ForIndex(3, s =>
+                    s.SetPublicId(SqidEncoder.Encode(6)) // Indicator added
+                        .SetLabel("c")
                 )
                 .GenerateList(4);
 
@@ -3571,9 +3177,8 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             IndicatorMeta expectedIndicator
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) => c.PreviousStateId == expectedIndicator.Id && c.CurrentStateId is null
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousStateId == expectedIndicator.Id && c.CurrentStateId is null
             );
         }
 
@@ -3582,9 +3187,8 @@ public abstract class ProcessCompletionOfNextDataSetVersionFunctionsTests(
             IndicatorMeta expectedIndicator
         )
         {
-            Assert.Single(
-                changes,
-                ([UsedImplicitly] c) => c.PreviousStateId is null && c.CurrentStateId == expectedIndicator.Id
+            Assert.Single(changes, ([UsedImplicitly] c) =>
+                c.PreviousStateId is null && c.CurrentStateId == expectedIndicator.Id
             );
         }
 

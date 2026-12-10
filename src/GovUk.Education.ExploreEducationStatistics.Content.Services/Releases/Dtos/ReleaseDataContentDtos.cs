@@ -47,8 +47,8 @@ public record ReleaseDataContentDataSetDto
     public static ReleaseDataContentDataSetDto FromReleaseFile(ReleaseFile releaseFile) =>
         new()
         {
-            DataSetFileId =
-                releaseFile.File.DataSetFileId ?? throw new ArgumentException("File must have DataSetFileId"),
+            DataSetFileId = releaseFile.File.DataSetFileId
+                ?? throw new ArgumentException("File must have DataSetFileId"),
             FileId = releaseFile.File.Id,
             SubjectId = releaseFile.File.SubjectId ?? throw new ArgumentException("File must have SubjectId"),
             Meta = ReleaseDataContentDataSetMetaDto.FromReleaseFile(releaseFile),

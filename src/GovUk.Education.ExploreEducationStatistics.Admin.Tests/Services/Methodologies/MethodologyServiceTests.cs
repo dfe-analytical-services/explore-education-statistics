@@ -2848,19 +2848,13 @@ public class MethodologyServiceTests
             var methodologies = _fixture
                 .DefaultMethodology()
                 .WithOwningPublication(publication)
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetMethodologyVersions(
-                            _fixture.DefaultMethodologyVersion().WithApprovalStatus(Draft).Generate(1)
-                        )
+                .ForIndex(0, s =>
+                    s.SetMethodologyVersions(_fixture.DefaultMethodologyVersion().WithApprovalStatus(Draft).Generate(1))
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetMethodologyVersions(
-                            _fixture.DefaultMethodologyVersion().WithApprovalStatus(Approved).Generate(1)
-                        )
+                .ForIndex(1, s =>
+                    s.SetMethodologyVersions(
+                        _fixture.DefaultMethodologyVersion().WithApprovalStatus(Approved).Generate(1)
+                    )
                 )
                 .GenerateList();
 

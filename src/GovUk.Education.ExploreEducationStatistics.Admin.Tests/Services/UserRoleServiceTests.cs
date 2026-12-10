@@ -66,49 +66,41 @@ public abstract class UserRoleServiceTests
                 .DefaultUserPreReleaseRole()
                 // These two pre-release roles are attached to the target publication,
                 // so should be removed as they are less powerful than the publication role being added
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(_user)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(_user)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetUser(_user)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(1, s =>
+                    s.SetUser(_user)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
                 // This one does not belong to the publication so shouldn't be removed
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetUser(_user)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(2, s =>
+                    s.SetUser(_user)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(
+                                    _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication())
+                                )
+                        )
                 )
                 // This one does not belong to the target user so shouldn't be removed
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetUser(_dataFixture.DefaultUser())
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(3, s =>
+                    s.SetUser(_dataFixture.DefaultUser())
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
                 .GenerateList(4);
 
@@ -480,49 +472,41 @@ public abstract class UserRoleServiceTests
                 .DefaultUserPreReleaseRole()
                 // These two pre-release roles are attached to the target publication,
                 // so should be removed as they are less powerful than the publication role being added
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(_user)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(_user)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetUser(_user)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(1, s =>
+                    s.SetUser(_user)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
                 // This one does not belong to the publication so shouldn't be removed
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetUser(_user)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(2, s =>
+                    s.SetUser(_user)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(
+                                    _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication())
+                                )
+                        )
                 )
                 // This one does not belong to the target user so shouldn't be removed
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetUser(_dataFixture.DefaultUser())
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(3, s =>
+                    s.SetUser(_dataFixture.DefaultUser())
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
                 .GenerateList(4);
 
@@ -713,49 +697,41 @@ public abstract class UserRoleServiceTests
                 .DefaultUserPreReleaseRole()
                 // These two pre-release roles are attached to the target publication,
                 // so should be removed as they are less powerful than the publication role being added
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(_user)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(_user)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetUser(_user)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(1, s =>
+                    s.SetUser(_user)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
                 // This one does not belong to the publication so shouldn't be removed
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetUser(_user)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(2, s =>
+                    s.SetUser(_user)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(
+                                    _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication())
+                                )
+                        )
                 )
                 // This one does not belong to the target user so shouldn't be removed
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetUser(_dataFixture.DefaultUser())
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(3, s =>
+                    s.SetUser(_dataFixture.DefaultUser())
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
                 .GenerateList(4);
 
@@ -861,49 +837,41 @@ public abstract class UserRoleServiceTests
                 .DefaultUserPreReleaseRole()
                 // These two pre-release roles are attached to the target publication,
                 // so should be removed as they are less powerful than the publication role being added
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(existingUser)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(existingUser)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetUser(existingUser)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(1, s =>
+                    s.SetUser(existingUser)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
                 // This one does not belong to the publication so shouldn't be removed
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetUser(existingUser)
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(2, s =>
+                    s.SetUser(existingUser)
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(
+                                    _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication())
+                                )
+                        )
                 )
                 // This one does not belong to the target user so shouldn't be removed
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetUser(_dataFixture.DefaultUser())
-                            .SetReleaseVersion(
-                                _dataFixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
-                            )
+                .ForIndex(3, s =>
+                    s.SetUser(_dataFixture.DefaultUser())
+                        .SetReleaseVersion(
+                            _dataFixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_dataFixture.DefaultRelease().WithPublication(publication))
+                        )
                 )
                 .GenerateList(4);
 

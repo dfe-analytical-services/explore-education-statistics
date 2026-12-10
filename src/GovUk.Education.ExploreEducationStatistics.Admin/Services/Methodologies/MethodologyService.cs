@@ -141,13 +141,11 @@ public class MethodologyService(
     )
     {
         return await persistenceHelper
-            .CheckEntityExists<Publication>(
-                publicationId,
-                q =>
-                    q.Include(publication => publication.Methodologies)
-                            .ThenInclude(publicationMethodology => publicationMethodology.Methodology)
-                                .ThenInclude(methodology => methodology.Versions)
-                                    .ThenInclude(versions => versions.PreviousVersion)
+            .CheckEntityExists<Publication>(publicationId, q =>
+                q.Include(publication => publication.Methodologies)
+                        .ThenInclude(publicationMethodology => publicationMethodology.Methodology)
+                            .ThenInclude(methodology => methodology.Versions)
+                                .ThenInclude(versions => versions.PreviousVersion)
             )
             .OnSuccess(publication => userService.CheckCanViewPublication(publication))
             .OnSuccess(async publication =>
@@ -201,9 +199,8 @@ public class MethodologyService(
     )
     {
         return await persistenceHelper
-            .CheckEntityExists<MethodologyVersion>(
-                methodologyVersionId,
-                queryable => queryable.Include(m => m.Methodology).ThenInclude(mp => mp.Publications)
+            .CheckEntityExists<MethodologyVersion>(methodologyVersionId, queryable =>
+                queryable.Include(m => m.Methodology).ThenInclude(mp => mp.Publications)
             )
             .OnSuccess(methodologyVersion =>
                 userService

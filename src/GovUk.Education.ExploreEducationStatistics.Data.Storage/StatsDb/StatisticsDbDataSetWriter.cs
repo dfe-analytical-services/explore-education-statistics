@@ -28,15 +28,12 @@ public class StatisticsDbDataSetWriter(
 
     public Task WriteIndicators(IReadOnlyList<Indicator> indicators, CancellationToken cancellationToken = default)
     {
-        return databaseHelper.DoInTransaction(
-            context,
-            async ctxDelegate =>
-            {
-                // We don't add indicator groups explicitly, as they are included in `indicators`
-                await ctxDelegate.Indicator.AddRangeAsync(indicators, cancellationToken);
-                await ctxDelegate.SaveChangesAsync(cancellationToken);
-            }
-        );
+        return databaseHelper.DoInTransaction(context, async ctxDelegate =>
+        {
+            // We don't add indicator groups explicitly, as they are included in `indicators`
+            await ctxDelegate.Indicator.AddRangeAsync(indicators, cancellationToken);
+            await ctxDelegate.SaveChangesAsync(cancellationToken);
+        });
     }
 
     public Task<bool> HasFilters(CancellationToken cancellationToken = default)
@@ -54,27 +51,24 @@ public class StatisticsDbDataSetWriter(
             filter => filter.AutoSelectFilterItemId
         );
 
-        return databaseHelper.DoInTransaction(
-            context,
-            async ctxDelegate =>
+        return databaseHelper.DoInTransaction(context, async ctxDelegate =>
+        {
+            foreach (var filter in filters)
             {
-                foreach (var filter in filters)
-                {
-                    filter.AutoSelectFilterItemId = null;
-                }
-
-                // We don't add filter groups and items explicitly, as they are included in `filters`
-                await ctxDelegate.Filter.AddRangeAsync(filters, cancellationToken);
-                await ctxDelegate.SaveChangesAsync(cancellationToken);
-
-                foreach (var filter in filters)
-                {
-                    filter.AutoSelectFilterItemId = autoSelectFilterItemIds[filter.Id];
-                }
-
-                await ctxDelegate.SaveChangesAsync(cancellationToken);
+                filter.AutoSelectFilterItemId = null;
             }
-        );
+
+            // We don't add filter groups and items explicitly, as they are included in `filters`
+            await ctxDelegate.Filter.AddRangeAsync(filters, cancellationToken);
+            await ctxDelegate.SaveChangesAsync(cancellationToken);
+
+            foreach (var filter in filters)
+            {
+                filter.AutoSelectFilterItemId = autoSelectFilterItemIds[filter.Id];
+            }
+
+            await ctxDelegate.SaveChangesAsync(cancellationToken);
+        });
     }
 
     public Task WriteLocations(IReadOnlyCollection<Location> locations, CancellationToken cancellationToken = default)
@@ -89,10 +83,8 @@ public class StatisticsDbDataSetWriter(
         //
         // This also lets us take advantage of the performance gains of saving new Locations in a single batch
         // rather than in separate SaveChanges() calls, which introduces quite a penalty.
-        return databaseHelper.ExecuteWithExclusiveLock(
-            context,
-            "Importer_AddNewLocations",
-            ctxDelegate => importerLocationService.CreateIfNotExistsAndCache(ctxDelegate, locations.ToList())
+        return databaseHelper.ExecuteWithExclusiveLock(context, "Importer_AddNewLocations", ctxDelegate =>
+            importerLocationService.CreateIfNotExistsAndCache(ctxDelegate, locations.ToList())
         );
     }
 
@@ -103,9 +95,8 @@ public class StatisticsDbDataSetWriter(
 
     public Task AppendObservations(IReadOnlyList<Observation> observations)
     {
-        return databaseHelper.DoInTransaction(
-            context,
-            ctxDelegate => observationBatchImporter.ImportObservationBatch(ctxDelegate, observations)
+        return databaseHelper.DoInTransaction(context, ctxDelegate =>
+            observationBatchImporter.ImportObservationBatch(ctxDelegate, observations)
         );
     }
 

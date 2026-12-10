@@ -538,14 +538,12 @@ public class MethodologyAmendmentServiceTests
 
             Assert.Equal(2, amendmentMethodologyFiles.Count());
 
-            var methodologyFile1ForAmendment = Assert.Single(
-                amendmentMethodologyFiles,
-                f => f.FileId == originalMethodologyFile1.FileId
+            var methodologyFile1ForAmendment = Assert.Single(amendmentMethodologyFiles, f =>
+                f.FileId == originalMethodologyFile1.FileId
             );
 
-            var methodologyFile2ForAmendment = Assert.Single(
-                amendmentMethodologyFiles,
-                f => f.FileId == originalMethodologyFile2.FileId
+            var methodologyFile2ForAmendment = Assert.Single(amendmentMethodologyFiles, f =>
+                f.FileId == originalMethodologyFile2.FileId
             );
 
             Assert.NotEqual(originalMethodologyFile1.Id, methodologyFile1ForAmendment.Id);

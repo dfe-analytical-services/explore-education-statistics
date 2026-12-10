@@ -237,37 +237,27 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
         // TODO EES-4869 - review if we need to retain these tables.
         services.AddDbContext<UsersAndRolesDbContext>(options =>
             options
-                .UseSqlServer(
-                    configuration.GetConnectionString("ContentDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly(typeof(Startup).Assembly.FullName)
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(configuration.GetConnectionString("ContentDb"), providerOptions =>
+                    providerOptions.MigrationsAssembly(typeof(Startup).Assembly.FullName).EnableCustomRetryOnFailure()
                 )
                 .EnableSensitiveDataLogging(hostEnvironment.IsDevelopment())
         );
 
         services.AddDbContext<ContentDbContext>(options =>
             options
-                .UseSqlServer(
-                    configuration.GetConnectionString("ContentDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly(typeof(Startup).Assembly.FullName)
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(configuration.GetConnectionString("ContentDb"), providerOptions =>
+                    providerOptions.MigrationsAssembly(typeof(Startup).Assembly.FullName).EnableCustomRetryOnFailure()
                 )
                 .EnableSensitiveDataLogging(hostEnvironment.IsDevelopment())
         );
 
         services.AddDbContext<StatisticsDbContext>(options =>
             options
-                .UseSqlServer(
-                    configuration.GetConnectionString("StatisticsDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly("GovUk.Education.ExploreEducationStatistics.Data.Model")
-                            .AddBulkOperationSupport()
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(configuration.GetConnectionString("StatisticsDb"), providerOptions =>
+                    providerOptions
+                        .MigrationsAssembly("GovUk.Education.ExploreEducationStatistics.Data.Model")
+                        .AddBulkOperationSupport()
+                        .EnableCustomRetryOnFailure()
                 )
                 .EnableSqlServerQueryOptionsInterceptor()
                 .EnableSensitiveDataLogging(hostEnvironment.IsDevelopment())
@@ -355,28 +345,25 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
             // "access_token" query parameter. This code grabs the token from the query parameter and makes it
             // available for Identity Framework to find (in order for it to validate it and build its
             // ClaimsPrincipal).
-            services.Configure<JwtBearerOptions>(
-                JwtBearerDefaults.AuthenticationScheme,
-                options =>
+            services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                var originalOnMessageReceived = options.Events.OnMessageReceived;
+
+                options.Events.OnMessageReceived = async context =>
                 {
-                    var originalOnMessageReceived = options.Events.OnMessageReceived;
+                    await originalOnMessageReceived(context);
 
-                    options.Events.OnMessageReceived = async context =>
+                    if (!context.Token.IsNullOrEmpty())
                     {
-                        await originalOnMessageReceived(context);
+                        return;
+                    }
 
-                        if (!context.Token.IsNullOrEmpty())
-                        {
-                            return;
-                        }
-
-                        if (context.Request.Query.ContainsKey("access_token"))
-                        {
-                            context.Token = context.Request.Query["access_token"];
-                        }
-                    };
-                }
-            );
+                    if (context.Request.Query.ContainsKey("access_token"))
+                    {
+                        context.Token = context.Request.Query["access_token"];
+                    }
+                };
+            });
         }
 
         /*

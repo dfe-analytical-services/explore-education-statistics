@@ -79,9 +79,8 @@ public class OptimisedServiceAndConfigModifications
 
             // Add the new In-Memory replacement.
             services.AddDbContext<TDbContext>(options =>
-                options.UseInMemoryDatabase(
-                    databaseName ?? nameof(TDbContext),
-                    builder => builder.EnableNullChecks(false)
+                options.UseInMemoryDatabase(databaseName ?? nameof(TDbContext), builder =>
+                    builder.EnableNullChecks(false)
                 )
             );
         });

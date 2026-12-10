@@ -156,15 +156,14 @@ public class DataBlockService : IDataBlockService
 
                 viewModel.DataSetId = subjectId;
 
-                viewModel.DataSetName =
-                    await _context
-                        .ReleaseFiles.Where(rf =>
-                            rf.ReleaseVersionId == releaseVersionId
-                            && rf.File.SubjectId == subjectId
-                            && rf.File.Type == FileType.Data
-                        )
-                        .Select(rf => rf.Name)
-                        .SingleAsync()
+                viewModel.DataSetName = await _context
+                    .ReleaseFiles.Where(rf =>
+                        rf.ReleaseVersionId == releaseVersionId
+                        && rf.File.SubjectId == subjectId
+                        && rf.File.Type == FileType.Data
+                    )
+                    .Select(rf => rf.Name)
+                    .SingleAsync()
                     ?? "";
 
                 var featuredTable = await _context.FeaturedTables.SingleOrDefaultAsync(ft =>
