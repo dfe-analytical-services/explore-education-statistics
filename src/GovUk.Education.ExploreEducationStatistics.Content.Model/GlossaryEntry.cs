@@ -16,4 +16,9 @@ public class GlossaryEntry
     public Guid CreatedById { get; set; }
 
     public User CreatedBy { get; set; } = null!;
+
+    /// <summary>
+    /// The key of the tenant (brand) the glossary entry belongs to, e.g. "ees" or "egs".
+    /// </summary>
+    public string Tenant { get; set; } = "ees";
 }

@@ -681,6 +681,13 @@ public class ContentDbContext : DbContext
             .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
 
         modelBuilder.Entity<GlossaryEntry>().HasOne(rs => rs.CreatedBy).WithMany().OnDelete(DeleteBehavior.NoAction);
+
+        modelBuilder
+            .Entity<GlossaryEntry>()
+            .Property(rs => rs.Tenant)
+            .HasMaxLength(20)
+            .IsRequired()
+            .HasDefaultValue("ees");
     }
 
     private static void ConfigureKeyStatisticsDataBlock(ModelBuilder modelBuilder)
