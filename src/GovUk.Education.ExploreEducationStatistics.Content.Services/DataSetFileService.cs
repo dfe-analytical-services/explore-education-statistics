@@ -45,6 +45,7 @@ public class DataSetFileService(
             .ReleaseFiles.AsNoTracking()
             .OfFileType(FileType.Data)
             .HavingNoDataReplacementInProgress()
+            .HavingTenant(tenantOptions.Value.Key)
             .HavingLatestPublishedReleaseVersions(latestReleaseVersions);
 
         return await latestReleaseFiles

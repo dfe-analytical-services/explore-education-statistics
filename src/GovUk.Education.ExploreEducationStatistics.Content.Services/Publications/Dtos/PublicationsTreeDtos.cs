@@ -12,6 +12,12 @@ public partial record PublicationsTreeThemeDto
 
     public required string Title { get; init; }
 
+    /// <summary>
+    /// The theme's tenant. These will be null in trees that were cached before tenants were added, which
+    /// counts as "ees" to keep backwards-compatibility.
+    /// </summary>
+    public string? Tenant { get; init; }
+
     [OrderedEquality]
     public required PublicationsTreePublicationDto[] Publications { get; init; }
 
@@ -21,6 +27,7 @@ public partial record PublicationsTreeThemeDto
             Id = theme.Id,
             Summary = theme.Summary,
             Title = theme.Title,
+            Tenant = theme.Tenant,
             Publications = publications,
         };
 }
