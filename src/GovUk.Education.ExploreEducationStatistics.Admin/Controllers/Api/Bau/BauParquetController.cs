@@ -4,6 +4,8 @@ using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Processor.Model;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.ParquetV1;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +15,7 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Controllers.Api.Bau;
 
 /// <summary>
 /// Temporary endpoints for migrating data sets imported into StatsDB to parquet files. Remove these, along with
-/// ExportParquetFunction and ParquetDataSetService.ExportStatsDbDataSet in the data processor,
+/// ExportParquetFunction and ParquetDataSetService.ExportStatsDbDataSet in the data processor, ParquetExportComparer,
 /// and File.ParquetExportStarted with the IFileRepository parquet export claim,
 /// once every StatsDB data set has been migrated. Exported data files are marked as having parquet files, but continue to be read from StatsDB.
 /// </summary>
@@ -23,6 +25,8 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Controllers.Api.Bau;
 public class BauParquetController(
     ContentDbContext contentDbContext,
     IDataProcessorClient dataProcessorClient,
+    StatisticsDbDataSetFactory statisticsDbDataSetFactory,
+    ParquetV1DataSetFactory parquetV1DataSetFactory,
     TimeProvider timeProvider
 ) : ControllerBase
 {
@@ -110,5 +114,40 @@ public class BauParquetController(
                 FileIds = fileIds,
             }
         );
+    }
+
+    [HttpGet("{fileId:guid}/parquet/compare")]
+    public async Task<ActionResult> CompareDataFileWithParquet(
+        Guid fileId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var file = await contentDbContext.Files.SingleOrDefaultAsync(
+            f => f.Id == fileId && f.Type == FileType.Data,
+            cancellationToken
+        );
+
+        if (file is null)
+        {
+            return NotFound();
+        }
+
+        if (file.DataStorageVersion != DataStorageVersion.StatsDB || file.SubjectId is not { } subjectId)
+        {
+            return BadRequest($"Data file {fileId} is not stored in StatsDB");
+        }
+
+        if (!file.HasParquet)
+        {
+            return BadRequest($"Data file {fileId} has no parquet files");
+        }
+
+        var comparison = await ParquetExportComparer.Compare(
+            statisticsDbDataSetFactory.Create(subjectId),
+            parquetV1DataSetFactory.Create(subjectId),
+            cancellationToken
+        );
+
+        return Ok(comparison);
     }
 }
