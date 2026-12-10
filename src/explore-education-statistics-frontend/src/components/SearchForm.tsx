@@ -9,6 +9,10 @@ import React from 'react';
 const min = 3;
 
 interface Props {
+  /**
+   * Reset the form when {@link value} changes after the form has mounted.
+   */
+  enableReinitialize?: boolean;
   hint?: string;
   label?: string;
   value?: string;
@@ -16,6 +20,7 @@ interface Props {
 }
 
 export default function SearchForm({
+  enableReinitialize = false,
   hint,
   label = 'Search',
   value: initialValue = '',
@@ -23,6 +28,7 @@ export default function SearchForm({
 }: Props) {
   return (
     <FormProvider
+      enableReinitialize={enableReinitialize}
       initialValues={{
         search: initialValue,
       }}

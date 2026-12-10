@@ -17,18 +17,21 @@ import Page from '@frontend/components/Page';
 import SearchForm from '@frontend/components/SearchForm';
 import TableToolSearchFinalResult from '@frontend/modules/table-tool/components/TableToolSearchFinalResult';
 import TableToolSearchShortlistedResult from '@frontend/modules/table-tool/components/TableToolSearchShortlistedResult';
+import tableToolSearchCache, {
+  SearchOutcome,
+} from '@frontend/modules/table-tool/utils/tableToolSearchCache';
 import { logEvent } from '@frontend/services/googleAnalyticsService';
 import tableToolSearchService, {
   FatalError,
   PipelineStage,
   PipelineStageLabels,
   PipelineStageType,
-  StageComplete,
   StageReranker,
   StageRetrieved,
 } from '@frontend/services/tableToolSearchService';
 import { GetServerSideProps, NextPage } from 'next';
-import { useRef, useState } from 'react';
+import { useRouter } from 'next/router';
+import { useEffect, useRef, useState } from 'react';
 import FullPageTitle from '@frontend/components/FullPageTitle';
 
 const GOOGLE_ANALYTICS_EVENT_CATEGORY = 'Table Tool Search';
@@ -38,46 +41,165 @@ export interface TableToolSearchPageProps {
   publicationSummary: PublicationSummary;
 }
 
+/**
+ * Progress of an in-progress search.
+ * Finished searches are held as a {@link SearchOutcome} instead.
+ */
 export interface SearchPipelineData {
   currentStage: PipelineStageType | null;
   retrievedData: StageRetrieved['data'] | null;
   rerankerData: StageReranker['data'] | null;
-  finalData: StageComplete['data'] | null;
 }
 
 const initialPipelineData: SearchPipelineData = {
   currentStage: null,
   retrievedData: null,
   rerankerData: null,
-  finalData: null,
 };
+
+const searchIdParam = 'searchId';
+
+function logNoResults(searchTerm: string) {
+  logEvent({
+    category: GOOGLE_ANALYTICS_EVENT_CATEGORY,
+    action: 'No results returned',
+    label: searchTerm,
+    value: 0,
+  });
+}
 
 const TableToolSearchPage: NextPage<TableToolSearchPageProps> = ({
   latestReleaseVersion,
   publicationSummary,
 }) => {
+  const router = useRouter();
+
   const [searchedTerm, setSearchedTerm] = useState<string | null>(null);
   const [pipelineData, setPipelineData] =
     useState<SearchPipelineData>(initialPipelineData);
+  const [outcome, setOutcome] = useState<SearchOutcome | null>(null);
+  const [isRestored, setIsRestored] = useState(false);
+  const [restoredQuery, setRestoredQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const hasReadSearchIdRef = useRef(false);
+
+  const cacheIdentity = {
+    publicationId: publicationSummary.id,
+    releaseVersionId: latestReleaseVersion.id,
+  };
+
+  /**
+   * Set or remove the search ID in the URL, keeping other query
+   * parameters and the fragment, without reloading or scrolling.
+   */
+  const replaceSearchId = (searchId: string | undefined) => {
+    // Fragment-only navigation (e.g. skip links) doesn't go through
+    // the Next router, so take the fragment from the current location.
+    const [pathAndQuery] = router.asPath.split('#');
+    const url = new URL(pathAndQuery, window.location.origin);
+
+    if ((url.searchParams.get(searchIdParam) ?? undefined) === searchId) {
+      return;
+    }
+
+    if (searchId) {
+      url.searchParams.set(searchIdParam, searchId);
+    } else {
+      url.searchParams.delete(searchIdParam);
+    }
+
+    router.replace(
+      `${url.pathname}${url.search}${window.location.hash}`,
+      undefined,
+      { shallow: true, scroll: false },
+    );
+  };
+
+  // Restore the search identified by the URL. The URL is only read once
+  // on mount: the page only ever replaces its own search ID, and Back
+  // navigation from a result always remounts the page.
+  useEffect(() => {
+    if (!router.isReady || hasReadSearchIdRef.current) {
+      return;
+    }
+
+    hasReadSearchIdRef.current = true;
+
+    const searchId = router.query[searchIdParam];
+
+    if (searchId === undefined) {
+      return;
+    }
+
+    const cachedSearch =
+      typeof searchId === 'string'
+        ? tableToolSearchCache.get(searchId, cacheIdentity)
+        : undefined;
+
+    if (!cachedSearch) {
+      replaceSearchId(undefined);
+      return;
+    }
+
+    setSearchedTerm(cachedSearch.query);
+    setRestoredQuery(cachedSearch.query);
+    setOutcome(cachedSearch.outcome);
+    setIsRestored(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router.isReady]);
+
+  // Abort any in-progress search on unmount.
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   const handleSearchSubmit = async (searchTerm: string) => {
     const trimmedSearchTerm = searchTerm.trim();
-    if (!trimmedSearchTerm || searchedTerm === trimmedSearchTerm) return;
 
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
+    // Allow the same search to be retried only if it failed.
+    if (!trimmedSearchTerm || (searchedTerm === trimmedSearchTerm && !error)) {
+      return;
     }
-    abortControllerRef.current = new AbortController();
+
+    abortControllerRef.current?.abort();
+
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
+    const finishSearch = (searchOutcome: SearchOutcome) => {
+      // Close the stream.
+      abortController.abort();
+
+      setPipelineData(initialPipelineData);
+      setOutcome(searchOutcome);
+
+      const searchId = tableToolSearchCache.save(cacheIdentity, {
+        query: trimmedSearchTerm,
+        outcome: searchOutcome,
+      });
+
+      if (searchId) {
+        replaceSearchId(searchId);
+      }
+    };
 
     setPipelineData({
       ...initialPipelineData,
       currentStage: PipelineStage.CONNECTING,
     });
+    setOutcome(null);
+    setIsRestored(false);
     setSearchedTerm(trimmedSearchTerm);
     setError(null);
+
+    // Stop a refresh from restoring the previous
+    // search while this one is in progress.
+    replaceSearchId(undefined);
+
     logEvent({
       category: GOOGLE_ANALYTICS_EVENT_CATEGORY,
       action: 'Search submitted',
@@ -91,57 +213,72 @@ const TableToolSearchPage: NextPage<TableToolSearchPageProps> = ({
           publicationId: publicationSummary.id,
         },
         {
-          signal: abortControllerRef.current.signal,
+          signal: abortController.signal,
           onMessage: message => {
-            setPipelineData(prev => {
-              const updatedState = { ...prev, currentStage: message.stage };
-
-              switch (message.stage) {
-                case PipelineStage.RETRIEVED:
-                  updatedState.retrievedData = message.data;
-                  break;
-                case PipelineStage.RERANKER:
-                  updatedState.rerankerData = message.data;
-                  break;
-                case PipelineStage.COMPLETE:
-                  updatedState.finalData = message.data;
-                  break;
-                case PipelineStage.STARTING:
-                  break;
-                default:
-                  return updatedState;
-              }
-
-              return updatedState;
-            });
+            if (abortController.signal.aborted) {
+              return;
+            }
 
             setError(null);
 
-            // Abort early if there are no results.
-            if (
-              (message.stage === PipelineStage.RETRIEVED &&
-                message.data.datasets.length === 0) ||
-              (message.stage === PipelineStage.RERANKER &&
-                message.data.datasets.length === 0)
-            ) {
-              logEvent({
-                category: GOOGLE_ANALYTICS_EVENT_CATEGORY,
-                action: 'No results returned',
-                label: trimmedSearchTerm,
-                value: 0,
-              });
-              abortControllerRef.current?.abort();
-            }
+            switch (message.stage) {
+              case PipelineStage.RETRIEVED: {
+                const { data } = message;
 
-            if (message.stage === PipelineStage.COMPLETE) {
-              logEvent({
-                category: GOOGLE_ANALYTICS_EVENT_CATEGORY,
-                action: message.data.datasets.length
-                  ? 'Results returned.'
-                  : 'No results returned',
-                label: trimmedSearchTerm,
-                value: message.data.datasets.length,
-              });
+                // Abort early if there are no results.
+                if (data.datasets.length === 0) {
+                  logNoResults(trimmedSearchTerm);
+                  finishSearch({ kind: 'noResults' });
+                  return;
+                }
+
+                setPipelineData(prev => ({
+                  ...prev,
+                  currentStage: message.stage,
+                  retrievedData: data,
+                }));
+                return;
+              }
+              case PipelineStage.RERANKER: {
+                const { data } = message;
+
+                // Abort early if there are no results.
+                if (data.datasets.length === 0) {
+                  logNoResults(trimmedSearchTerm);
+                  finishSearch({ kind: 'noResults' });
+                  return;
+                }
+
+                setPipelineData(prev => ({
+                  ...prev,
+                  currentStage: message.stage,
+                  rerankerData: data,
+                }));
+                return;
+              }
+              case PipelineStage.COMPLETE: {
+                const { datasets } = message.data;
+
+                logEvent({
+                  category: GOOGLE_ANALYTICS_EVENT_CATEGORY,
+                  action: datasets.length
+                    ? 'Results returned.'
+                    : 'No results returned',
+                  label: trimmedSearchTerm,
+                  value: datasets.length,
+                });
+                finishSearch(
+                  datasets.length
+                    ? { kind: 'results', datasets }
+                    : { kind: 'noResults' },
+                );
+                return;
+              }
+              default:
+                setPipelineData(prev => ({
+                  ...prev,
+                  currentStage: message.stage,
+                }));
             }
           },
           onRetriableError: errorMessage => {
@@ -167,14 +304,19 @@ const TableToolSearchPage: NextPage<TableToolSearchPageProps> = ({
     }
   };
 
-  const { currentStage, retrievedData, rerankerData, finalData } = pipelineData;
+  const { currentStage } = pipelineData;
 
-  const hasNoResults =
-    (retrievedData && retrievedData.datasets.length === 0) ||
-    (rerankerData && rerankerData.datasets.length === 0) ||
-    (finalData && finalData.datasets.length === 0);
+  // Restored searches aren't announced, as they were already
+  // announced when the search originally completed.
+  let screenReaderMessage: string | null = null;
 
-  const searchFinished = currentStage === PipelineStage.COMPLETE;
+  if (outcome) {
+    if (outcome.kind === 'results' && !isRestored) {
+      screenReaderMessage = PipelineStageLabels[PipelineStage.COMPLETE];
+    }
+  } else if (currentStage) {
+    screenReaderMessage = PipelineStageLabels[currentStage];
+  }
 
   return (
     <Page
@@ -204,8 +346,10 @@ const TableToolSearchPage: NextPage<TableToolSearchPageProps> = ({
       <div className="govuk-grid-row govuk-!-margin-bottom-4">
         <div className="govuk-grid-column-two-thirds">
           <SearchForm
+            enableReinitialize
             label="Search these statistics"
             hint={`Use natural language to search for statistics relating to ${publicationSummary.title}.`}
+            value={restoredQuery}
             onSubmit={searchTerm => {
               handleSearchSubmit(searchTerm);
             }}
@@ -243,101 +387,94 @@ const TableToolSearchPage: NextPage<TableToolSearchPageProps> = ({
             <ErrorMessage announceError>{error}</ErrorMessage>
           </div>
         ) : (
-          currentStage && (
-            <>
-              {hasNoResults ? (
-                <div role="alert" className="govuk-grid-column-two-thirds">
-                  <WarningMessage>
-                    We couldn't find any results for your search. <br />
-                    Please make sure your query is relevant to{' '}
-                    {publicationSummary.title}
-                  </WarningMessage>
+          <>
+            {screenReaderMessage && (
+              <ScreenReaderMessage message={screenReaderMessage} />
+            )}
+
+            {outcome?.kind === 'noResults' && (
+              <div
+                className="govuk-grid-column-two-thirds"
+                role={isRestored ? undefined : 'alert'}
+              >
+                <WarningMessage>
+                  We couldn't find any results for your search. <br />
+                  Please make sure your query is relevant to{' '}
+                  {publicationSummary.title}
+                </WarningMessage>
+              </div>
+            )}
+
+            {outcome?.kind === 'results' && (
+              <>
+                <PageNav
+                  items={outcome.datasets.map(dataset => ({
+                    id: `result-${dataset.fileId}`,
+                    text: dataset.title,
+                  }))}
+                  heading="Search results"
+                />
+                <div className="govuk-grid-column-two-thirds">
+                  <ul className="govuk-list">
+                    {outcome.datasets.map(dataset => (
+                      <TableToolSearchFinalResult
+                        key={dataset.fileId}
+                        dataset={dataset}
+                        onClick={() => {
+                          logEvent({
+                            category: GOOGLE_ANALYTICS_EVENT_CATEGORY,
+                            action: 'View and edit table clicked',
+                            label: `${dataset.title}. Search: ${searchedTerm}`,
+                          });
+                        }}
+                        releaseVersionSummary={latestReleaseVersion}
+                      />
+                    ))}
+                  </ul>
                 </div>
-              ) : (
-                <>
-                  <ScreenReaderMessage
-                    message={PipelineStageLabels[currentStage]}
-                  />
+              </>
+            )}
 
-                  {!searchFinished && (
-                    <div className="govuk-grid-column-two-thirds">
-                      <h2 className="govuk-heading-m">
-                        {PipelineStageLabels[currentStage]}
-                      </h2>
+            {!outcome && currentStage && (
+              <div className="govuk-grid-column-two-thirds">
+                <h2 className="govuk-heading-m">
+                  {PipelineStageLabels[currentStage]}
+                </h2>
 
-                      {currentStage === PipelineStage.STARTING && (
-                        <InsetText>Analysing "{searchedTerm}"</InsetText>
-                      )}
+                {currentStage === PipelineStage.STARTING && (
+                  <InsetText>Analysing "{searchedTerm}"</InsetText>
+                )}
 
-                      {currentStage === PipelineStage.RETRIEVED &&
-                        pipelineData.retrievedData?.datasets && (
-                          <ul className="govuk-list govuk-list--spaced">
-                            {pipelineData.retrievedData.datasets.map(
-                              dataset => (
-                                <TableToolSearchShortlistedResult
-                                  key={dataset.title}
-                                  title={dataset.title}
-                                  relevance={dataset.relevanceScore}
-                                />
-                              ),
-                            )}
-                          </ul>
-                        )}
-
-                      {currentStage === PipelineStage.RERANKER &&
-                        pipelineData.rerankerData?.datasets && (
-                          <ul className="govuk-list govuk-list--spaced">
-                            {pipelineData.rerankerData.datasets.map(dataset => (
-                              <TableToolSearchShortlistedResult
-                                key={dataset.title}
-                                title={dataset.title}
-                                relevance={dataset.relevanceScore}
-                              />
-                            ))}
-                          </ul>
-                        )}
-
-                      <LoadingSpinner
-                        text="Processing request"
-                        hideText
-                        size="lg"
-                      />
-                    </div>
+                {currentStage === PipelineStage.RETRIEVED &&
+                  pipelineData.retrievedData?.datasets && (
+                    <ul className="govuk-list govuk-list--spaced">
+                      {pipelineData.retrievedData.datasets.map(dataset => (
+                        <TableToolSearchShortlistedResult
+                          key={dataset.title}
+                          title={dataset.title}
+                          relevance={dataset.relevanceScore}
+                        />
+                      ))}
+                    </ul>
                   )}
 
-                  {searchFinished && finalData && (
-                    <>
-                      <PageNav
-                        items={finalData.datasets.map(dataset => ({
-                          id: `result-${dataset.fileId}`,
-                          text: dataset.title,
-                        }))}
-                        heading="Search results"
-                      />
-                      <div className="govuk-grid-column-two-thirds">
-                        <ul className="govuk-list">
-                          {finalData.datasets.map(dataset => (
-                            <TableToolSearchFinalResult
-                              key={dataset.fileId}
-                              dataset={dataset}
-                              onClick={() => {
-                                logEvent({
-                                  category: GOOGLE_ANALYTICS_EVENT_CATEGORY,
-                                  action: 'View and edit table clicked',
-                                  label: `${dataset.title}. Search: ${searchedTerm}`,
-                                });
-                              }}
-                              releaseVersionSummary={latestReleaseVersion}
-                            />
-                          ))}
-                        </ul>
-                      </div>
-                    </>
+                {currentStage === PipelineStage.RERANKER &&
+                  pipelineData.rerankerData?.datasets && (
+                    <ul className="govuk-list govuk-list--spaced">
+                      {pipelineData.rerankerData.datasets.map(dataset => (
+                        <TableToolSearchShortlistedResult
+                          key={dataset.title}
+                          title={dataset.title}
+                          relevance={dataset.relevanceScore}
+                        />
+                      ))}
+                    </ul>
                   )}
-                </>
-              )}
-            </>
-          )
+
+                <LoadingSpinner text="Processing request" hideText size="lg" />
+              </div>
+            )}
+          </>
         )}
       </div>
     </Page>
