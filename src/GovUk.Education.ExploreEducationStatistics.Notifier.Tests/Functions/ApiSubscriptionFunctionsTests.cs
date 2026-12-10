@@ -62,7 +62,8 @@ public abstract class ApiSubscriptionFunctionsTests(NotifierFunctionsIntegration
                         Dictionary<string, dynamic> personalisation,
                         string clientReference,
                         string emailReplyToId,
-                        string oneClickUnsubscribeUrl
+                        string oneClickUnsubscribeUrl,
+                        List<string> sanitiseContentFor
                     )
                     // ReSharper restore UnusedParameter.Local
                     => verificationUrl = personalisation[NotifierEmailTemplateFields.VerificationUrl]
@@ -301,7 +302,8 @@ public abstract class ApiSubscriptionFunctionsTests(NotifierFunctionsIntegration
                         Dictionary<string, dynamic> personalisation,
                         string clientReference,
                         string emailReplyToId,
-                        string oneClickUnsubscribeUrl
+                        string oneClickUnsubscribeUrl,
+                        List<string> sanitiseContentFor
                     )
                     // ReSharper restore UnusedParameter.Local
                     => unsubscribeUrl = personalisation[NotifierEmailTemplateFields.UnsubscribeUrl]
@@ -617,7 +619,8 @@ public abstract class ApiSubscriptionFunctionsTests(NotifierFunctionsIntegration
                         Dictionary<string, dynamic> personalisation,
                         string clientReference,
                         string emailReplyToId,
-                        string oneClickUnsubscribeUrl
+                        string oneClickUnsubscribeUrl,
+                        List<string> sanitiseContentFor
                     )
                     // ReSharper restore UnusedParameter.Local
                     => unsubscribeUrl = personalisation[NotifierEmailTemplateFields.UnsubscribeUrl]

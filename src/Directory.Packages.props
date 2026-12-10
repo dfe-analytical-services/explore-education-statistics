@@ -146,7 +146,7 @@
     <PackageVersion Include="CsvHelper" Version="33.1.0" />
     <PackageVersion Include="Generator.Equals" Version="4.0.1" />
     <PackageVersion Include="GeoJSON.Net" Version="1.4.1" />
-    <PackageVersion Include="GovukNotify" Version="7.2.0" />
+    <PackageVersion Include="GovukNotify" Version="8.2.0" />
     <PackageVersion Include="HtmlAgilityPack" Version="1.13.1" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="Medo.Uuid7" Version="3.4.0" />
