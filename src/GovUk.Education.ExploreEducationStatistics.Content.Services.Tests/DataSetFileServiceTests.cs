@@ -2,6 +2,7 @@ using GovUk.Education.ExploreEducationStatistics.Analytics.Common.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
@@ -867,7 +868,8 @@ public class DataSetFileServiceTests
         IReleaseFileBlobService? releaseFileBlobService = null,
         IFootnoteRepository? footnoteRepository = null,
         IAnalyticsManager? analyticsManager = null,
-        ILogger<DataSetFileService>? logger = null
+        ILogger<DataSetFileService>? logger = null,
+        string tenant = TenantOptions.DefaultKey
     )
     {
         return new DataSetFileService(
@@ -876,6 +878,7 @@ public class DataSetFileServiceTests
             releaseFileBlobService ?? Mock.Of<IReleaseFileBlobService>(MockBehavior.Strict),
             footnoteRepository ?? Mock.Of<IFootnoteRepository>(MockBehavior.Strict),
             analyticsManager ?? Mock.Of<IAnalyticsManager>(),
+            new TenantOptions { Key = tenant }.ToOptionsWrapper(),
             logger ?? Mock.Of<ILogger<DataSetFileService>>()
         );
     }
