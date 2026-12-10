@@ -12,14 +12,14 @@ services:
     volumes:
       - data-storage-data:/data
   db:
-    image: mcr.microsoft.com/mssql/server:2019-latest
+    image: mcr.microsoft.com/mssql/server:2025-latest
     ports:
       - "1433:1433"
     volumes:
       - ./data/ees-mssql:/var/opt/mssql/data
       - ./data/sql-scripts:/scripts/
     environment:
-      SA_PASSWORD: "Your_Password123"
+      MSSQL_SA_PASSWORD: "Your_Password123"
       ACCEPT_EULA: "Y"
     command:
       - /bin/bash
@@ -31,7 +31,7 @@ services:
         sleep 30
 
         # Run the setup script to create the two databases
-        /opt/mssql-tools/bin/sqlcmd -U sa -P $$SA_PASSWORD -l 30 -e -i /scripts/setup-db.sql
+        /opt/mssql-tools18/bin/sqlcmd -C -U sa -P $$MSSQL_SA_PASSWORD -l 30 -e -i /scripts/setup-db.sql
 
         # So that the container doesn't shut down, sleep this thread
         sleep infinity
