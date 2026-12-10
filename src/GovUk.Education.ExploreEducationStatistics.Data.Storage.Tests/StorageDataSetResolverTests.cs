@@ -31,6 +31,7 @@ public abstract class StorageDataSetResolverTests
 
             var dataSet = Assert.IsType<StatisticsDbDataSet>(result);
             Assert.Equal(subjectId, dataSet.SubjectId);
+            Assert.Null(dataSet.ParquetCopy);
         }
 
         [Fact]
@@ -83,6 +84,23 @@ public abstract class StorageDataSetResolverTests
 
             var dataSet = Assert.IsType<StatisticsDbDataSet>(result);
             Assert.Equal(dataFile.SubjectId, dataSet.SubjectId);
+            Assert.Null(dataSet.ParquetCopy);
+        }
+
+        [Fact]
+        public async Task DataFileIsStatsDbWithParquet_ReturnsStatisticsDbDataSetWithParquetCopy()
+        {
+            var dataFile = BuildDataFile(Guid.NewGuid(), hasParquet: true);
+
+            await using var contentDbContext = InMemoryContentDbContext();
+            await using var statisticsDbContext = InMemoryStatisticsDbContext();
+
+            var resolver = BuildStorageDataSetResolver(contentDbContext, statisticsDbContext);
+
+            var result = resolver.Resolve(dataFile);
+
+            var dataSet = Assert.IsType<StatisticsDbDataSet>(result);
+            Assert.Equal(dataFile.SubjectId, dataSet.ParquetCopy?.SubjectId);
         }
 
         [Fact]
@@ -150,6 +168,24 @@ public abstract class StorageDataSetResolverTests
     public class TryResolveTests : StorageDataSetResolverTests
     {
         [Fact]
+        public async Task DataFileIsStatsDbWithParquet_ReturnsStatisticsDbDataSetWithParquetCopy()
+        {
+            var subjectId = Guid.NewGuid();
+
+            var contentDbContextId = await SeedDataAndMetadataFiles(subjectId, hasParquet: true);
+
+            await using var contentDbContext = InMemoryContentDbContext(contentDbContextId);
+            await using var statisticsDbContext = InMemoryStatisticsDbContext();
+
+            var resolver = BuildStorageDataSetResolver(contentDbContext, statisticsDbContext);
+
+            var result = await resolver.TryResolve(subjectId);
+
+            var dataSet = Assert.IsType<StatisticsDbDataSet>(result);
+            Assert.Equal(subjectId, dataSet.ParquetCopy?.SubjectId);
+        }
+
+        [Fact]
         public async Task DataFileIsStatsDb_ReturnsStatisticsDbDataSet()
         {
             var subjectId = Guid.NewGuid();
@@ -165,6 +201,7 @@ public abstract class StorageDataSetResolverTests
 
             var dataSet = Assert.IsType<StatisticsDbDataSet>(result);
             Assert.Equal(subjectId, dataSet.SubjectId);
+            Assert.Null(dataSet.ParquetCopy);
         }
 
         [Fact]
@@ -203,7 +240,8 @@ public abstract class StorageDataSetResolverTests
 
     private static async Task<string> SeedDataAndMetadataFiles(
         Guid subjectId,
-        DataStorageVersion dataStorageVersion = DataStorageVersion.StatsDB
+        DataStorageVersion dataStorageVersion = DataStorageVersion.StatsDB,
+        bool hasParquet = false
     )
     {
         var contentDbContextId = Guid.NewGuid().ToString();
@@ -211,7 +249,7 @@ public abstract class StorageDataSetResolverTests
         await using var contentDbContext = InMemoryContentDbContext(contentDbContextId);
 
         contentDbContext.Files.AddRange(
-            BuildDataFile(subjectId, dataStorageVersion),
+            BuildDataFile(subjectId, dataStorageVersion, hasParquet),
             new File
             {
                 Id = Guid.NewGuid(),
@@ -228,7 +266,8 @@ public abstract class StorageDataSetResolverTests
 
     private static File BuildDataFile(
         Guid subjectId,
-        DataStorageVersion dataStorageVersion = DataStorageVersion.StatsDB
+        DataStorageVersion dataStorageVersion = DataStorageVersion.StatsDB,
+        bool hasParquet = false
     )
     {
         return new File
@@ -239,6 +278,7 @@ public abstract class StorageDataSetResolverTests
             SubjectId = subjectId,
             Type = FileType.Data,
             DataStorageVersion = dataStorageVersion,
+            HasParquet = hasParquet,
         };
     }
 }
