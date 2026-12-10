@@ -1,12 +1,15 @@
-﻿using GovUk.Education.ExploreEducationStatistics.Content.Model;
+﻿using GovUk.Education.ExploreEducationStatistics.Common.Options;
+using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Predicates;
 using GovUk.Education.ExploreEducationStatistics.Content.Services.Publications.Dtos;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace GovUk.Education.ExploreEducationStatistics.Content.Services.Publications;
 
-public class PublicationsSitemapService(ContentDbContext contentDbContext) : IPublicationsSitemapService
+public class PublicationsSitemapService(ContentDbContext contentDbContext, IOptions<TenantOptions> tenantOptions)
+    : IPublicationsSitemapService
 {
     public async Task<PublicationSitemapPublicationDto[]> GetSitemapItems(CancellationToken cancellationToken = default)
     {
@@ -38,6 +41,7 @@ public class PublicationsSitemapService(ContentDbContext contentDbContext) : IPu
             .ReleaseVersions.AsNoTracking()
             .Include(rv => rv.Release.Publication)
             .LatestReleaseVersions(publishedOnly: true)
+            .Where(rv => rv.Release.Publication.Theme.Tenant == tenantOptions.Value.Key)
             .Where(rv =>
                 rv.Release.Publication.SupersededBy == null
                 || rv.Release.Publication.SupersededBy.LatestPublishedReleaseVersionId == null

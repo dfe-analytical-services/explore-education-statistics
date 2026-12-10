@@ -1,5 +1,9 @@
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
+using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
+using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
+using GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Fixtures;
 using Xunit;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Utils.ContentDbUtils;
 
@@ -7,6 +11,8 @@ namespace GovUk.Education.ExploreEducationStatistics.Content.Services.Tests;
 
 public class ThemeServiceTests
 {
+    private readonly DataFixture _dataFixture = new();
+
     [Fact]
     public async Task ListThemes()
     {
@@ -169,8 +175,57 @@ public class ThemeServiceTests
         }
     }
 
-    private static ThemeService BuildThemeService(ContentDbContext contentDbContext)
+    [Theory]
+    [InlineData("ees")]
+    [InlineData("egs")]
+    public async Task ListThemes_OnlyReturnsThemesOfConfiguredTenant(string tenant)
     {
-        return new ThemeService(contentDbContext: contentDbContext);
+        Theme eesTheme = _dataFixture
+            .DefaultTheme()
+            .WithTenant("ees")
+            .WithPublications(
+                _dataFixture
+                    .DefaultPublication()
+                    .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)])
+                    .Generate(1)
+            );
+
+        Theme egsTheme = _dataFixture
+            .DefaultTheme()
+            .WithTenant("egs")
+            .WithPublications(
+                _dataFixture
+                    .DefaultPublication()
+                    .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)])
+                    .Generate(1)
+            );
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            await context.Themes.AddRangeAsync(eesTheme, egsTheme);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var service = BuildThemeService(context, tenant);
+
+            var result = await service.ListThemes();
+
+            var theme = Assert.Single(result);
+            Assert.Equal(tenant == "ees" ? eesTheme.Id : egsTheme.Id, theme.Id);
+        }
+    }
+
+    private static ThemeService BuildThemeService(
+        ContentDbContext contentDbContext,
+        string tenant = TenantOptions.DefaultKey
+    )
+    {
+        return new ThemeService(
+            contentDbContext: contentDbContext,
+            tenantOptions: new TenantOptions { Key = tenant }.ToOptionsWrapper()
+        );
     }
 }

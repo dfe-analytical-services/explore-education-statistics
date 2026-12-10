@@ -1,4 +1,6 @@
 ﻿using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
+using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
@@ -21,6 +23,7 @@ public abstract class PublicationsSitemapServiceTests
             // Arrange
             var (publication1, publication2) = _dataFixture
                 .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
                 .WithReleases(_ =>
                     [
                         _dataFixture.DefaultRelease(publishedVersions: 1),
@@ -82,6 +85,7 @@ public abstract class PublicationsSitemapServiceTests
             // Arrange
             Publication publication = _dataFixture
                 .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
                 .WithReleases([_dataFixture.DefaultRelease(publishedVersions: 1)])
                 .WithUpdated(DateTime.Parse("2025-01-01T12:00:00Z"));
 
@@ -111,9 +115,13 @@ public abstract class PublicationsSitemapServiceTests
             // Arrange
             Publication publication = _dataFixture
                 .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
                 .WithReleases([_dataFixture.DefaultRelease(publishedVersions: 1)])
                 .WithSupersededBy(
-                    _dataFixture.DefaultPublication().WithReleases([_dataFixture.DefaultRelease(publishedVersions: 1)])
+                    _dataFixture
+                        .DefaultPublication()
+                        .WithTheme(_dataFixture.DefaultTheme())
+                        .WithReleases([_dataFixture.DefaultRelease(publishedVersions: 1)])
                 );
             var supersedingPublication = publication.SupersededBy!;
 
@@ -144,8 +152,9 @@ public abstract class PublicationsSitemapServiceTests
             // Arrange
             Publication publication = _dataFixture
                 .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
                 .WithReleases([_dataFixture.DefaultRelease(publishedVersions: 1)])
-                .WithSupersededBy(_dataFixture.DefaultPublication());
+                .WithSupersededBy(_dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme()));
 
             var contentDbContextId = Guid.NewGuid().ToString();
             await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
@@ -175,6 +184,7 @@ public abstract class PublicationsSitemapServiceTests
             // Arrange
             Publication publication = _dataFixture
                 .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
                 .WithReleases([_dataFixture.DefaultRelease(publishedVersions: 2, draftVersion: true)]);
             var release = publication.Releases[0];
 
@@ -207,6 +217,7 @@ public abstract class PublicationsSitemapServiceTests
             // Arrange
             Publication publication = _dataFixture
                 .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
                 .WithReleases([_dataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true)]);
 
             var contentDbContextId = Guid.NewGuid().ToString();
@@ -232,7 +243,7 @@ public abstract class PublicationsSitemapServiceTests
         public async Task PublicationsWithoutReleases_AreExcluded()
         {
             // Arrange
-            Publication publication = _dataFixture.DefaultPublication();
+            Publication publication = _dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme());
 
             var contentDbContextId = Guid.NewGuid().ToString();
             await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
@@ -252,7 +263,46 @@ public abstract class PublicationsSitemapServiceTests
                 Assert.Empty(result);
             }
         }
+
+        [Theory]
+        [InlineData("ees")]
+        [InlineData("egs")]
+        public async Task OnlyReturnsPublicationsOfConfiguredTenant(string tenant)
+        {
+            // Arrange
+            Publication eesPublication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme().WithTenant("ees"))
+                .WithReleases([_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            Publication egsPublication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme().WithTenant("egs"))
+                .WithReleases([_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+            await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+            {
+                contentDbContext.Publications.AddRange(eesPublication, egsPublication);
+                await contentDbContext.SaveChangesAsync();
+            }
+
+            await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+            {
+                var service = BuildService(contentDbContext, tenant);
+
+                // Act
+                var result = await service.GetSitemapItems();
+
+                // Assert
+                var item = Assert.Single(result);
+                Assert.Equal(tenant == "ees" ? eesPublication.Slug : egsPublication.Slug, item.Slug);
+            }
+        }
     }
 
-    private static PublicationsSitemapService BuildService(ContentDbContext contentDbContext) => new(contentDbContext);
+    private static PublicationsSitemapService BuildService(
+        ContentDbContext contentDbContext,
+        string tenant = TenantOptions.DefaultKey
+    ) => new(contentDbContext, new TenantOptions { Key = tenant }.ToOptionsWrapper());
 }

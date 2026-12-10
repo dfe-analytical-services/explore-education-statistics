@@ -1,4 +1,5 @@
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Common.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
@@ -8,6 +9,7 @@ using GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Content.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace GovUk.Education.ExploreEducationStatistics.Content.Services;
 
@@ -16,16 +18,19 @@ public class MethodologyService : IMethodologyService
     private readonly ContentDbContext _contentDbContext;
     private readonly IPersistenceHelper<ContentDbContext> _persistenceHelper;
     private readonly IMethodologyVersionRepository _methodologyVersionRepository;
+    private readonly IOptions<TenantOptions> _tenantOptions;
 
     public MethodologyService(
         ContentDbContext contentDbContext,
         IPersistenceHelper<ContentDbContext> persistenceHelper,
-        IMethodologyVersionRepository methodologyVersionRepository
+        IMethodologyVersionRepository methodologyVersionRepository,
+        IOptions<TenantOptions> tenantOptions
     )
     {
         _contentDbContext = contentDbContext;
         _persistenceHelper = persistenceHelper;
         _methodologyVersionRepository = methodologyVersionRepository;
+        _tenantOptions = tenantOptions;
     }
 
     public async Task<Either<ActionResult, MethodologyVersionViewModel>> GetLatestMethodologyBySlug(string slug)
@@ -68,6 +73,7 @@ public class MethodologyService : IMethodologyService
             {
                 Id = theme.Id,
                 Title = theme.Title,
+                Tenant = theme.Tenant,
                 Publications = theme
                     .Publications.Select(publication => new AllMethodologiesPublicationViewModel
                     {
@@ -121,10 +127,14 @@ public class MethodologyService : IMethodologyService
         CancellationToken cancellationToken = default
     )
     {
+        var tenant = _tenantOptions.Value.Key;
+
         return await _contentDbContext
             .Methodologies.Include(m => m.LatestPublishedVersion)
                 .ThenInclude(mv => mv!.Methodology)
             .Where(m => m.LatestPublishedVersion != null)
+            // A methodology belongs to its owning publication's tenant, even if other tenants' publications adopt it.
+            .Where(m => m.Publications.Any(pm => pm.Owner && pm.Publication.Theme.Tenant == tenant))
             .Select(m => m.LatestPublishedVersion)
             .OfType<MethodologyVersion>()
             .Select(mv => new MethodologySitemapItemViewModel { Slug = mv.Slug, LastModified = mv.Published })

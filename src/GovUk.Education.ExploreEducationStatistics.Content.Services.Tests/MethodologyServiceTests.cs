@@ -1,4 +1,5 @@
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
@@ -464,7 +465,12 @@ public class MethodologyServiceTests
     {
         var publication = new Publication { Title = "Publication title" };
 
-        var theme = new Theme { Title = "Theme title", Publications = [publication] };
+        var theme = new Theme
+        {
+            Title = "Theme title",
+            Tenant = "egs",
+            Publications = [publication],
+        };
 
         var methodologyVersion1Id = Guid.NewGuid();
         var methodologyVersion2Id = Guid.NewGuid();
@@ -526,6 +532,7 @@ public class MethodologyServiceTests
 
             Assert.Equal(theme.Id, themes[0].Id);
             Assert.Equal("Theme title", themes[0].Title);
+            Assert.Equal("egs", themes[0].Tenant);
 
             var publications = themes[0].Publications;
             Assert.Single(publications);
@@ -665,6 +672,7 @@ public class MethodologyServiceTests
             Slug = "publication-title",
             Title = "Publication title",
             LatestPublishedReleaseVersionId = Guid.NewGuid(),
+            Theme = new Theme { Title = "Theme title" },
             Methodologies = [new PublicationMethodology { Methodology = methodology, Owner = true }],
         };
 
@@ -719,6 +727,7 @@ public class MethodologyServiceTests
             Slug = "publication-title",
             Title = "Publication title",
             LatestPublishedReleaseVersionId = Guid.NewGuid(),
+            Theme = new Theme { Title = "Theme title" },
             Methodologies = [new PublicationMethodology { Methodology = methodology, Owner = true }],
         };
 
@@ -742,16 +751,90 @@ public class MethodologyServiceTests
         }
     }
 
+    [Theory]
+    [InlineData("ees")]
+    [InlineData("egs")]
+    public async Task ListSitemapItems_OnlyReturnsMethodologiesOwnedByConfiguredTenant(string tenant)
+    {
+        var eesMethodology = CreatePublishedMethodology(owningPublicationSlug: "ees-publication");
+        var egsMethodology = CreatePublishedMethodology(owningPublicationSlug: "egs-publication");
+
+        var eesPublication = new Publication
+        {
+            Slug = "ees-publication",
+            Title = "EES publication",
+            LatestPublishedReleaseVersionId = Guid.NewGuid(),
+            Theme = new Theme { Title = "EES theme", Tenant = "ees" },
+            Methodologies = [new PublicationMethodology { Methodology = eesMethodology, Owner = true }],
+        };
+
+        // The EGS publication also adopts the EES methodology, which still belongs to EES.
+        var egsPublication = new Publication
+        {
+            Slug = "egs-publication",
+            Title = "EGS publication",
+            LatestPublishedReleaseVersionId = Guid.NewGuid(),
+            Theme = new Theme { Title = "EGS theme", Tenant = "egs" },
+            Methodologies =
+            [
+                new PublicationMethodology { Methodology = egsMethodology, Owner = true },
+                new PublicationMethodology { Methodology = eesMethodology, Owner = false },
+            ],
+        };
+
+        var contentDbContextId = Guid.NewGuid().ToString();
+
+        await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+        {
+            await contentDbContext.Methodologies.AddRangeAsync(eesMethodology, egsMethodology);
+            await contentDbContext.Publications.AddRangeAsync(eesPublication, egsPublication);
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+        {
+            var service = SetupMethodologyService(contentDbContext, tenant: tenant);
+            var result = (await service.ListSitemapItems()).AssertRight();
+
+            var item = Assert.Single(result);
+            Assert.Equal(tenant == "ees" ? "ees-publication" : "egs-publication", item.Slug);
+        }
+    }
+
+    private static Methodology CreatePublishedMethodology(string owningPublicationSlug)
+    {
+        var methodologyVersionId = Guid.NewGuid();
+
+        return new Methodology
+        {
+            OwningPublicationSlug = owningPublicationSlug,
+            OwningPublicationTitle = owningPublicationSlug,
+            LatestPublishedVersionId = methodologyVersionId,
+            Versions =
+            [
+                new MethodologyVersion
+                {
+                    Id = methodologyVersionId,
+                    PublishingStrategy = Immediately,
+                    Published = DateTime.UtcNow,
+                    Status = Approved,
+                },
+            ],
+        };
+    }
+
     private static MethodologyService SetupMethodologyService(
         ContentDbContext contentDbContext,
         IPersistenceHelper<ContentDbContext>? contentPersistenceHelper = null,
-        IMethodologyVersionRepository? methodologyVersionRepository = null
+        IMethodologyVersionRepository? methodologyVersionRepository = null,
+        string tenant = TenantOptions.DefaultKey
     )
     {
         return new(
             contentDbContext,
             contentPersistenceHelper ?? new PersistenceHelper<ContentDbContext>(contentDbContext),
-            methodologyVersionRepository ?? Mock.Of<IMethodologyVersionRepository>(MockBehavior.Strict)
+            methodologyVersionRepository ?? Mock.Of<IMethodologyVersionRepository>(MockBehavior.Strict),
+            new TenantOptions { Key = tenant }.ToOptionsWrapper()
         );
     }
 }

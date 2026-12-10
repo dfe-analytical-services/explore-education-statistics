@@ -1,5 +1,7 @@
 ﻿using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
@@ -520,6 +522,7 @@ public abstract class PublicationsTreeServiceTests
                     Id = publication.ThemeId,
                     Summary = publication.Theme.Summary,
                     Title = publication.Theme.Title,
+                    Tenant = publication.Theme.Tenant,
                     Publications =
                     [
                         new PublicationsTreePublicationDto
@@ -848,6 +851,57 @@ public abstract class PublicationsTreeServiceTests
             var resultPublication = Assert.Single(resultTheme.Publications);
             Assert.Equal("Publication with data", resultPublication.Title);
         }
+
+        [Theory]
+        [InlineData("ees")]
+        [InlineData("egs")]
+        public async Task OnlyReturnsThemesOfConfiguredTenant_TreatingNullTenantAsEes(string tenant)
+        {
+            // Arrange
+            PublicationsTreeThemeDto[] tree =
+            [
+                BuildThemeWithPublication("EES theme", tenant: "ees"),
+                BuildThemeWithPublication("EGS theme", tenant: "egs"),
+                BuildThemeWithPublication("Theme with null tenant", tenant: null),
+            ];
+
+            var publicBlobCacheService = new Mock<IPublicBlobCacheService>(Strict);
+            publicBlobCacheService
+                .Setup(s => s.GetItemAsync(new PublicationsTreeCacheKey(), typeof(PublicationsTreeThemeDto[])))
+                .ReturnsAsync(tree);
+
+            var sut = BuildService(publicBlobCacheService: publicBlobCacheService.Object, tenant: tenant);
+
+            // Act
+            var result = await sut.GetPublicationsTreeFiltered(PublicationsTreeFilter.DataCatalogue);
+
+            // Assert
+            VerifyAllMocks(publicBlobCacheService);
+
+            string[] expectedThemeTitles = tenant == "ees" ? ["EES theme", "Theme with null tenant"] : ["EGS theme"];
+            Assert.Equal(expectedThemeTitles, result.Select(theme => theme.Title));
+        }
+
+        private static PublicationsTreeThemeDto BuildThemeWithPublication(string title, string? tenant) =>
+            new()
+            {
+                Id = Guid.NewGuid(),
+                Summary = "",
+                Title = title,
+                Tenant = tenant,
+                Publications =
+                [
+                    new PublicationsTreePublicationDto
+                    {
+                        Id = Guid.NewGuid(),
+                        Slug = "",
+                        Title = $"{title} publication",
+                        SupersededBy = null,
+                        AnyLiveReleaseHasData = true,
+                        LatestReleaseHasData = true,
+                    },
+                ],
+            };
     }
 
     public class UpdateCachedPublicationsTreeTests : PublicationsTreeServiceTests
@@ -885,6 +939,7 @@ public abstract class PublicationsTreeServiceTests
                     Id = publication.ThemeId,
                     Summary = publication.Theme.Summary,
                     Title = publication.Theme.Title,
+                    Tenant = publication.Theme.Tenant,
                     Publications =
                     [
                         new PublicationsTreePublicationDto
@@ -949,7 +1004,8 @@ public abstract class PublicationsTreeServiceTests
         ContentDbContext? contentDbContext = null,
         IPublicationRepository? publicationRepository = null,
         IPublicBlobCacheService? publicBlobCacheService = null,
-        IReleaseVersionRepository? releaseVersionRepository = null
+        IReleaseVersionRepository? releaseVersionRepository = null,
+        string tenant = TenantOptions.DefaultKey
     )
     {
         contentDbContext ??= InMemoryContentDbContext();
@@ -958,6 +1014,7 @@ public abstract class PublicationsTreeServiceTests
             publicationRepository ?? new PublicationRepository(contentDbContext),
             publicBlobCacheService ?? Mock.Of<IPublicBlobCacheService>(Strict),
             releaseVersionRepository ?? new ReleaseVersionRepository(contentDbContext),
+            new TenantOptions { Key = tenant }.ToOptionsWrapper(),
             NullLogger<PublicationsTreeService>.Instance
         );
     }
