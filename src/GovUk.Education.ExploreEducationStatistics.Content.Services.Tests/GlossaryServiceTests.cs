@@ -1,3 +1,4 @@
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
@@ -104,15 +105,90 @@ public class GlossaryServiceTests
         result.AssertNotFound();
     }
 
+    [Theory]
+    [InlineData("ees")]
+    [InlineData("egs")]
+    public async Task GetGlossaryEntry_SameSlugInEachTenant_ReturnsConfiguredTenantsEntry(string tenant)
+    {
+        var eesEntry = new GlossaryEntry
+        {
+            Title = "Absence",
+            Slug = "absence-slug",
+            Body = "EES absence body",
+            Tenant = "ees",
+        };
+
+        var egsEntry = new GlossaryEntry
+        {
+            Title = "Absence",
+            Slug = "absence-slug",
+            Body = "EGS absence body",
+            Tenant = "egs",
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            await context.GlossaryEntries.AddRangeAsync(eesEntry, egsEntry);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var glossaryService = BuildService(contentDbContext: context, tenant: tenant);
+
+            var result = await glossaryService.GetGlossaryEntry("absence-slug");
+
+            var viewModel = result.AssertRight();
+
+            AssertGlossaryEntry(tenant == "ees" ? eesEntry : egsEntry, viewModel);
+        }
+    }
+
+    [Fact]
+    public async Task GetGlossaryEntry_EntryOfAnotherTenant_NotFound()
+    {
+        var entry = new GlossaryEntry
+        {
+            Title = "Exclusions",
+            Slug = "exclusions-slug",
+            Body = "Exclusions body",
+            Tenant = "egs",
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            await context.GlossaryEntries.AddRangeAsync(entry);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var glossaryService = BuildService(contentDbContext: context, tenant: "ees");
+
+            var result = await glossaryService.GetGlossaryEntry("exclusions-slug");
+
+            result.AssertNotFound();
+        }
+    }
+
     private static void AssertGlossaryEntry(GlossaryEntry glossaryEntry, GlossaryEntryViewModel viewModel)
     {
         Assert.Equal(glossaryEntry.Title, viewModel.Title);
         Assert.Equal(glossaryEntry.Slug, viewModel.Slug);
         Assert.Equal(glossaryEntry.Body, viewModel.Body);
+        Assert.Equal(glossaryEntry.Tenant, viewModel.Tenant);
     }
 
-    private static GlossaryService BuildService(ContentDbContext? contentDbContext = null)
+    private static GlossaryService BuildService(
+        ContentDbContext? contentDbContext = null,
+        string tenant = TenantOptions.DefaultKey
+    )
     {
-        return new GlossaryService(contentDbContext ?? InMemoryContentDbContext());
+        return new GlossaryService(
+            contentDbContext ?? InMemoryContentDbContext(),
+            new TenantOptions { Key = tenant }.ToOptionsWrapper()
+        );
     }
 }
