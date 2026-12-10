@@ -5,6 +5,7 @@ using GovUk.Education.ExploreEducationStatistics.Analytics.Common.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
@@ -21,6 +22,7 @@ using GovUk.Education.ExploreEducationStatistics.Data.Services.Utils;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using static GovUk.Education.ExploreEducationStatistics.Common.Model.SortDirection;
 using static GovUk.Education.ExploreEducationStatistics.Content.Requests.DataSetsListRequestSortBy;
 using ReleaseVersion = GovUk.Education.ExploreEducationStatistics.Content.Model.ReleaseVersion;
@@ -33,6 +35,7 @@ public class DataSetFileService(
     IReleaseFileBlobService releaseFileBlobStorageService,
     IFootnoteRepository footnoteRepository,
     IAnalyticsManager analyticsManager,
+    IOptions<TenantOptions> tenantOptions,
     ILogger<DataSetFileService> logger
 ) : IDataSetFileService
 {
@@ -68,6 +71,7 @@ public class DataSetFileService(
             .ReleaseFiles.AsNoTracking()
             .OfFileType(FileType.Data)
             .HavingNoDataReplacementInProgress()
+            .HavingTenant(tenantOptions.Value.Key)
             .HavingThemeId(themeId)
             .HavingPublicationIdOrNoSupersededPublication(publicationId)
             .HavingReleaseVersionId(releaseVersionId)
@@ -507,6 +511,14 @@ internal static class ReleaseFileQueryableExtensions
     internal static IQueryable<ReleaseFile> HavingNoDataReplacementInProgress(this IQueryable<ReleaseFile> query)
     {
         return query.Where(rf => rf.File.ReplacingId == null);
+    }
+
+    /// <summary>
+    /// Restricts release files to those whose publication's theme belongs to the given tenant.
+    /// </summary>
+    internal static IQueryable<ReleaseFile> HavingTenant(this IQueryable<ReleaseFile> query, string tenant)
+    {
+        return query.Where(rf => rf.ReleaseVersion.Release.Publication.Theme.Tenant == tenant);
     }
 
     internal static IQueryable<ReleaseFile> HavingThemeId(this IQueryable<ReleaseFile> query, Guid? themeId)
