@@ -7,6 +7,7 @@ using GovUk.Education.ExploreEducationStatistics.Common.Model.Chart;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data.Query;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Screener;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -687,7 +688,7 @@ public class ContentDbContext : DbContext
             .Property(rs => rs.Tenant)
             .HasMaxLength(20)
             .IsRequired()
-            .HasDefaultValue("ees");
+            .HasDefaultValue(TenantOptions.DefaultKey);
     }
 
     private static void ConfigureKeyStatisticsDataBlock(ModelBuilder modelBuilder)

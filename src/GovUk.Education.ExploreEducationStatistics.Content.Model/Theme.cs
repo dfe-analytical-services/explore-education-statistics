@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -20,9 +21,10 @@ public class Theme
     public List<Publication> Publications { get; set; }
 
     /// <summary>
-    /// The key of the tenant (brand) the theme belongs to, e.g. "ees" or "egs".
+    /// The key of the tenant (brand) the theme belongs to, e.g. "ees" or "egs". New themes should normally use
+    /// the environment's <see cref="TenantOptions.Key"/>.
     /// </summary>
-    public string Tenant { get; set; } = "ees";
+    public string Tenant { get; set; } = TenantOptions.DefaultKey;
 
     public bool IsTestOrSeedTheme() => Title.StartsWith("UI test theme") || Title.StartsWith("Seed theme");
 
@@ -30,7 +32,7 @@ public class Theme
     {
         public void Configure(EntityTypeBuilder<Theme> builder)
         {
-            builder.Property(t => t.Tenant).HasMaxLength(20).IsRequired().HasDefaultValue("ees");
+            builder.Property(t => t.Tenant).HasMaxLength(20).IsRequired().HasDefaultValue(TenantOptions.DefaultKey);
         }
     }
 }

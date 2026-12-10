@@ -51,3 +51,7 @@ type SubnetReference = {
   name: string
   id: string
 }
+
+@export()
+@description('The key of a tenant (brand) the service can run as. To add a brand, add its key here.')
+type TenantKey = 'ees' | 'egs'

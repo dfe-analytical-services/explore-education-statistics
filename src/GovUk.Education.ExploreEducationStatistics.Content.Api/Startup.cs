@@ -147,6 +147,7 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
 
         // Options - to allow them to be injected into services
         services.AddOptions<AnalyticsOptions>().Bind(configuration.GetSection(AnalyticsOptions.Section));
+        services.AddTenantOptions(configuration);
 
         // Services
         services.AddSingleton<IBlobSasService, BlobSasService>();

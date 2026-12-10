@@ -14,6 +14,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.Extensions
 using GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
@@ -55,7 +56,11 @@ public class ThemeServiceTests
 
         publishingService.Setup(s => s.TaxonomyChanged(CancellationToken.None)).ReturnsAsync(Unit.Instance);
 
-        var service = SetupThemeService(contentDbContext: context, publishingService: publishingService.Object);
+        var service = SetupThemeService(
+            contentDbContext: context,
+            publishingService: publishingService.Object,
+            tenantKey: "egs"
+        );
 
         var result = await service.CreateTheme(
             new ThemeSaveViewModel { Title = "Test theme", Summary = "Test summary" }
@@ -75,6 +80,7 @@ public class ThemeServiceTests
         Assert.Equal("Test theme", savedTheme.Title);
         Assert.Equal("test-theme", savedTheme.Slug);
         Assert.Equal("Test summary", savedTheme.Summary);
+        Assert.Equal("egs", savedTheme.Tenant);
     }
 
     [Fact]
@@ -1239,7 +1245,8 @@ public class ThemeServiceTests
         IRedirectsCacheService? redirectsCacheService = null,
         IPublicationCacheService? publicationCacheService = null,
         ILogger<ThemeService>? logger = null,
-        bool enableThemeDeletion = true
+        bool enableThemeDeletion = true,
+        string tenantKey = TenantOptions.DefaultKey
     )
     {
         contentDbContext ??= new Mock<ContentDbContext>().Object;
@@ -1253,6 +1260,7 @@ public class ThemeServiceTests
 
         return new ThemeService(
             appOptions: new AppOptions { EnableThemeDeletion = enableThemeDeletion }.ToOptionsWrapper(),
+            tenantOptions: new TenantOptions { Key = tenantKey }.ToOptionsWrapper(),
             contentDbContext: contentDbContext,
             dataSetVersionRepository: new DataSetVersionRepository(
                 contentDbContext: contentDbContext,
