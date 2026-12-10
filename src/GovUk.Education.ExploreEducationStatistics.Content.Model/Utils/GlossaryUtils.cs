@@ -14,7 +14,9 @@ public static class GlossaryUtils
         orderedEntries.ForEach(e =>
         {
             categories[char.ToUpper(e.Title[0])]
-                .Entries.Add(new GlossaryEntryViewModel(Title: e.Title, Slug: e.Slug, Body: e.Body));
+                .Entries.Add(
+                    new GlossaryEntryViewModel(Title: e.Title, Slug: e.Slug, Body: e.Body) { Tenant = e.Tenant }
+                );
         });
 
         return categories.Values.OrderBy(c => c.Heading).ToList();
