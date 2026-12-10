@@ -45,6 +45,7 @@ public class PublishTaxonomyFunctionTests(PublisherFunctionsIntegrationTestFixtu
                 {
                     Id = theme.Id,
                     Title = theme.Title,
+                    Tenant = theme.Tenant,
                     Publications =
                     [
                         new AllMethodologiesPublicationViewModel

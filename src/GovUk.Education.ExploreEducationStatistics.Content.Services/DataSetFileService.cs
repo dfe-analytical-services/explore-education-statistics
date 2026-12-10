@@ -181,6 +181,7 @@ public class DataSetFileService(
             .ReleaseFiles.AsNoTracking()
             .OfFileType(FileType.Data)
             .HavingNoDataReplacementInProgress()
+            .HavingTenant(tenantOptions.Value.Key)
             .HavingLatestPublishedReleaseVersions(latestReleaseVersions, latestOnly: false);
 
         return await latestReleaseFiles

@@ -82,6 +82,8 @@ public static class PublisherHostBuilderExtensions
                 // TODO EES-5073 Remove this when the Public Data db exists in ALL Azure environments.
                 var publicDataDbExists = configuration.GetValue<bool>("PublicDataDbExists");
 
+                services.AddTenantOptions(configuration);
+
                 services.AddHttpClient<IFrontDoorCacheService, FrontDoorCacheService>();
 
                 services
