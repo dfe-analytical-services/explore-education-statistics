@@ -1,6 +1,8 @@
 ﻿using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Repository.Interfaces;
@@ -9,6 +11,7 @@ using GovUk.Education.ExploreEducationStatistics.Content.Services.Publications.D
 using GovUk.Education.ExploreEducationStatistics.Content.Services.Requests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace GovUk.Education.ExploreEducationStatistics.Content.Services.Publications;
 
@@ -17,6 +20,7 @@ public class PublicationsTreeService(
     IPublicationRepository publicationRepository,
     IPublicBlobCacheService publicBlobCacheService,
     IReleaseVersionRepository releaseVersionRepository,
+    IOptions<TenantOptions> tenantOptions,
     ILogger<PublicationsTreeService> logger
 ) : IPublicationsTreeService
 {
@@ -50,7 +54,8 @@ public class PublicationsTreeService(
     )
     {
         var tree = await GetPublicationsTreeCached(cancellationToken);
-        return ApplyFilter(tree, filter);
+        var tenantTree = tree.Where(theme => TenantUtils.Matches(theme.Tenant, tenantOptions.Value.Key));
+        return ApplyFilter(tenantTree, filter);
     }
 
     public Task<PublicationsTreeThemeDto[]> UpdateCachedPublicationsTree(CancellationToken cancellationToken = default)
@@ -127,7 +132,7 @@ public class PublicationsTreeService(
             );
 
     private static PublicationsTreeThemeDto[] ApplyFilter(
-        PublicationsTreeThemeDto[] tree,
+        IEnumerable<PublicationsTreeThemeDto> tree,
         PublicationsTreeFilter filter
     ) =>
         tree.Select(theme =>

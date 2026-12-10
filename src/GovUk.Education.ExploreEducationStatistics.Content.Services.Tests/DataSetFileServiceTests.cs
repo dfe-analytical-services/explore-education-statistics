@@ -445,19 +445,6 @@ public class DataSetFileServiceTests
             }
         }
 
-        private ReleaseFile CreateReleaseFileForTenant(string tenant)
-        {
-            Publication publication = _dataFixture
-                .DefaultPublication()
-                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)])
-                .WithTheme(_dataFixture.DefaultTheme().WithTenant(tenant));
-
-            return _dataFixture
-                .DefaultReleaseFile()
-                .WithReleaseVersion(publication.Releases[0].Versions[0])
-                .WithFile(_dataFixture.DefaultFile(FileType.Data));
-        }
-
         private static async Task<
             Either<ActionResult, PaginatedListViewModel<DataSetFileSummaryViewModel>>
         > ListDataSetFiles(
@@ -1320,6 +1307,47 @@ public class DataSetFileServiceTests
                 Assert.Equal(latestVersionFile.Published, sitemapItem.LastModified);
             }
         }
+
+        [Theory]
+        [InlineData("ees")]
+        [InlineData("egs")]
+        public async Task OnlyReturnsFilesOfConfiguredTenant(string tenant)
+        {
+            var eesReleaseFile = CreateReleaseFileForTenant("ees");
+            var egsReleaseFile = CreateReleaseFileForTenant("egs");
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+
+            await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+            {
+                contentDbContext.ReleaseFiles.AddRange(eesReleaseFile, egsReleaseFile);
+                await contentDbContext.SaveChangesAsync();
+            }
+
+            await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+            {
+                var service = SetupService(contentDbContext, tenant: tenant);
+
+                var result = await service.ListSitemapItems();
+
+                var sitemapItem = Assert.Single(result.AssertRight());
+                var expectedReleaseFile = tenant == "ees" ? eesReleaseFile : egsReleaseFile;
+                Assert.Equal(expectedReleaseFile.File.DataSetFileId!.Value.ToString(), sitemapItem.Id);
+            }
+        }
+    }
+
+    private ReleaseFile CreateReleaseFileForTenant(string tenant)
+    {
+        Publication publication = _dataFixture
+            .DefaultPublication()
+            .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)])
+            .WithTheme(_dataFixture.DefaultTheme().WithTenant(tenant));
+
+        return _dataFixture
+            .DefaultReleaseFile()
+            .WithReleaseVersion(publication.Releases[0].Versions[0])
+            .WithFile(_dataFixture.DefaultFile(FileType.Data));
     }
 
     private static DataSetFileService SetupService(
