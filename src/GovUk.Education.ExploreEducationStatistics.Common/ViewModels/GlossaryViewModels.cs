@@ -1,6 +1,13 @@
 ﻿namespace GovUk.Education.ExploreEducationStatistics.Common.ViewModels;
 
-public record GlossaryEntryViewModel(string Title, string Slug, string Body);
+public record GlossaryEntryViewModel(string Title, string Slug, string Body)
+{
+    /// <summary>
+    /// The entry's tenant. This will be null in glossaries cached before tenants were added,
+    /// which will be treated as "ees" for backwards-compatibility.
+    /// </summary>
+    public string? Tenant { get; init; }
+}
 
 public record GlossaryCategoryViewModel(char Heading, List<GlossaryEntryViewModel> Entries)
 {
