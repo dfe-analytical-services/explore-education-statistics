@@ -2,6 +2,7 @@ using GovUk.Education.ExploreEducationStatistics.Analytics.Common.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
@@ -309,6 +310,62 @@ public class DataSetFileServiceTests
             }
         }
 
+        [Theory]
+        [InlineData("ees")]
+        [InlineData("egs")]
+        public async Task OnlyReturnsFilesOfConfiguredTenant(string tenant)
+        {
+            var eesReleaseFile = CreateReleaseFileForTenant("ees");
+            var egsReleaseFile = CreateReleaseFileForTenant("egs");
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+
+            await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+            {
+                contentDbContext.ReleaseFiles.AddRange(eesReleaseFile, egsReleaseFile);
+                await contentDbContext.SaveChangesAsync();
+            }
+
+            await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+            {
+                var service = SetupService(contentDbContext, tenant: tenant);
+
+                var result = await ListDataSetFiles(service);
+
+                var viewModel = Assert.Single(result.AssertRight().Results);
+                Assert.Equal(tenant == "ees" ? eesReleaseFile.FileId : egsReleaseFile.FileId, viewModel.FileId);
+            }
+        }
+
+        [Fact]
+        public async Task FilterByThemeIdOfAnotherTenant_ReturnsNoFiles()
+        {
+            var eesReleaseFile = CreateReleaseFileForTenant("ees");
+            var egsReleaseFile = CreateReleaseFileForTenant("egs");
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+
+            await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+            {
+                contentDbContext.ReleaseFiles.AddRange(eesReleaseFile, egsReleaseFile);
+                await contentDbContext.SaveChangesAsync();
+            }
+
+            await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+            {
+                var service = SetupService(contentDbContext, tenant: "ees");
+
+                var result = await ListDataSetFiles(
+                    service,
+                    themeId: egsReleaseFile.ReleaseVersion.Release.Publication.ThemeId
+                );
+
+                var pagedResult = result.AssertRight();
+                Assert.Empty(pagedResult.Results);
+                Assert.Equal(0, pagedResult.Paging.TotalResults);
+            }
+        }
+
         [Fact]
         public async Task FileHasDataReplacementInProgress_Excluded()
         {
@@ -386,6 +443,19 @@ public class DataSetFileServiceTests
                 Assert.Equal(2, page2.Paging.Page);
                 Assert.Single(page2.Results);
             }
+        }
+
+        private ReleaseFile CreateReleaseFileForTenant(string tenant)
+        {
+            Publication publication = _dataFixture
+                .DefaultPublication()
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)])
+                .WithTheme(_dataFixture.DefaultTheme().WithTenant(tenant));
+
+            return _dataFixture
+                .DefaultReleaseFile()
+                .WithReleaseVersion(publication.Releases[0].Versions[0])
+                .WithFile(_dataFixture.DefaultFile(FileType.Data));
         }
 
         private static async Task<
@@ -1258,7 +1328,8 @@ public class DataSetFileServiceTests
         IReleaseFileBlobService? releaseFileBlobService = null,
         IFootnoteRepository? footnoteRepository = null,
         IAnalyticsManager? analyticsManager = null,
-        ILogger<DataSetFileService>? logger = null
+        ILogger<DataSetFileService>? logger = null,
+        string tenant = TenantOptions.DefaultKey
     )
     {
         return new DataSetFileService(
@@ -1267,6 +1338,7 @@ public class DataSetFileServiceTests
             releaseFileBlobService ?? Mock.Of<IReleaseFileBlobService>(MockBehavior.Strict),
             footnoteRepository ?? Mock.Of<IFootnoteRepository>(MockBehavior.Strict),
             analyticsManager ?? Mock.Of<IAnalyticsManager>(),
+            new TenantOptions { Key = tenant }.ToOptionsWrapper(),
             logger ?? Mock.Of<ILogger<DataSetFileService>>()
         );
     }
