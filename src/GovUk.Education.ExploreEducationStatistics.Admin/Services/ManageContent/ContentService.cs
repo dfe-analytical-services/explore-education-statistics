@@ -102,8 +102,8 @@ public class ContentService : IContentService
             .OnSuccess(CheckCanUpdateReleaseVersion)
             .OnSuccess(async releaseVersion =>
             {
-                var orderForNewSection =
-                    request?.Order ?? releaseVersion.GenericContent.Max(contentSection => contentSection.Order) + 1;
+                var orderForNewSection = request?.Order
+                    ?? releaseVersion.GenericContent.Max(contentSection => contentSection.Order) + 1;
 
                 releaseVersion
                     .GenericContent.ToList()

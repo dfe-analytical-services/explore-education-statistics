@@ -233,9 +233,8 @@ public class FootnoteController : ControllerBase
         foreach (var indicatorFootnote in footnote.Indicators)
         {
             GetOrAddSubject(subjects, indicatorFootnote.SubjectId)
-                .IndicatorGroups.GetOrSet(
-                    indicatorFootnote.IndicatorGroupId,
-                    () => new FootnoteIndicatorGroupViewModel { Indicators = [] }
+                .IndicatorGroups.GetOrSet(indicatorFootnote.IndicatorGroupId, () =>
+                    new FootnoteIndicatorGroupViewModel { Indicators = [] }
                 )
                 .Indicators.Add(indicatorFootnote.IndicatorId.ToString());
         }

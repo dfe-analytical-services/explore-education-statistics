@@ -90,48 +90,45 @@ public class ImporterService : IImporterService
         var filterValuesReader = new FilterValuesReader(csvHeaders, filters);
         var fixedInformationReader = new FixedInformationDataFileReader(csvHeaders);
 
-        await CsvUtils.ForEachRow(
-            dataFileStreamProvider,
-            async (rowValues, index, _) =>
+        await CsvUtils.ForEachRow(dataFileStreamProvider, async (rowValues, index, _) =>
+        {
+            if (index % Stage2RowCheck == 0)
             {
-                if (index % Stage2RowCheck == 0)
+                var currentStatus = await _dataImportService.GetImportStatus(dataImport.Id);
+
+                if (currentStatus.IsFinishedOrAborting())
                 {
-                    var currentStatus = await _dataImportService.GetImportStatus(dataImport.Id);
-
-                    if (currentStatus.IsFinishedOrAborting())
-                    {
-                        _logger.LogInformation(
-                            "Import for {FileName} has finished or is being aborted, "
-                                + "so finishing importing Filters and Locations early",
-                            dataImport.File.Filename
-                        );
-                        return false;
-                    }
-
-                    await _dataImportService.UpdateStatus(
-                        dataImport.Id,
-                        DataImportStatus.STAGE_2,
-                        (double)(index + 1) / dataImport.TotalRows!.Value * 100
+                    _logger.LogInformation(
+                        "Import for {FileName} has finished or is being aborted, "
+                            + "so finishing importing Filters and Locations early",
+                        dataImport.File.Filename
                     );
+                    return false;
                 }
 
-                if (IsRowAllowed(soleGeographicLevel, rowValues, fixedInformationReader))
-                {
-                    foreach (var filter in filters)
-                    {
-                        var filterItemLabel = filterValuesReader.GetFilterItemLabel(rowValues, filter.Id);
-                        var filterGroupLabel = filterValuesReader.GetFilterGroupLabel(rowValues, filter.Id);
-
-                        filterGroupsFromCsv.Add(new FilterGroupMeta(filter.Id, filterGroupLabel));
-                        filterItemsFromCsv.Add(new FilterItemMeta(filter.Id, filterGroupLabel, filterItemLabel));
-                    }
-
-                    locations.Add(fixedInformationReader.GetLocation(rowValues));
-                }
-
-                return true;
+                await _dataImportService.UpdateStatus(
+                    dataImport.Id,
+                    DataImportStatus.STAGE_2,
+                    (double)(index + 1) / dataImport.TotalRows!.Value * 100
+                );
             }
-        );
+
+            if (IsRowAllowed(soleGeographicLevel, rowValues, fixedInformationReader))
+            {
+                foreach (var filter in filters)
+                {
+                    var filterItemLabel = filterValuesReader.GetFilterItemLabel(rowValues, filter.Id);
+                    var filterGroupLabel = filterValuesReader.GetFilterGroupLabel(rowValues, filter.Id);
+
+                    filterGroupsFromCsv.Add(new FilterGroupMeta(filter.Id, filterGroupLabel));
+                    filterItemsFromCsv.Add(new FilterItemMeta(filter.Id, filterGroupLabel, filterItemLabel));
+                }
+
+                locations.Add(fixedInformationReader.GetLocation(rowValues));
+            }
+
+            return true;
+        });
 
         var filterGroups = filterGroupsFromCsv
             .Select(filterGroupMeta => new FilterGroup(filterGroupMeta.FilterId, filterGroupMeta.FilterGroupLabel))

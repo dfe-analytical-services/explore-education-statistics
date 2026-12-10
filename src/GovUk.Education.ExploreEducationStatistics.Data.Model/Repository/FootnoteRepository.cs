@@ -333,7 +333,13 @@ public class FootnoteRepository : IFootnoteRepository
                         .ToList(),
                 })
                 .ToListAsync()
-        ).Where(f => f.Filters.Any() || f.Indicators.Any() || f.FilterGroups.Any() || f.FilterItems.Any() || f.Subjects.Any()).OrderBy(f => f.Order).ThenBy(f => f.Id).ToList();
+        )
+            .Where(f =>
+                f.Filters.Any() || f.Indicators.Any() || f.FilterGroups.Any() || f.FilterItems.Any() || f.Subjects.Any()
+            )
+            .OrderBy(f => f.Order)
+            .ThenBy(f => f.Id)
+            .ToList();
     }
 
     private IQueryable<Footnote> GetBaseFootnoteQuery()

@@ -188,8 +188,7 @@ public class DataSetScreenerClientTests
         var client = _mockHttp.ToHttpClient();
         client.BaseAddress = BaseUri;
 
-        var authenticationManager =
-            azureAuthenticationManager
+        var authenticationManager = azureAuthenticationManager
             ?? Mock.Of<IHttpClientAzureAuthenticationManager<DataScreenerOptions>>(MockBehavior.Loose);
 
         return new DataSetScreenerClient(client, authenticationManager);

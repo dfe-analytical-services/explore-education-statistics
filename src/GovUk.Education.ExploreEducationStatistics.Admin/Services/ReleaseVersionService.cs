@@ -635,8 +635,8 @@ public class ReleaseVersionService(
                 }
 
                 context.ReleaseVersions.Update(releaseVersion);
-                releaseVersion.PublishedDisplayDate =
-                    request.PublishedDisplayDate?.ToUniversalTime() ?? DateTimeOffset.UtcNow;
+                releaseVersion.PublishedDisplayDate = request.PublishedDisplayDate?.ToUniversalTime()
+                    ?? DateTimeOffset.UtcNow;
                 await context.SaveChangesAsync();
 
                 return Unit.Instance;

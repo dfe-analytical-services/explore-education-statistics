@@ -680,16 +680,14 @@ public class FootnoteServiceTests
         Assert.Equal(subject2.Id, filterGroupFootnote.SubjectId);
 
         Assert.Equal(2, footnote.FilterItems.Count);
-        var subject1FilterItemFootnote = Assert.Single(
-            footnote.FilterItems,
-            fi => fi.FilterItemId == subject1FilterItem.Id
+        var subject1FilterItemFootnote = Assert.Single(footnote.FilterItems, fi =>
+            fi.FilterItemId == subject1FilterItem.Id
         );
         Assert.Equal(subject1FilterGroup.Id, subject1FilterItemFootnote.FilterGroupId);
         Assert.Equal(subject1Filter.Id, subject1FilterItemFootnote.FilterId);
         Assert.Equal(subject1.Id, subject1FilterItemFootnote.SubjectId);
-        var subject2FilterItemFootnote = Assert.Single(
-            footnote.FilterItems,
-            fi => fi.FilterItemId == subject2FilterItem.Id
+        var subject2FilterItemFootnote = Assert.Single(footnote.FilterItems, fi =>
+            fi.FilterItemId == subject2FilterItem.Id
         );
         Assert.Equal(subject2FilterGroup.Id, subject2FilterItemFootnote.FilterGroupId);
         Assert.Equal(subject2Filter.Id, subject2FilterItemFootnote.FilterId);
@@ -1358,16 +1356,14 @@ public class FootnoteServiceTests
         Assert.Equal(subject2.Id, filterGroupFootnote.SubjectId);
 
         Assert.Equal(2, updatedFootnote.FilterItems.Count);
-        var subject1FilterItemFootnote = Assert.Single(
-            updatedFootnote.FilterItems,
-            fi => fi.FilterItemId == subject1FilterItem.Id
+        var subject1FilterItemFootnote = Assert.Single(updatedFootnote.FilterItems, fi =>
+            fi.FilterItemId == subject1FilterItem.Id
         );
         Assert.Equal(subject1FilterGroup.Id, subject1FilterItemFootnote.FilterGroupId);
         Assert.Equal(subject1Filter.Id, subject1FilterItemFootnote.FilterId);
         Assert.Equal(subject1.Id, subject1FilterItemFootnote.SubjectId);
-        var subject2FilterItemFootnote = Assert.Single(
-            updatedFootnote.FilterItems,
-            fi => fi.FilterItemId == subject2FilterItem.Id
+        var subject2FilterItemFootnote = Assert.Single(updatedFootnote.FilterItems, fi =>
+            fi.FilterItemId == subject2FilterItem.Id
         );
         Assert.Equal(subject2FilterGroup.Id, subject2FilterItemFootnote.FilterGroupId);
         Assert.Equal(subject2Filter.Id, subject2FilterItemFootnote.FilterId);

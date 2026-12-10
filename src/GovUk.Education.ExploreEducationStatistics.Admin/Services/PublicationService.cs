@@ -122,9 +122,8 @@ public class PublicationService(
                 await context.SaveChangesAsync();
 
                 return await persistenceHelper
-                    .CheckEntityExists<Publication>(
-                        saved.Entity.Id,
-                        query => query.Include(p => p.Theme).Include(p => p.Contact)
+                    .CheckEntityExists<Publication>(saved.Entity.Id, query =>
+                        query.Include(p => p.Theme).Include(p => p.Contact)
                     )
                     .OnSuccess(GeneratePublicationCreateViewModel);
             });

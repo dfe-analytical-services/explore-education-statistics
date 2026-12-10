@@ -56,13 +56,11 @@ public class MethodologyContentService : IMethodologyContentService
     public Task<Either<ActionResult, ManageMethodologyContentViewModel>> GetContent(Guid methodologyVersionId)
     {
         return _persistenceHelper
-            .CheckEntityExists<MethodologyVersion>(
-                methodologyVersionId,
-                q =>
-                    q.Include(version => version.Notes)
-                        .Include(version => version.MethodologyContent)
-                        // Load the Methodology so that Slug can be provided
-                        .Include(m => m.Methodology)
+            .CheckEntityExists<MethodologyVersion>(methodologyVersionId, q =>
+                q.Include(version => version.Notes)
+                    .Include(version => version.MethodologyContent)
+                    // Load the Methodology so that Slug can be provided
+                    .Include(m => m.Methodology)
             )
             .OnSuccess(CheckCanViewMethodology)
             .OnSuccess(_mapper.Map<ManageMethodologyContentViewModel>);
@@ -72,9 +70,8 @@ public class MethodologyContentService : IMethodologyContentService
         where T : ContentBlock
     {
         return _persistenceHelper
-            .CheckEntityExists<MethodologyVersion>(
-                methodologyVersionId,
-                q => q.Include(version => version.MethodologyContent)
+            .CheckEntityExists<MethodologyVersion>(methodologyVersionId, q =>
+                q.Include(version => version.MethodologyContent)
             )
             .OnSuccess(CheckCanViewMethodology)
             .OnSuccess(methodology =>
@@ -101,9 +98,8 @@ public class MethodologyContentService : IMethodologyContentService
     )
     {
         return _persistenceHelper
-            .CheckEntityExists<MethodologyVersion>(
-                methodologyVersionId,
-                q => q.Include(version => version.MethodologyContent)
+            .CheckEntityExists<MethodologyVersion>(methodologyVersionId, q =>
+                q.Include(version => version.MethodologyContent)
             )
             .OnSuccess(CheckCanUpdateMethodologyContent)
             .OnSuccess(methodology => FindContentListWithAllSectionIds(methodology, newSectionOrder.Keys.ToList()))
@@ -132,9 +128,8 @@ public class MethodologyContentService : IMethodologyContentService
     )
     {
         return _persistenceHelper
-            .CheckEntityExists<MethodologyVersion>(
-                methodologyVersionId,
-                q => q.Include(version => version.MethodologyContent)
+            .CheckEntityExists<MethodologyVersion>(methodologyVersionId, q =>
+                q.Include(version => version.MethodologyContent)
             )
             .OnSuccess(CheckCanUpdateMethodologyContent)
             .OnSuccess(async methodologyContent =>

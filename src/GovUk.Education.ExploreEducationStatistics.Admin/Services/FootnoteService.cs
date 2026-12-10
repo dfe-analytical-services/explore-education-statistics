@@ -105,9 +105,8 @@ public class FootnoteService : IFootnoteService
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(_ =>
-                _statisticsPersistenceHelper.CheckEntityExists<Footnote>(
-                    footnoteId,
-                    query => query.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
+                _statisticsPersistenceHelper.CheckEntityExists<Footnote>(footnoteId, query =>
+                    query.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
                 )
             )
             .OnSuccessVoid(async footnote =>
@@ -143,9 +142,8 @@ public class FootnoteService : IFootnoteService
                 )
             )
             .OnSuccessCombineWith(_ =>
-                _statisticsPersistenceHelper.CheckEntityExists<Footnote>(
-                    footnoteId,
-                    query => HydrateFootnote(query).Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
+                _statisticsPersistenceHelper.CheckEntityExists<Footnote>(footnoteId, query =>
+                    HydrateFootnote(query).Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
                 )
             )
             .OnSuccess(async footnoteLinksAndFootnote =>

@@ -43,12 +43,11 @@ public class PrepareScheduledReleaseVersionsFunctions(
         var timeZone = timeProvider.LocalTimeZone; // UTC or the time zone in WEBSITE_TIME_ZONE if specified
 
         // Get the next scheduled publishing time using the cron expression of the PublishScheduledReleaseVersions function
-        var nextScheduledPublishingTime =
-            CronExpressionUtil.GetNextOccurrence(
-                cronExpression: _appOptions.PublishScheduledReleaseVersionsFunctionCronSchedule,
-                from: now,
-                timeZone
-            )
+        var nextScheduledPublishingTime = CronExpressionUtil.GetNextOccurrence(
+            cronExpression: _appOptions.PublishScheduledReleaseVersionsFunctionCronSchedule,
+            from: now,
+            timeZone
+        )
             ?? throw new CronNoFutureOccurrenceException(
                 cronExpression: _appOptions.PublishScheduledReleaseVersionsFunctionCronSchedule,
                 from: now,

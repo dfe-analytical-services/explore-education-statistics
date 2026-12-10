@@ -115,15 +115,13 @@ public class ContentBlockLockService(
 
     private async Task<Either<ActionResult, ContentBlock>> GetContentBlock(Guid contentBlockId)
     {
-        return await persistenceHelper.CheckEntityExists<ContentBlock>(
-            contentBlockId,
-            q =>
-                q.Include(block => block.ContentSection)
-                        .ThenInclude(contentSection => contentSection!.ReleaseVersion)
-                            .ThenInclude(releaseVersion => releaseVersion.Release)
-                    .Include(contentBlock => contentBlock.ReleaseVersion)
+        return await persistenceHelper.CheckEntityExists<ContentBlock>(contentBlockId, q =>
+            q.Include(block => block.ContentSection)
+                    .ThenInclude(contentSection => contentSection!.ReleaseVersion)
                         .ThenInclude(releaseVersion => releaseVersion.Release)
-                    .Include(block => block.LockedBy)
+                .Include(contentBlock => contentBlock.ReleaseVersion)
+                    .ThenInclude(releaseVersion => releaseVersion.Release)
+                .Include(block => block.LockedBy)
         );
     }
 

@@ -39,22 +39,17 @@ public class ImporterLocationService
 
         var cachedLocations = await locationsToCheck
             .ToAsyncEnumerable()
-            .SelectAwait(async location =>
-                await _importerLocationCache.GetOrCreateAndCache(
-                    location,
-                    async () =>
-                    {
-                        // Save and cache the new Location as soon as possible, as Locations are shareable between
-                        // ongoing imports.  Therefore it is best to track it for database entry and cache it as
-                        // soon as possible so as to avoid interfering with parallel imports of other Subjects
-                        // using the same Locations.
-                        location.Id = _guidGenerator.NewGuid();
-                        var newLocation = (await context.AddAsync(location)).Entity;
-                        newLocationsCount++;
-                        return newLocation;
-                    }
-                )
-            )
+            .SelectAwait(async location => await _importerLocationCache.GetOrCreateAndCache(location, async () =>
+                {
+                    // Save and cache the new Location as soon as possible, as Locations are shareable between
+                    // ongoing imports.  Therefore it is best to track it for database entry and cache it as
+                    // soon as possible so as to avoid interfering with parallel imports of other Subjects
+                    // using the same Locations.
+                    location.Id = _guidGenerator.NewGuid();
+                    var newLocation = (await context.AddAsync(location)).Entity;
+                    newLocationsCount++;
+                    return newLocation;
+                }))
             .ToListAsync();
 
         if (newLocationsCount > 0)

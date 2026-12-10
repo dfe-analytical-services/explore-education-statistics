@@ -52,8 +52,8 @@ public record ReleaseVersionSummaryDto
             IsLatestRelease = isLatestRelease,
             Label = releaseVersion.Release.Label,
             LastUpdated = releaseVersion.Published ?? throw new ArgumentException("ReleaseVersion must be published"),
-            Published =
-                releaseVersion.PublishedDisplayDate ?? throw new ArgumentException("ReleaseVersion must be published"),
+            Published = releaseVersion.PublishedDisplayDate
+                ?? throw new ArgumentException("ReleaseVersion must be published"),
             PublishingOrganisations = publishingOrganisations,
             Slug = releaseVersion.Release.Slug,
             Title = releaseVersion.Release.Title,

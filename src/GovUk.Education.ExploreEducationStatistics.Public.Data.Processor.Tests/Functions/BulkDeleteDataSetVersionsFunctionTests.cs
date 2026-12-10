@@ -150,35 +150,29 @@ public abstract class BulkDeleteDataSetVersionsFunctionTests(BulkDeleteDataSetVe
                 .WithVersionNumber(major: 1, minor: 0)
                 .WithStatus(dataSetVersionStatus)
                 .WithImports(() => DataFixture.DefaultDataSetVersionImport().Generate(1))
-                .ForIndex(
-                    0,
-                    dsv =>
-                        dsv.SetDataSet(targetDataSets[0])
-                            .SetRelease(
-                                DataFixture
-                                    .DefaultDataSetVersionRelease()
-                                    .WithReleaseFileId(targetReleaseFilesWithNewFiles[0].Id)
-                            )
+                .ForIndex(0, dsv =>
+                    dsv.SetDataSet(targetDataSets[0])
+                        .SetRelease(
+                            DataFixture
+                                .DefaultDataSetVersionRelease()
+                                .WithReleaseFileId(targetReleaseFilesWithNewFiles[0].Id)
+                        )
                 )
-                .ForIndex(
-                    1,
-                    dsv =>
-                        dsv.SetDataSet(targetDataSets[1])
-                            .SetRelease(
-                                DataFixture
-                                    .DefaultDataSetVersionRelease()
-                                    .WithReleaseFileId(targetReleaseFilesWithNewFiles[1].Id)
-                            )
+                .ForIndex(1, dsv =>
+                    dsv.SetDataSet(targetDataSets[1])
+                        .SetRelease(
+                            DataFixture
+                                .DefaultDataSetVersionRelease()
+                                .WithReleaseFileId(targetReleaseFilesWithNewFiles[1].Id)
+                        )
                 )
-                .ForIndex(
-                    2,
-                    dsv =>
-                        dsv.SetDataSet(targetDataSets[2])
-                            .SetRelease(
-                                DataFixture
-                                    .DefaultDataSetVersionRelease()
-                                    .WithReleaseFileId(targetReleaseFilesWithNewFiles[2].Id)
-                            )
+                .ForIndex(2, dsv =>
+                    dsv.SetDataSet(targetDataSets[2])
+                        .SetRelease(
+                            DataFixture
+                                .DefaultDataSetVersionRelease()
+                                .WithReleaseFileId(targetReleaseFilesWithNewFiles[2].Id)
+                        )
                 )
                 .FinishWith(dsv => dsv.DataSet.LatestDraftVersion = dsv)
                 .GenerateList();
@@ -295,9 +289,8 @@ public abstract class BulkDeleteDataSetVersionsFunctionTests(BulkDeleteDataSetVe
             Assert.True(Directory.Exists(otherDataSetFolder!.FullName));
 
             var otherDataSetFolderEntries = Directory.GetFileSystemEntries(otherDataSetFolder.FullName);
-            var otherDataSetVersionFolder = Assert.Single(
-                otherDataSetFolderEntries,
-                entry => new DirectoryInfo(entry).Name == $"v{otherDataSetVersion.SemVersion()}"
+            var otherDataSetVersionFolder = Assert.Single(otherDataSetFolderEntries, entry =>
+                new DirectoryInfo(entry).Name == $"v{otherDataSetVersion.SemVersion()}"
             );
 
             var otherDataSetVersionFolderEntries = Directory.GetFileSystemEntries(otherDataSetVersionFolder);
@@ -520,9 +513,8 @@ public abstract class BulkDeleteDataSetVersionsFunctionTests(BulkDeleteDataSetVe
             var release1Version1DataSetVersionDirectoryEntries = Directory.GetFileSystemEntries(
                 release1Version1DataSetVersionDirectory
             );
-            Assert.Single(
-                release1Version1DataSetVersionDirectoryEntries,
-                entry => new FileInfo(entry).Name == $"{release1Version1DataSetVersion.SemVersion()}.txt"
+            Assert.Single(release1Version1DataSetVersionDirectoryEntries, entry =>
+                new FileInfo(entry).Name == $"{release1Version1DataSetVersion.SemVersion()}.txt"
             );
 
             // Assert that the parquet folder, and its contents, for the API Data Set Version linked to Release 2 Version 1, has NOT been deleted
@@ -534,9 +526,8 @@ public abstract class BulkDeleteDataSetVersionsFunctionTests(BulkDeleteDataSetVe
             var release2Version1DataSetVersionDirectoryEntries = Directory.GetFileSystemEntries(
                 release2Version1DataSetVersionDirectory
             );
-            Assert.Single(
-                release2Version1DataSetVersionDirectoryEntries,
-                entry => new FileInfo(entry).Name == $"{release2Version1DataSetVersion.SemVersion()}.txt"
+            Assert.Single(release2Version1DataSetVersionDirectoryEntries, entry =>
+                new FileInfo(entry).Name == $"{release2Version1DataSetVersion.SemVersion()}.txt"
             );
 
             // Assert that the TARGET API Data Set, linked to the release version being deleted, has NOT been deleted

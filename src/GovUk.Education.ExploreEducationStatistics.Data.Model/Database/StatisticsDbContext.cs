@@ -271,14 +271,12 @@ public class StatisticsDbContext : DbContext
 
     private static void ConfigureTableBuilderTempTables(ModelBuilder modelBuilder)
     {
-        modelBuilder.ConfigureTempTableEntity<MatchedObservation>(
-            isKeyless: false,
-            builder => builder.HasKey(matchedObservation => matchedObservation.Id)
+        modelBuilder.ConfigureTempTableEntity<MatchedObservation>(isKeyless: false, builder =>
+            builder.HasKey(matchedObservation => matchedObservation.Id)
         );
 
-        modelBuilder.ConfigureTempTableEntity<MatchedFilterItem>(
-            isKeyless: false,
-            builder => builder.HasKey(matchedFilterItem => matchedFilterItem.Id)
+        modelBuilder.ConfigureTempTableEntity<MatchedFilterItem>(isKeyless: false, builder =>
+            builder.HasKey(matchedFilterItem => matchedFilterItem.Id)
         );
     }
 
@@ -406,9 +404,8 @@ public class StatisticsDbContext : DbContext
 
     private static void ConfigureIdTempTable(ModelBuilder modelBuilder)
     {
-        modelBuilder.ConfigureTempTableEntity<IdTempTable>(
-            isKeyless: false,
-            builder => builder.HasKey(idTempTable => idTempTable.Id)
+        modelBuilder.ConfigureTempTableEntity<IdTempTable>(isKeyless: false, builder =>
+            builder.HasKey(idTempTable => idTempTable.Id)
         );
     }
 

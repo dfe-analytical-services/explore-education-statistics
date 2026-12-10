@@ -201,13 +201,11 @@ public class ReleaseVersionServicePermissionTests
     {
         var (releaseVersion, otherReleaseVersion) = _dataFixture
             .DefaultReleaseVersion()
-            .ForIndex(
-                0,
-                s => s.SetRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
+            .ForIndex(0, s =>
+                s.SetRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
             )
-            .ForIndex(
-                1,
-                s => s.SetRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
+            .ForIndex(1, s =>
+                s.SetRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
             )
             .WithApprovalStatus(ReleaseApprovalStatus.Approved)
             .GenerateTuple2();

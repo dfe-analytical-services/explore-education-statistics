@@ -402,10 +402,8 @@ public class ContentApiClientTests(ITestOutputHelper output)
             public async Task ValidJsonResponse_ReturnsDataSetDocuments()
             {
                 string? requestedPath = null;
-                var sut = GetSut(
-                    HttpStatusCode.OK,
-                    DataSetDocumentsJson,
-                    onRequest: request => requestedPath = request.RequestUri?.AbsolutePath
+                var sut = GetSut(HttpStatusCode.OK, DataSetDocumentsJson, onRequest: request =>
+                    requestedPath = request.RequestUri?.AbsolutePath
                 );
 
                 var result = await sut.GetReleaseDataSetDocuments("publication-slug", "2024-25");
@@ -484,10 +482,8 @@ public class ContentApiClientTests(ITestOutputHelper output)
             public async Task ValidJsonResponse_ReturnsDataSetDocuments()
             {
                 string? requestedPath = null;
-                var sut = GetSut(
-                    HttpStatusCode.OK,
-                    DataSetDocumentsJson,
-                    onRequest: request => requestedPath = request.RequestUri?.AbsolutePath
+                var sut = GetSut(HttpStatusCode.OK, DataSetDocumentsJson, onRequest: request =>
+                    requestedPath = request.RequestUri?.AbsolutePath
                 );
 
                 var result = await sut.GetPublicationDataSetDocuments("publication-slug");

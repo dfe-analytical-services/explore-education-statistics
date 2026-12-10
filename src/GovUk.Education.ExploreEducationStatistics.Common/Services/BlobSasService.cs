@@ -21,8 +21,8 @@ public class BlobSasService(
     // How long each user delegation key is requested for, and so reused for. Azure allows up to 7 days.
     private static readonly TimeSpan UserDelegationKeyLifetime = TimeSpan.FromDays(1);
 
-    private readonly ISecureBlobClientCreator _secureBlobClientCreator =
-        secureBlobClientCreator ?? new SecureBlobClientCreator();
+    private readonly ISecureBlobClientCreator _secureBlobClientCreator = secureBlobClientCreator
+        ?? new SecureBlobClientCreator();
 
     // User delegation keys by storage account name, reused until they'd expire before the SAS they sign.
     private readonly ConcurrentDictionary<string, UserDelegationKey> _userDelegationKeys = new();

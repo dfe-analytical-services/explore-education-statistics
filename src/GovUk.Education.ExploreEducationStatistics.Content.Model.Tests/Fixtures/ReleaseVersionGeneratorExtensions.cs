@@ -530,15 +530,13 @@ public static class ReleaseVersionGeneratorExtensions
     {
         var contentList = content.ToList();
         return setters
-            .Set(
-                field,
-                (_, releaseVersion, faker) =>
-                    faker
-                        .Fixture.DefaultContentSection(type)
-                        .WithReleaseVersion(releaseVersion)
-                        .WithContentBlocks(contentList)
-                        .WithHeading(null)
-                        .WithOrder(0)
+            .Set(field, (_, releaseVersion, faker) =>
+                faker
+                    .Fixture.DefaultContentSection(type)
+                    .WithReleaseVersion(releaseVersion)
+                    .WithContentBlocks(contentList)
+                    .WithHeading(null)
+                    .WithOrder(0)
             )
             .Set(
                 (_, releaseVersion, _) =>

@@ -97,18 +97,17 @@ public class DataDuckDbRepository(
                     ON {conditions.JoinToString(" AND ")}
                     """;
             }),
-            .. dataSetVersion.FilterMetas.Select(filter =>
-                $"""
-                    LEFT JOIN {FilterOptionsTable.TableName} AS {FilterOptionsTable.Alias(filter)}
-                    ON {FilterOptionsTable.Ref(filter).FilterColumn} = '{filter.Column}'
-                    AND {FilterOptionsTable.Ref(filter).Label} = {DataSourceTable.Ref.Col(filter.Column)}
-                    """
+            .. dataSetVersion.FilterMetas.Select(filter => $"""
+                LEFT JOIN {FilterOptionsTable.TableName} AS {FilterOptionsTable.Alias(filter)}
+                ON {FilterOptionsTable.Ref(filter).FilterColumn} = '{filter.Column}'
+                AND {FilterOptionsTable.Ref(filter).Label} = {DataSourceTable.Ref.Col(filter.Column)}
+                """
             ),
             $"""
-                JOIN {TimePeriodsTable.TableName}
-                ON {TimePeriodsTable.Ref().Period} = {DataSourceTable.Ref.TimePeriod}
-                AND {TimePeriodsTable.Ref().Identifier} = {DataSourceTable.Ref.TimeIdentifier}
-                """,
+            JOIN {TimePeriodsTable.TableName}
+            ON {TimePeriodsTable.Ref().Period} = {DataSourceTable.Ref.TimePeriod}
+            AND {TimePeriodsTable.Ref().Identifier} = {DataSourceTable.Ref.TimeIdentifier}
+            """,
         ];
 
         var dataFilePath = dataSetVersionPathResolver.CsvDataPath(dataSetVersion);

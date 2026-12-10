@@ -2175,18 +2175,15 @@ public abstract class DataSetsControllerGetQueryTests(DataSetsControllerGetQuery
 
             Assert.Equal(4, viewModel.Results.Count);
 
-            Assert.All(
-                viewModel.Results,
-                result =>
-                {
-                    Assert.Equal(
-                        AbsenceSchoolData.FilterSchoolTypeTotal,
-                        result.Filters[AbsenceSchoolData.FilterSchoolType]
-                    );
-                    Assert.Equal(GeographicLevel.Country, result.GeographicLevel);
-                    Assert.Equal("2020/2021", result.TimePeriod.Period);
-                }
-            );
+            Assert.All(viewModel.Results, result =>
+            {
+                Assert.Equal(
+                    AbsenceSchoolData.FilterSchoolTypeTotal,
+                    result.Filters[AbsenceSchoolData.FilterSchoolType]
+                );
+                Assert.Equal(GeographicLevel.Country, result.GeographicLevel);
+                Assert.Equal("2020/2021", result.TimePeriod.Period);
+            });
 
             Assert.Equal(AbsenceSchoolData.FilterNcYear4, viewModel.Results[0].Filters[AbsenceSchoolData.FilterNcYear]);
             Assert.Equal("930365", viewModel.Results[0].Values[AbsenceSchoolData.IndicatorEnrolments]);
@@ -2223,17 +2220,14 @@ public abstract class DataSetsControllerGetQueryTests(DataSetsControllerGetQuery
 
             Assert.Equal(6, viewModel.Results.Count);
 
-            Assert.All(
-                viewModel.Results,
-                result =>
-                {
-                    Assert.Equal(
-                        AbsenceSchoolData.FilterSchoolTypePrimary,
-                        result.Filters[AbsenceSchoolData.FilterSchoolType]
-                    );
-                    Assert.Equal(GeographicLevel.Country, result.GeographicLevel);
-                }
-            );
+            Assert.All(viewModel.Results, result =>
+            {
+                Assert.Equal(
+                    AbsenceSchoolData.FilterSchoolTypePrimary,
+                    result.Filters[AbsenceSchoolData.FilterSchoolType]
+                );
+                Assert.Equal(GeographicLevel.Country, result.GeographicLevel);
+            });
 
             Assert.Equal(AbsenceSchoolData.FilterNcYear4, viewModel.Results[0].Filters[AbsenceSchoolData.FilterNcYear]);
             Assert.Equal("2022/2023", viewModel.Results[0].TimePeriod.Period);
@@ -2280,17 +2274,14 @@ public abstract class DataSetsControllerGetQueryTests(DataSetsControllerGetQuery
 
             Assert.Equal(6, viewModel.Results.Count);
 
-            Assert.All(
-                viewModel.Results,
-                result =>
-                {
-                    Assert.Equal(
-                        AbsenceSchoolData.FilterSchoolTypePrimary,
-                        result.Filters[AbsenceSchoolData.FilterSchoolType]
-                    );
-                    Assert.Equal(GeographicLevel.Country, result.GeographicLevel);
-                }
-            );
+            Assert.All(viewModel.Results, result =>
+            {
+                Assert.Equal(
+                    AbsenceSchoolData.FilterSchoolTypePrimary,
+                    result.Filters[AbsenceSchoolData.FilterSchoolType]
+                );
+                Assert.Equal(GeographicLevel.Country, result.GeographicLevel);
+            });
 
             Assert.Equal(AbsenceSchoolData.FilterNcYear4, viewModel.Results[0].Filters[AbsenceSchoolData.FilterNcYear]);
             Assert.Equal("2020/2021", viewModel.Results[0].TimePeriod.Period);
@@ -2337,17 +2328,14 @@ public abstract class DataSetsControllerGetQueryTests(DataSetsControllerGetQuery
 
             Assert.Equal(6, viewModel.Results.Count);
 
-            Assert.All(
-                viewModel.Results,
-                result =>
-                {
-                    Assert.Equal(
-                        AbsenceSchoolData.FilterSchoolTypePrimary,
-                        result.Filters[AbsenceSchoolData.FilterSchoolType]
-                    );
-                    Assert.Equal(GeographicLevel.Country, result.GeographicLevel);
-                }
-            );
+            Assert.All(viewModel.Results, result =>
+            {
+                Assert.Equal(
+                    AbsenceSchoolData.FilterSchoolTypePrimary,
+                    result.Filters[AbsenceSchoolData.FilterSchoolType]
+                );
+                Assert.Equal(GeographicLevel.Country, result.GeographicLevel);
+            });
 
             Assert.Equal(AbsenceSchoolData.FilterNcYear4, viewModel.Results[0].Filters[AbsenceSchoolData.FilterNcYear]);
             Assert.Equal("2022/2023", viewModel.Results[0].TimePeriod.Period);

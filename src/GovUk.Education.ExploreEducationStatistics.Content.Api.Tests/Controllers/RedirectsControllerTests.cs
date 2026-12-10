@@ -88,23 +88,17 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                 var viewModel = response.AssertOk<RedirectsViewModel>();
 
                 Assert.Equal(cachedMethodologyRedirects.Count, viewModel.MethodologyRedirects.Count);
-                Assert.All(
-                    cachedMethodologyRedirects,
-                    cmr =>
-                        Assert.Contains(
-                            viewModel.MethodologyRedirects,
-                            rvm => cmr.FromSlug == rvm.FromSlug && cmr.ToSlug == rvm.ToSlug
-                        )
+                Assert.All(cachedMethodologyRedirects, cmr =>
+                    Assert.Contains(viewModel.MethodologyRedirects, rvm =>
+                        cmr.FromSlug == rvm.FromSlug && cmr.ToSlug == rvm.ToSlug
+                    )
                 );
 
                 Assert.Equal(cachedPublicationRedirects.Count, viewModel.PublicationRedirects.Count);
-                Assert.All(
-                    cachedPublicationRedirects,
-                    cpr =>
-                        Assert.Contains(
-                            viewModel.PublicationRedirects,
-                            rvm => cpr.FromSlug == rvm.FromSlug && cpr.ToSlug == rvm.ToSlug
-                        )
+                Assert.All(cachedPublicationRedirects, cpr =>
+                    Assert.Contains(viewModel.PublicationRedirects, rvm =>
+                        cpr.FromSlug == rvm.FromSlug && cpr.ToSlug == rvm.ToSlug
+                    )
                 );
 
                 var cachedReleaseRedirectsForPublication = Assert.Single(cachedReleaseRedirectsByPublicationSlug);
@@ -113,13 +107,10 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                     viewModel.ReleaseRedirectsByPublicationSlug["updated-publication-slug-1"].Count
                 );
                 Assert.Equal("updated-publication-slug-1", cachedReleaseRedirectsForPublication.Key);
-                Assert.All(
-                    cachedReleaseRedirectsForPublication.Value,
-                    crr =>
-                        Assert.Contains(
-                            viewModel.ReleaseRedirectsByPublicationSlug["updated-publication-slug-1"],
-                            rvm => crr.FromSlug == rvm.FromSlug && crr.ToSlug == rvm.ToSlug
-                        )
+                Assert.All(cachedReleaseRedirectsForPublication.Value, crr =>
+                    Assert.Contains(viewModel.ReleaseRedirectsByPublicationSlug["updated-publication-slug-1"], rvm =>
+                        crr.FromSlug == rvm.FromSlug && crr.ToSlug == rvm.ToSlug
+                    )
                 );
             }
 
@@ -148,11 +139,8 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                             .DefaultMethodologyVersion()
                             .WithRedirects([DataFixture.DefaultMethodologyRedirect()])
                             .ForIndex(0, s => s.SetRedirects([DataFixture.DefaultMethodologyRedirect()]))
-                            .ForIndex(
-                                1,
-                                s =>
-                                    s.SetRedirects([DataFixture.DefaultMethodologyRedirect()])
-                                        .SetPublished(DateTime.UtcNow)
+                            .ForIndex(1, s =>
+                                s.SetRedirects([DataFixture.DefaultMethodologyRedirect()]).SetPublished(DateTime.UtcNow)
                             )
                             .GenerateList(2)
                     );
@@ -166,15 +154,10 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                 var redirects = methodology.Versions.SelectMany(mv => mv.MethodologyRedirects).ToList();
 
                 Assert.Equal(redirects.Count, viewModel.MethodologyRedirects.Count);
-                Assert.All(
-                    redirects,
-                    mr =>
-                        Assert.Contains(
-                            viewModel.MethodologyRedirects,
-                            rvm =>
-                                mr.Slug == rvm.FromSlug
-                                && mr.MethodologyVersion.Methodology.OwningPublicationSlug == rvm.ToSlug
-                        )
+                Assert.All(redirects, mr =>
+                    Assert.Contains(viewModel.MethodologyRedirects, rvm =>
+                        mr.Slug == rvm.FromSlug && mr.MethodologyVersion.Methodology.OwningPublicationSlug == rvm.ToSlug
+                    )
                 );
             }
 
@@ -188,11 +171,8 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                             .DefaultMethodologyVersion()
                             .WithRedirects([DataFixture.DefaultMethodologyRedirect()])
                             .ForIndex(0, s => s.SetRedirects([DataFixture.DefaultMethodologyRedirect()]))
-                            .ForIndex(
-                                1,
-                                s =>
-                                    s.SetRedirects([DataFixture.DefaultMethodologyRedirect()])
-                                        .SetPublished(DateTime.UtcNow)
+                            .ForIndex(1, s =>
+                                s.SetRedirects([DataFixture.DefaultMethodologyRedirect()]).SetPublished(DateTime.UtcNow)
                             )
                             .GenerateList(2)
                     );
@@ -213,15 +193,10 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                 Assert.Empty(cachedRedirectsViewModel.ReleaseRedirectsByPublicationSlug);
 
                 Assert.Equal(redirects.Count, cachedRedirectsViewModel.MethodologyRedirects.Count);
-                Assert.All(
-                    redirects,
-                    mr =>
-                        Assert.Contains(
-                            cachedRedirectsViewModel.MethodologyRedirects,
-                            rvm =>
-                                mr.Slug == rvm.FromSlug
-                                && mr.MethodologyVersion.Methodology.OwningPublicationSlug == rvm.ToSlug
-                        )
+                Assert.All(redirects, mr =>
+                    Assert.Contains(cachedRedirectsViewModel.MethodologyRedirects, rvm =>
+                        mr.Slug == rvm.FromSlug && mr.MethodologyVersion.Methodology.OwningPublicationSlug == rvm.ToSlug
+                    )
                 );
             }
         }
@@ -245,13 +220,10 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                 var viewModel = response.AssertOk<RedirectsViewModel>();
 
                 Assert.Equal(publicationRedirects.Count, viewModel.PublicationRedirects.Count);
-                Assert.All(
-                    publicationRedirects,
-                    pr =>
-                        Assert.Contains(
-                            viewModel.PublicationRedirects,
-                            rvm => pr.Slug == rvm.FromSlug && pr.Publication.Slug == rvm.ToSlug
-                        )
+                Assert.All(publicationRedirects, pr =>
+                    Assert.Contains(viewModel.PublicationRedirects, rvm =>
+                        pr.Slug == rvm.FromSlug && pr.Publication.Slug == rvm.ToSlug
+                    )
                 );
             }
 
@@ -279,13 +251,10 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                 Assert.Empty(cachedRedirectsViewModel.ReleaseRedirectsByPublicationSlug);
 
                 Assert.Equal(publicationRedirects.Count, cachedRedirectsViewModel.PublicationRedirects.Count);
-                Assert.All(
-                    publicationRedirects,
-                    pr =>
-                        Assert.Contains(
-                            cachedRedirectsViewModel.PublicationRedirects,
-                            rvm => pr.Slug == rvm.FromSlug && pr.Publication.Slug == rvm.ToSlug
-                        )
+                Assert.All(publicationRedirects, pr =>
+                    Assert.Contains(cachedRedirectsViewModel.PublicationRedirects, rvm =>
+                        pr.Slug == rvm.FromSlug && pr.Publication.Slug == rvm.ToSlug
+                    )
                 );
             }
         }
@@ -348,13 +317,11 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                 Assert.Equal("updated-publication-slug-1", releaseRedirectsForPublication.Key);
 
                 Assert.Equal(2, releaseRedirectsForPublication.Value.Count);
-                Assert.Contains(
-                    releaseRedirectsForPublication.Value,
-                    r => r.FromSlug == "first-release-slug-1" && r.ToSlug == "updated-release-slug-1"
+                Assert.Contains(releaseRedirectsForPublication.Value, r =>
+                    r.FromSlug == "first-release-slug-1" && r.ToSlug == "updated-release-slug-1"
                 );
-                Assert.Contains(
-                    releaseRedirectsForPublication.Value,
-                    r => r.FromSlug == "second-release-slug-1" && r.ToSlug == "updated-release-slug-1"
+                Assert.Contains(releaseRedirectsForPublication.Value, r =>
+                    r.FromSlug == "second-release-slug-1" && r.ToSlug == "updated-release-slug-1"
                 );
             }
 
@@ -389,13 +356,11 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                 Assert.Equal("original-publication-slug-1", releaseRedirectsForPublication.Key);
 
                 Assert.Equal(2, releaseRedirectsForPublication.Value.Count);
-                Assert.Contains(
-                    releaseRedirectsForPublication.Value,
-                    r => r.FromSlug == "first-release-slug-1" && r.ToSlug == "updated-release-slug-1"
+                Assert.Contains(releaseRedirectsForPublication.Value, r =>
+                    r.FromSlug == "first-release-slug-1" && r.ToSlug == "updated-release-slug-1"
                 );
-                Assert.Contains(
-                    releaseRedirectsForPublication.Value,
-                    r => r.FromSlug == "second-release-slug-1" && r.ToSlug == "updated-release-slug-1"
+                Assert.Contains(releaseRedirectsForPublication.Value, r =>
+                    r.FromSlug == "second-release-slug-1" && r.ToSlug == "updated-release-slug-1"
                 );
             }
 
@@ -437,13 +402,11 @@ public abstract class RedirectsControllerTests(RedirectsControllerTestsFixture f
                 Assert.Equal("original-publication-slug-1", releaseRedirectsForPublication.Key);
 
                 Assert.Equal(2, releaseRedirectsForPublication.Value.Count);
-                Assert.Contains(
-                    releaseRedirectsForPublication.Value,
-                    r => r.FromSlug == "first-release-slug-1" && r.ToSlug == "updated-release-slug-1"
+                Assert.Contains(releaseRedirectsForPublication.Value, r =>
+                    r.FromSlug == "first-release-slug-1" && r.ToSlug == "updated-release-slug-1"
                 );
-                Assert.Contains(
-                    releaseRedirectsForPublication.Value,
-                    r => r.FromSlug == "second-release-slug-1" && r.ToSlug == "updated-release-slug-1"
+                Assert.Contains(releaseRedirectsForPublication.Value, r =>
+                    r.FromSlug == "second-release-slug-1" && r.ToSlug == "updated-release-slug-1"
                 );
             }
         }

@@ -126,9 +126,8 @@ public class PublisherFunctionsIntegrationTestFixture : FunctionsIntegrationTest
                     services.UseInMemoryDbContext<ContentDbContext>(Guid.NewGuid().ToString());
 
                     services.AddDbContext<PublicDataDbContext>(options =>
-                        options.UseNpgsql(
-                            _postgreSqlContainer.GetConnectionString(),
-                            psqlOptions => psqlOptions.EnableRetryOnFailure()
+                        options.UseNpgsql(_postgreSqlContainer.GetConnectionString(), psqlOptions =>
+                            psqlOptions.EnableRetryOnFailure()
                         )
                     );
 

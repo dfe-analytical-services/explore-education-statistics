@@ -190,8 +190,8 @@ public class ProcessorStage2Tests
         IImporterLocationCache? locationCache = null
     )
     {
-        var importerLocationCache =
-            locationCache ?? new ImporterLocationCache(Mock.Of<ILogger<ImporterLocationCache>>());
+        var importerLocationCache = locationCache
+            ?? new ImporterLocationCache(Mock.Of<ILogger<ImporterLocationCache>>());
 
         var metaFileUnderTest = scenario.GetFilenameUnderTest().Replace(".csv", ".meta.csv");
 

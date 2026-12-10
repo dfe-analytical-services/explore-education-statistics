@@ -37,22 +37,16 @@ public static class CommonTestDataUtil
             .WithPreviewTokens(() => [DataFixture.DefaultPreviewToken()])
             .ForIndex(1, dsv => dsv.SetVersionNumber(1, 1))
             .ForIndex(2, dsv => dsv.SetVersionNumber(1, 2))
-            .ForIndex(
-                3,
-                dsv =>
-                {
-                    dsv.SetStatus(versionStatus);
-                    dsv.SetVersionNumber(2, 0);
-                }
-            )
-            .ForIndex(
-                4,
-                dsv =>
-                {
-                    dsv.SetStatus(versionStatus);
-                    dsv.SetVersionNumber(2, 1);
-                }
-            )
+            .ForIndex(3, dsv =>
+            {
+                dsv.SetStatus(versionStatus);
+                dsv.SetVersionNumber(2, 0);
+            })
+            .ForIndex(4, dsv =>
+            {
+                dsv.SetStatus(versionStatus);
+                dsv.SetVersionNumber(2, 1);
+            })
             .GenerateList();
 
         var version = versionStatus == DataSetVersionStatus.Published ? "2.1" : "1.2";

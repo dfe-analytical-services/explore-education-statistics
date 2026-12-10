@@ -68,7 +68,12 @@ public class RedirectsService : IRedirectsService
                     ToSlug = rr.Release.Slug,
                 })
                 .ToListAsync()
-        ).GroupBy(rr => rr.PublicationSlug).ToDictionary(g => g.Key, g => g.Select(a => new RedirectViewModel(FromSlug: a.FromSlug, ToSlug: a.ToSlug)).ToList());
+        )
+            .GroupBy(rr => rr.PublicationSlug)
+            .ToDictionary(
+                g => g.Key,
+                g => g.Select(a => new RedirectViewModel(FromSlug: a.FromSlug, ToSlug: a.ToSlug)).ToList()
+            );
 
         return new RedirectsViewModel(
             PublicationRedirects: publicationRedirects,

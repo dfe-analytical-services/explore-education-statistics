@@ -356,9 +356,8 @@ public abstract class DataSetFilesControllerTests(DataSetFilesControllerTestsFix
                     .DefaultPublication()
                     // Index 0 has a published and unpublished release version
                     // Index 1 has a published release version
-                    .ForIndex(
-                        0,
-                        p => p.SetReleases([DataFixture.DefaultRelease(publishedVersions: 1, draftVersion: true)])
+                    .ForIndex(0, p =>
+                        p.SetReleases([DataFixture.DefaultRelease(publishedVersions: 1, draftVersion: true)])
                     )
                     .ForIndex(1, p => p.SetReleases([DataFixture.DefaultRelease(publishedVersions: 1)]))
                     .WithTheme(DataFixture.DefaultTheme())
@@ -440,9 +439,8 @@ public abstract class DataSetFilesControllerTests(DataSetFilesControllerTestsFix
                     .DefaultPublication()
                     // Index 0 has an unpublished release version
                     // Index 1 has a published release version
-                    .ForIndex(
-                        0,
-                        p => p.SetReleases([DataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true)])
+                    .ForIndex(0, p =>
+                        p.SetReleases([DataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true)])
                     )
                     .ForIndex(1, p => p.SetReleases([DataFixture.DefaultRelease(publishedVersions: 1)]))
                     .WithTheme(DataFixture.DefaultTheme())
@@ -478,9 +476,8 @@ public abstract class DataSetFilesControllerTests(DataSetFilesControllerTestsFix
                     .DefaultPublication()
                     // Index 0 has an unpublished release version
                     // Index 1 has a published release version
-                    .ForIndex(
-                        0,
-                        p => p.SetReleases([DataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true)])
+                    .ForIndex(0, p =>
+                        p.SetReleases([DataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true)])
                     )
                     .ForIndex(1, p => p.SetReleases([DataFixture.DefaultRelease(publishedVersions: 1)]))
                     // Publications have different themes
@@ -701,13 +698,11 @@ public abstract class DataSetFilesControllerTests(DataSetFilesControllerTestsFix
                     .DefaultReleaseFile()
                     .WithReleaseVersion(publication.Releases[0].Versions[0])
                     .WithFile(() => DataFixture.DefaultFile(FileType.Data))
-                    .ForIndex(
-                        0,
-                        s => s.SetPublicApiDataSetId(Guid.NewGuid()).SetPublicApiDataSetVersion(major: 1, minor: 0)
+                    .ForIndex(0, s =>
+                        s.SetPublicApiDataSetId(Guid.NewGuid()).SetPublicApiDataSetVersion(major: 1, minor: 0)
                     )
-                    .ForIndex(
-                        1,
-                        s => s.SetPublicApiDataSetId(Guid.NewGuid()).SetPublicApiDataSetVersion(major: 2, minor: 0)
+                    .ForIndex(1, s =>
+                        s.SetPublicApiDataSetId(Guid.NewGuid()).SetPublicApiDataSetVersion(major: 2, minor: 0)
                     )
                     .GenerateList(5);
 
@@ -744,13 +739,11 @@ public abstract class DataSetFilesControllerTests(DataSetFilesControllerTestsFix
                     .DefaultReleaseFile()
                     .WithReleaseVersion(publication.Releases[0].Versions[0])
                     .WithFile(() => DataFixture.DefaultFile(FileType.Data))
-                    .ForIndex(
-                        0,
-                        s => s.SetPublicApiDataSetId(Guid.NewGuid()).SetPublicApiDataSetVersion(major: 1, minor: 1)
+                    .ForIndex(0, s =>
+                        s.SetPublicApiDataSetId(Guid.NewGuid()).SetPublicApiDataSetVersion(major: 1, minor: 1)
                     )
-                    .ForIndex(
-                        1,
-                        s => s.SetPublicApiDataSetId(Guid.NewGuid()).SetPublicApiDataSetVersion(major: 2, minor: 0)
+                    .ForIndex(1, s =>
+                        s.SetPublicApiDataSetId(Guid.NewGuid()).SetPublicApiDataSetVersion(major: 2, minor: 0)
                     )
                     .GenerateList();
 
@@ -996,39 +989,31 @@ public abstract class DataSetFilesControllerTests(DataSetFilesControllerTestsFix
                     // Publications each have a release with a published release version.
                     // Set up the release versions in descending order of their published display dates
                     // to allow verification that the sorting is applied in ascending order.
-                    .ForIndex(
-                        0,
-                        s =>
-                            s.SetReleases([
-                                DataFixture
-                                    .DefaultRelease()
-                                    .WithVersions([
-                                        // Published display date 2025-02-15
-                                        DataFixture
-                                            .DefaultReleaseVersion()
-                                            .WithPublished(DateTimeOffset.UtcNow)
-                                            .WithPublishedDisplayDate(
-                                                DateTimeOffset.Parse("2025-02-15T09:30:00 +00:00")
-                                            ),
-                                    ]),
-                            ])
+                    .ForIndex(0, s =>
+                        s.SetReleases([
+                            DataFixture
+                                .DefaultRelease()
+                                .WithVersions([
+                                    // Published display date 2025-02-15
+                                    DataFixture
+                                        .DefaultReleaseVersion()
+                                        .WithPublished(DateTimeOffset.UtcNow)
+                                        .WithPublishedDisplayDate(DateTimeOffset.Parse("2025-02-15T09:30:00 +00:00")),
+                                ]),
+                        ])
                     )
-                    .ForIndex(
-                        1,
-                        s =>
-                            s.SetReleases([
-                                DataFixture
-                                    .DefaultRelease(publishedVersions: 1)
-                                    .WithVersions([
-                                        // Published display date 2025-02-14
-                                        DataFixture
-                                            .DefaultReleaseVersion()
-                                            .WithPublished(DateTimeOffset.UtcNow)
-                                            .WithPublishedDisplayDate(
-                                                DateTimeOffset.Parse("2025-02-14T09:30:00 +00:00")
-                                            ),
-                                    ]),
-                            ])
+                    .ForIndex(1, s =>
+                        s.SetReleases([
+                            DataFixture
+                                .DefaultRelease(publishedVersions: 1)
+                                .WithVersions([
+                                    // Published display date 2025-02-14
+                                    DataFixture
+                                        .DefaultReleaseVersion()
+                                        .WithPublished(DateTimeOffset.UtcNow)
+                                        .WithPublishedDisplayDate(DateTimeOffset.Parse("2025-02-14T09:30:00 +00:00")),
+                                ]),
+                        ])
                     )
                     .WithTheme(DataFixture.DefaultTheme())
                     .GenerateTuple2();
@@ -1090,39 +1075,31 @@ public abstract class DataSetFilesControllerTests(DataSetFilesControllerTestsFix
                     // Publications each have a release with a published release version.
                     // Set up the release versions in ascending order of their published display dates
                     // to allow verification that the sorting is applied in descending order.
-                    .ForIndex(
-                        0,
-                        s =>
-                            s.SetReleases([
-                                DataFixture
-                                    .DefaultRelease()
-                                    .WithVersions([
-                                        // Published display date 2025-02-14
-                                        DataFixture
-                                            .DefaultReleaseVersion()
-                                            .WithPublished(DateTimeOffset.UtcNow)
-                                            .WithPublishedDisplayDate(
-                                                DateTimeOffset.Parse("2025-02-14T09:30:00 +00:00")
-                                            ),
-                                    ]),
-                            ])
+                    .ForIndex(0, s =>
+                        s.SetReleases([
+                            DataFixture
+                                .DefaultRelease()
+                                .WithVersions([
+                                    // Published display date 2025-02-14
+                                    DataFixture
+                                        .DefaultReleaseVersion()
+                                        .WithPublished(DateTimeOffset.UtcNow)
+                                        .WithPublishedDisplayDate(DateTimeOffset.Parse("2025-02-14T09:30:00 +00:00")),
+                                ]),
+                        ])
                     )
-                    .ForIndex(
-                        1,
-                        s =>
-                            s.SetReleases([
-                                DataFixture
-                                    .DefaultRelease(publishedVersions: 1)
-                                    .WithVersions([
-                                        // Published display date 2025-02-15
-                                        DataFixture
-                                            .DefaultReleaseVersion()
-                                            .WithPublished(DateTimeOffset.UtcNow)
-                                            .WithPublishedDisplayDate(
-                                                DateTimeOffset.Parse("2025-02-15T09:30:00 +00:00")
-                                            ),
-                                    ]),
-                            ])
+                    .ForIndex(1, s =>
+                        s.SetReleases([
+                            DataFixture
+                                .DefaultRelease(publishedVersions: 1)
+                                .WithVersions([
+                                    // Published display date 2025-02-15
+                                    DataFixture
+                                        .DefaultReleaseVersion()
+                                        .WithPublished(DateTimeOffset.UtcNow)
+                                        .WithPublishedDisplayDate(DateTimeOffset.Parse("2025-02-15T09:30:00 +00:00")),
+                                ]),
+                        ])
                     )
                     .WithTheme(DataFixture.DefaultTheme())
                     .GenerateTuple2();
@@ -1644,48 +1621,45 @@ public abstract class DataSetFilesControllerTests(DataSetFilesControllerTestsFix
         )
         {
             Assert.Equal(releaseFiles.Count, viewModels.Count);
-            Assert.All(
-                releaseFiles,
-                releaseFile =>
-                {
-                    var viewModel = viewModels.Single(vm => vm.FileId == releaseFile.FileId);
+            Assert.All(releaseFiles, releaseFile =>
+            {
+                var viewModel = viewModels.Single(vm => vm.FileId == releaseFile.FileId);
 
-                    var releaseVersion = releaseFile.ReleaseVersion;
-                    var release = releaseVersion.Release;
-                    var publication = release.Publication;
-                    var theme = publication.Theme;
+                var releaseVersion = releaseFile.ReleaseVersion;
+                var release = releaseVersion.Release;
+                var publication = release.Publication;
+                var theme = publication.Theme;
 
-                    Assert.Multiple(
-                        () => Assert.Equal(releaseFile.FileId, viewModel.FileId),
-                        () => Assert.Equal(releaseFile.File.Filename, viewModel.Filename),
-                        () => Assert.Equal(releaseFile.File.DisplaySize(), viewModel.FileSize),
-                        () => Assert.Equal("csv", viewModel.FileExtension),
-                        () => Assert.Equal(releaseFile.Name, viewModel.Title),
-                        () => Assert.Equal(releaseFile.Summary, viewModel.Content),
-                        () => Assert.Equal(releaseVersion.Id, viewModel.Release.Id),
-                        () => Assert.Equal(release.Title, viewModel.Release.Title),
-                        () => Assert.Equal(release.Slug, viewModel.Release.Slug),
-                        () => Assert.Equal(publication.Id, viewModel.Publication.Id),
-                        () => Assert.Equal(publication.Title, viewModel.Publication.Title),
-                        () => Assert.Equal(publication.Slug, viewModel.Publication.Slug),
-                        () => Assert.Equal(theme.Id, viewModel.Theme.Id),
-                        () => Assert.Equal(theme.Title, viewModel.Theme.Title),
-                        () =>
-                            Assert.Equal(
-                                releaseVersion.Id == publication.LatestPublishedReleaseVersionId,
-                                viewModel.LatestData
-                            ),
-                        () =>
-                            Assert.Equal(
-                                publication.SupersededBy is { LatestPublishedReleaseVersionId: not null },
-                                viewModel.IsSuperseded
-                            ),
-                        () => Assert.Equal(releaseFile.ReleaseVersion.PublishedDisplayDate!.Value, viewModel.Published),
-                        () => Assert.Equal(releaseFile.PublicApiDataSetId, viewModel.Api?.Id),
-                        () => Assert.Equal(releaseFile.PublicApiDataSetVersionString, viewModel.Api?.Version)
-                    );
-                }
-            );
+                Assert.Multiple(
+                    () => Assert.Equal(releaseFile.FileId, viewModel.FileId),
+                    () => Assert.Equal(releaseFile.File.Filename, viewModel.Filename),
+                    () => Assert.Equal(releaseFile.File.DisplaySize(), viewModel.FileSize),
+                    () => Assert.Equal("csv", viewModel.FileExtension),
+                    () => Assert.Equal(releaseFile.Name, viewModel.Title),
+                    () => Assert.Equal(releaseFile.Summary, viewModel.Content),
+                    () => Assert.Equal(releaseVersion.Id, viewModel.Release.Id),
+                    () => Assert.Equal(release.Title, viewModel.Release.Title),
+                    () => Assert.Equal(release.Slug, viewModel.Release.Slug),
+                    () => Assert.Equal(publication.Id, viewModel.Publication.Id),
+                    () => Assert.Equal(publication.Title, viewModel.Publication.Title),
+                    () => Assert.Equal(publication.Slug, viewModel.Publication.Slug),
+                    () => Assert.Equal(theme.Id, viewModel.Theme.Id),
+                    () => Assert.Equal(theme.Title, viewModel.Theme.Title),
+                    () =>
+                        Assert.Equal(
+                            releaseVersion.Id == publication.LatestPublishedReleaseVersionId,
+                            viewModel.LatestData
+                        ),
+                    () =>
+                        Assert.Equal(
+                            publication.SupersededBy is { LatestPublishedReleaseVersionId: not null },
+                            viewModel.IsSuperseded
+                        ),
+                    () => Assert.Equal(releaseFile.ReleaseVersion.PublishedDisplayDate!.Value, viewModel.Published),
+                    () => Assert.Equal(releaseFile.PublicApiDataSetId, viewModel.Api?.Id),
+                    () => Assert.Equal(releaseFile.PublicApiDataSetVersionString, viewModel.Api?.Version)
+                );
+            });
         }
 
         private static List<ReleaseFile> GenerateDataSetFilesForReleaseVersion(

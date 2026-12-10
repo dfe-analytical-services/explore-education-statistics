@@ -122,11 +122,9 @@ public class DataSetPublishingServiceTests(PublisherFunctionsIntegrationTestFixt
                 .DefaultDataSetVersion()
                 .WithDataSetId(dataSet.Id)
                 .ForIndex(0, s => s.SetStatusPublished())
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseDataFile.Id))
-                            .SetStatusDraft()
+                .ForIndex(1, s =>
+                    s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseDataFile.Id))
+                        .SetStatusDraft()
                 )
                 .GenerateList(2);
 

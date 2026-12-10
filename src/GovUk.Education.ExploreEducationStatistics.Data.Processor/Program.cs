@@ -43,16 +43,14 @@ var host = new HostBuilder()
                 .AddApplicationInsightsTelemetryWorkerService()
                 .ConfigureFunctionsApplicationInsights()
                 .AddDbContext<ContentDbContext>(options =>
-                    options.UseSqlServer(
-                        ConnectionUtils.GetAzureSqlConnectionString("ContentDb"),
-                        providerOptions => providerOptions.EnableCustomRetryOnFailure()
+                    options.UseSqlServer(ConnectionUtils.GetAzureSqlConnectionString("ContentDb"), providerOptions =>
+                        providerOptions.EnableCustomRetryOnFailure()
                     )
                 )
                 // For IStorageDataSet when DataStorageVersion == StatsDB
                 .AddDbContext<StatisticsDbContext>(options =>
-                    options.UseSqlServer(
-                        ConnectionUtils.GetAzureSqlConnectionString("StatisticsDb"),
-                        providerOptions => providerOptions.EnableCustomRetryOnFailure()
+                    options.UseSqlServer(ConnectionUtils.GetAzureSqlConnectionString("StatisticsDb"), providerOptions =>
+                        providerOptions.EnableCustomRetryOnFailure()
                     )
                 )
                 .AddStorageDataSets()

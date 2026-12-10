@@ -755,9 +755,8 @@ public abstract class ReleasesControllerIntegrationTests(ReleasesControllerInteg
                 await publicBlobCacheService.GetItemAsync(redirectsCacheKey, typeof(RedirectsViewModel))
             );
 
-            Assert.DoesNotContain(
-                newRedirectsCachedValue.PublicationRedirects,
-                r => r.FromSlug == release.Publication.Slug
+            Assert.DoesNotContain(newRedirectsCachedValue.PublicationRedirects, r =>
+                r.FromSlug == release.Publication.Slug
             );
             Assert.False(
                 newRedirectsCachedValue.ReleaseRedirectsByPublicationSlug.ContainsKey(release.Publication.Slug)

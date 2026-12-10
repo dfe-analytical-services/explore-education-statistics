@@ -705,9 +705,8 @@ public class PublishingCompletionServiceTests
         )
         {
             _contentDbContext.With(releaseVersion);
-            _contentDbContext.WherePublication(
-                publicationId,
-                publication => publication.LatestPublishedReleaseVersionId = releaseVersion.Id
+            _contentDbContext.WherePublication(publicationId, publication =>
+                publication.LatestPublishedReleaseVersionId = releaseVersion.Id
             );
         }
     }

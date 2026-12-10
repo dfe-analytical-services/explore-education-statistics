@@ -197,7 +197,9 @@ public class DataSetMetaService(
                     """
                 )
                 .QueryAsync<(string ColumnName, string ColumnType)>(cancellationToken: cancellationToken)
-        ).Select(row => row.ColumnName).ToList();
+        )
+            .Select(row => row.ColumnName)
+            .ToList();
 
         return [.. columns];
     }

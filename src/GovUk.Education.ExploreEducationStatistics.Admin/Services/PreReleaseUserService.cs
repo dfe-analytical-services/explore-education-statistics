@@ -247,8 +247,8 @@ public class PreReleaseUserService(
 
         await contentDbContext.RequireTransaction(async () =>
         {
-            var userToUse =
-                activeUser ?? await userRepository.CreateOrUpdate(email: email, createdById: userService.GetUserId());
+            var userToUse = activeUser
+                ?? await userRepository.CreateOrUpdate(email: email, createdById: userService.GetUserId());
 
             await CreatePreReleaseRoleAndNotify(releaseVersion, userToUse);
         });

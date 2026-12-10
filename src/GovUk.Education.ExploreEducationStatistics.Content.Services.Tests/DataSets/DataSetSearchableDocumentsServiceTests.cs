@@ -653,13 +653,11 @@ public abstract class DataSetSearchableDocumentsServiceTests
                 release2020Version1ReleaseFiles.Concat(release2021Version0ReleaseFiles).Select(rf => rf.FileId),
                 actual.Select(document => document.FileId)
             );
-            Assert.All(
-                actual.Where(document => document.ReleaseId == release2020.Id),
-                document => Assert.False(document.LatestData)
+            Assert.All(actual.Where(document => document.ReleaseId == release2020.Id), document =>
+                Assert.False(document.LatestData)
             );
-            Assert.All(
-                actual.Where(document => document.ReleaseId == release2021.Id),
-                document => Assert.True(document.LatestData)
+            Assert.All(actual.Where(document => document.ReleaseId == release2021.Id), document =>
+                Assert.True(document.LatestData)
             );
         }
 

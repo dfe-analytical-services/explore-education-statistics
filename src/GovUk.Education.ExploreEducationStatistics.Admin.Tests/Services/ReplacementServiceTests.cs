@@ -695,22 +695,17 @@ public class ReplacementServiceTests
         var (originalReleaseFile, replacementReleaseFile) = _fixture
             .DefaultReleaseFile()
             .WithReleaseVersion(releaseVersion)
-            .ForIndex(
-                0,
-                rv =>
-                    rv.SetFile(originalFile)
-                        .SetPublicApiDataSetId(dataSet.Id)
-                        .SetPublicApiDataSetVersion(dataSetVersion.SemVersion())
+            .ForIndex(0, rv =>
+                rv.SetFile(originalFile)
+                    .SetPublicApiDataSetId(dataSet.Id)
+                    .SetPublicApiDataSetVersion(dataSetVersion.SemVersion())
             )
-            .ForIndex(
-                1,
-                rv =>
-                {
-                    rv.SetFile(replacementFile)
-                        .SetPublicApiDataSetId(dataSet.Id)
-                        .SetPublicApiDataSetVersion(dataSetVersion.SemVersion());
-                }
-            )
+            .ForIndex(1, rv =>
+            {
+                rv.SetFile(replacementFile)
+                    .SetPublicApiDataSetId(dataSet.Id)
+                    .SetPublicApiDataSetVersion(dataSetVersion.SemVersion());
+            })
             .GenerateTuple2();
 
         var replacementDataImport = _fixture

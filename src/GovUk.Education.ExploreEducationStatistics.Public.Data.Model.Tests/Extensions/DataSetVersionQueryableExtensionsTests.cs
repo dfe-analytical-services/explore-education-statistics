@@ -89,22 +89,16 @@ public abstract class DataSetVersionQueryableExtensionsTests
                 .WithPreviewTokens(() => [_dataFixture.DefaultPreviewToken()])
                 .ForIndex(1, dsv => dsv.SetVersionNumber(1, 1))
                 .ForIndex(2, dsv => dsv.SetVersionNumber(1, 2))
-                .ForIndex(
-                    3,
-                    dsv =>
-                    {
-                        dsv.SetStatusDraft();
-                        dsv.SetVersionNumber(2, 0);
-                    }
-                )
-                .ForIndex(
-                    4,
-                    dsv =>
-                    {
-                        dsv.SetStatusDraft();
-                        dsv.SetVersionNumber(2, 1);
-                    }
-                )
+                .ForIndex(3, dsv =>
+                {
+                    dsv.SetStatusDraft();
+                    dsv.SetVersionNumber(2, 0);
+                })
+                .ForIndex(4, dsv =>
+                {
+                    dsv.SetStatusDraft();
+                    dsv.SetVersionNumber(2, 1);
+                })
                 .GenerateList();
 
             var publicDataDbContextMock = new Mock<PublicDataDbContext>();
@@ -138,30 +132,21 @@ public abstract class DataSetVersionQueryableExtensionsTests
                 .WithPreviewTokens(() => [_dataFixture.DefaultPreviewToken()])
                 .ForIndex(1, dsv => dsv.SetVersionNumber(1, 1))
                 .ForIndex(2, dsv => dsv.SetVersionNumber(1, 2))
-                .ForIndex(
-                    3,
-                    dsv =>
-                    {
-                        dsv.SetStatus(nonPublishedStatus); //The status is not published status and so these will not be returned
-                        dsv.SetVersionNumber(1, 3);
-                    }
-                )
-                .ForIndex(
-                    4,
-                    dsv =>
-                    {
-                        dsv.SetStatus(nonPublishedStatus);
-                        dsv.SetVersionNumber(2, 0);
-                    }
-                )
-                .ForIndex(
-                    5,
-                    dsv =>
-                    {
-                        dsv.SetStatus(nonPublishedStatus);
-                        dsv.SetVersionNumber(2, 1);
-                    }
-                )
+                .ForIndex(3, dsv =>
+                {
+                    dsv.SetStatus(nonPublishedStatus); //The status is not published status and so these will not be returned
+                    dsv.SetVersionNumber(1, 3);
+                })
+                .ForIndex(4, dsv =>
+                {
+                    dsv.SetStatus(nonPublishedStatus);
+                    dsv.SetVersionNumber(2, 0);
+                })
+                .ForIndex(5, dsv =>
+                {
+                    dsv.SetStatus(nonPublishedStatus);
+                    dsv.SetVersionNumber(2, 1);
+                })
                 .GenerateList();
 
             var publicDataDbContextMock = new Mock<PublicDataDbContext>();

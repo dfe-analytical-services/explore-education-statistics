@@ -33,13 +33,10 @@ public class TimeIdentifierSchemaFilterTests
         Assert.NotNull(schema.Enum);
         Assert.Equal(codes.Count, schema.Enum.Count);
 
-        Assert.All(
-            schema.Enum,
-            jsonNode =>
-            {
-                Assert.Contains(jsonNode.GetValue<string>(), codes);
-            }
-        );
+        Assert.All(schema.Enum, jsonNode =>
+        {
+            Assert.Contains(jsonNode.GetValue<string>(), codes);
+        });
     }
 
     private IOpenApiSchema GenerateSchema()

@@ -44,35 +44,26 @@ public abstract class ReleaseDataContentServiceTests
 
             var dataSets = _dataFixture
                 .DefaultReleaseFile()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetFile(
-                                _dataFixture
-                                    .DefaultFile(FileType.Data)
-                                    .WithDataSetFileMeta(
-                                        _dataFixture.DefaultDataSetFileMeta().WithNumDataFileRows(1000)
-                                    )
-                                    .WithDataSetFileVersionGeographicLevels([
-                                        GeographicLevel.Country,
-                                        GeographicLevel.LocalAuthority,
-                                    ])
-                            )
-                            // Set this data set to be available by API
-                            .SetPublicApiDataSetId(publicApiDataSetId)
-                )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetFile(
+                .ForIndex(0, s =>
+                    s.SetFile(
                             _dataFixture
                                 .DefaultFile(FileType.Data)
-                                .WithDataSetFileMeta(_dataFixture.DefaultDataSetFileMeta().WithNumDataFileRows(2000))
+                                .WithDataSetFileMeta(_dataFixture.DefaultDataSetFileMeta().WithNumDataFileRows(1000))
                                 .WithDataSetFileVersionGeographicLevels([
-                                    GeographicLevel.Region,
-                                    GeographicLevel.School,
+                                    GeographicLevel.Country,
+                                    GeographicLevel.LocalAuthority,
                                 ])
                         )
+                        // Set this data set to be available by API
+                        .SetPublicApiDataSetId(publicApiDataSetId)
+                )
+                .ForIndex(1, s =>
+                    s.SetFile(
+                        _dataFixture
+                            .DefaultFile(FileType.Data)
+                            .WithDataSetFileMeta(_dataFixture.DefaultDataSetFileMeta().WithNumDataFileRows(2000))
+                            .WithDataSetFileVersionGeographicLevels([GeographicLevel.Region, GeographicLevel.School])
+                    )
                 )
                 .WithReleaseVersion(releaseVersion)
                 .GenerateArray(2);
@@ -118,15 +109,13 @@ public abstract class ReleaseDataContentServiceTests
                 Assert.All(dataSets, (dataSet, index) => AssertDataSetEqual(dataSet, result.DataSets[index]));
 
                 Assert.Equal(releaseVersion.FeaturedTables.Count, result.FeaturedTables.Length);
-                Assert.All(
-                    releaseVersion.FeaturedTables,
-                    (featuredTable, index) => AssertFeaturedTableEqual(featuredTable, result.FeaturedTables[index])
+                Assert.All(releaseVersion.FeaturedTables, (featuredTable, index) =>
+                    AssertFeaturedTableEqual(featuredTable, result.FeaturedTables[index])
                 );
 
                 Assert.Equal(supportingFiles.Length, result.SupportingFiles.Length);
-                Assert.All(
-                    supportingFiles,
-                    (supportingFile, index) => AssertSupportingFileEqual(supportingFile, result.SupportingFiles[index])
+                Assert.All(supportingFiles, (supportingFile, index) =>
+                    AssertSupportingFileEqual(supportingFile, result.SupportingFiles[index])
                 );
             }
         }

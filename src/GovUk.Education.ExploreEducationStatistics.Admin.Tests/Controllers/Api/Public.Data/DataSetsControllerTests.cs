@@ -313,80 +313,59 @@ public abstract class DataSetsControllerTests(DataSetsControllerTestsFixture fix
 
             var dataSetVersions = DataFixture
                 .DefaultDataSetVersion(filters: 1, indicators: 1, locations: 1, timePeriods: 2)
-                .ForIndex(
-                    0,
-                    s =>
-                    {
-                        // Associate data set 0 with a live version published 3 days ago
-                        s.SetDataSet(dataSets[0]);
-                        s.SetStatus(DataSetVersionStatus.Deprecated);
-                        s.SetPublished(DateTimeOffset.UtcNow.AddDays(-3));
-                        s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[0].Id));
-                    }
-                )
-                .ForIndex(
-                    1,
-                    s =>
-                    {
-                        // Associate data set 1 with a live version published 4 days ago
-                        s.SetDataSet(dataSets[1]);
-                        s.SetStatus(DataSetVersionStatus.Published);
-                        s.SetPublished(DateTimeOffset.UtcNow.AddDays(-4));
-                        s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[1].Id));
-                    }
-                )
-                .ForIndex(
-                    2,
-                    s =>
-                    {
-                        // Also associate data set 1 with a draft version that should have no bearing on the ordering
-                        s.SetDataSet(dataSets[1]);
-                        s.SetStatusDraft();
-                        s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[2].Id));
-                    }
-                )
-                .ForIndex(
-                    3,
-                    s =>
-                    {
-                        // Associate dataset 2 with a live version published 1 day ago
-                        s.SetDataSet(dataSets[2]);
-                        s.SetStatus(DataSetVersionStatus.Deprecated);
-                        s.SetPublished(DateTimeOffset.UtcNow.AddDays(-1));
-                        s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[3].Id));
-                    }
-                )
-                .ForIndex(
-                    4,
-                    s =>
-                    {
-                        // Associate dataset 3 with a draft version that should have no bearing on the ordering
-                        s.SetDataSet(dataSets[3]);
-                        s.SetStatusDraft();
-                        s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[4].Id));
-                    }
-                )
-                .ForIndex(
-                    5,
-                    s =>
-                    {
-                        // Associate dataset 4 with a live version published 2 days ago
-                        s.SetDataSet(dataSets[4]);
-                        s.SetStatus(DataSetVersionStatus.Published);
-                        s.SetPublished(DateTimeOffset.UtcNow.AddDays(-2));
-                        s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[5].Id));
-                    }
-                )
-                .ForIndex(
-                    6,
-                    s =>
-                    {
-                        // Associate dataset 5 with a draft version that should have no bearing on the ordering
-                        s.SetDataSet(dataSets[5]);
-                        s.SetStatusDraft();
-                        s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[6].Id));
-                    }
-                )
+                .ForIndex(0, s =>
+                {
+                    // Associate data set 0 with a live version published 3 days ago
+                    s.SetDataSet(dataSets[0]);
+                    s.SetStatus(DataSetVersionStatus.Deprecated);
+                    s.SetPublished(DateTimeOffset.UtcNow.AddDays(-3));
+                    s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[0].Id));
+                })
+                .ForIndex(1, s =>
+                {
+                    // Associate data set 1 with a live version published 4 days ago
+                    s.SetDataSet(dataSets[1]);
+                    s.SetStatus(DataSetVersionStatus.Published);
+                    s.SetPublished(DateTimeOffset.UtcNow.AddDays(-4));
+                    s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[1].Id));
+                })
+                .ForIndex(2, s =>
+                {
+                    // Also associate data set 1 with a draft version that should have no bearing on the ordering
+                    s.SetDataSet(dataSets[1]);
+                    s.SetStatusDraft();
+                    s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[2].Id));
+                })
+                .ForIndex(3, s =>
+                {
+                    // Associate dataset 2 with a live version published 1 day ago
+                    s.SetDataSet(dataSets[2]);
+                    s.SetStatus(DataSetVersionStatus.Deprecated);
+                    s.SetPublished(DateTimeOffset.UtcNow.AddDays(-1));
+                    s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[3].Id));
+                })
+                .ForIndex(4, s =>
+                {
+                    // Associate dataset 3 with a draft version that should have no bearing on the ordering
+                    s.SetDataSet(dataSets[3]);
+                    s.SetStatusDraft();
+                    s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[4].Id));
+                })
+                .ForIndex(5, s =>
+                {
+                    // Associate dataset 4 with a live version published 2 days ago
+                    s.SetDataSet(dataSets[4]);
+                    s.SetStatus(DataSetVersionStatus.Published);
+                    s.SetPublished(DateTimeOffset.UtcNow.AddDays(-2));
+                    s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[5].Id));
+                })
+                .ForIndex(6, s =>
+                {
+                    // Associate dataset 5 with a draft version that should have no bearing on the ordering
+                    s.SetDataSet(dataSets[5]);
+                    s.SetStatusDraft();
+                    s.SetRelease(DataFixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseFiles[6].Id));
+                })
                 .FinishWith(dsv =>
                 {
                     switch (dsv.Status)

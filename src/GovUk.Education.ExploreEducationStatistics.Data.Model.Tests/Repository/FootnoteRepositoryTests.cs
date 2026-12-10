@@ -26,18 +26,14 @@ public class FootnoteRepositoryTests
             .WithSubjects(
                 _fixture
                     .DefaultSubject()
-                    .ForIndex(
-                        0,
-                        s =>
-                            s.SetFilters(
-                                    _fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).GenerateList(3)
-                                )
-                                .SetIndicatorGroups(
-                                    _fixture
-                                        .DefaultIndicatorGroup()
-                                        .WithIndicators(_fixture.DefaultIndicator().Generate(1))
-                                        .GenerateList(1)
-                                )
+                    .ForIndex(0, s =>
+                        s.SetFilters(_fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).GenerateList(3))
+                            .SetIndicatorGroups(
+                                _fixture
+                                    .DefaultIndicatorGroup()
+                                    .WithIndicators(_fixture.DefaultIndicator().Generate(1))
+                                    .GenerateList(1)
+                            )
                     )
                     .GenerateList(2)
             )
@@ -51,36 +47,28 @@ public class FootnoteRepositoryTests
             .WithReleaseVersion(releaseVersion)
             .ForIndex(0, s => s.SetContent("Applies to subject 1").SetSubjects(ListOf(subject1)))
             .ForIndex(1, s => s.SetContent("Applies to subject 1 filter 1").SetFilters(ListOf(subject1.Filters[0])))
-            .ForIndex(
-                2,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 2 group 1")
-                        .SetFilterGroups(ListOf(subject1.Filters[1].FilterGroups[0]))
+            .ForIndex(2, s =>
+                s.SetContent("Applies to subject 1 filter 2 group 1")
+                    .SetFilterGroups(ListOf(subject1.Filters[1].FilterGroups[0]))
             )
-            .ForIndex(
-                3,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 3 group 1 item 1")
-                        .SetFilterItems(ListOf(subject1.Filters[2].FilterGroups[0].FilterItems[0]))
+            .ForIndex(3, s =>
+                s.SetContent("Applies to subject 1 filter 3 group 1 item 1")
+                    .SetFilterItems(ListOf(subject1.Filters[2].FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                4,
-                s =>
-                    s.SetContent("Applies to subject 1 indicator 1")
-                        .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
+            .ForIndex(4, s =>
+                s.SetContent("Applies to subject 1 indicator 1")
+                    .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
             )
             // Footnote applies to subject 1 filter 1
             // and subject 1 filter 2 group 1
             // and subject 1 filter 3 group 1 item 1
             // and subject 1 indicator 1
-            .ForIndex(
-                5,
-                s =>
-                    s.SetContent("Applies to multiple attributes of subject 1")
-                        .SetFilters(ListOf(subject1.Filters[0]))
-                        .SetFilterGroups(ListOf(subject1.Filters[1].FilterGroups[0]))
-                        .SetFilterItems(ListOf(subject1.Filters[2].FilterGroups[0].FilterItems[0]))
-                        .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
+            .ForIndex(5, s =>
+                s.SetContent("Applies to multiple attributes of subject 1")
+                    .SetFilters(ListOf(subject1.Filters[0]))
+                    .SetFilterGroups(ListOf(subject1.Filters[1].FilterGroups[0]))
+                    .SetFilterItems(ListOf(subject1.Filters[2].FilterGroups[0].FilterItems[0]))
+                    .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
             )
             .ForIndex(6, s => s.SetContent("Applies to subject 2").SetSubjects(ListOf(subject2)))
             .GenerateList();
@@ -174,41 +162,29 @@ public class FootnoteRepositoryTests
             .ForIndex(1, s => s.SetContent("Applies to subject 2").SetSubjects(ListOf(subject2)))
             .ForIndex(2, s => s.SetContent("Applies to subject 1 filter 1").SetFilters(subject1.Filters))
             .ForIndex(3, s => s.SetContent("Applies to subject 2 filter 1").SetFilters(subject2.Filters))
-            .ForIndex(
-                4,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 1 group 1")
-                        .SetFilterGroups(ListOf(subject1.Filters[0].FilterGroups[0]))
+            .ForIndex(4, s =>
+                s.SetContent("Applies to subject 1 filter 1 group 1")
+                    .SetFilterGroups(ListOf(subject1.Filters[0].FilterGroups[0]))
             )
-            .ForIndex(
-                5,
-                s =>
-                    s.SetContent("Applies to subject 2 filter 1 group 1")
-                        .SetFilterGroups(ListOf(subject2.Filters[0].FilterGroups[0]))
+            .ForIndex(5, s =>
+                s.SetContent("Applies to subject 2 filter 1 group 1")
+                    .SetFilterGroups(ListOf(subject2.Filters[0].FilterGroups[0]))
             )
-            .ForIndex(
-                6,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 1 group 1 item 1")
-                        .SetFilterItems(ListOf(subject1.Filters[0].FilterGroups[0].FilterItems[0]))
+            .ForIndex(6, s =>
+                s.SetContent("Applies to subject 1 filter 1 group 1 item 1")
+                    .SetFilterItems(ListOf(subject1.Filters[0].FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                7,
-                s =>
-                    s.SetContent("Applies to subject 2 filter 1 group 1 item 1")
-                        .SetFilterItems(ListOf(subject2.Filters[0].FilterGroups[0].FilterItems[0]))
+            .ForIndex(7, s =>
+                s.SetContent("Applies to subject 2 filter 1 group 1 item 1")
+                    .SetFilterItems(ListOf(subject2.Filters[0].FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                8,
-                s =>
-                    s.SetContent("Applies to subject 1 indicator 1")
-                        .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
+            .ForIndex(8, s =>
+                s.SetContent("Applies to subject 1 indicator 1")
+                    .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
             )
-            .ForIndex(
-                9,
-                s =>
-                    s.SetContent("Applies to subject 2 indicator 1")
-                        .SetIndicators(ListOf(subject2.IndicatorGroups[0].Indicators[0]))
+            .ForIndex(9, s =>
+                s.SetContent("Applies to subject 2 indicator 1")
+                    .SetIndicators(ListOf(subject2.IndicatorGroups[0].Indicators[0]))
             )
             .GenerateList();
 
@@ -289,71 +265,50 @@ public class FootnoteRepositoryTests
             .DefaultFootnote()
             .WithReleaseVersion(releaseVersion)
             .ForIndex(0, s => s.SetContent("Applies to filter 1").SetFilters(ListOf(filter)))
-            .ForIndex(
-                1,
-                s => s.SetContent("Applies to filter 1 group 1").SetFilterGroups(ListOf(filter.FilterGroups[0]))
+            .ForIndex(1, s =>
+                s.SetContent("Applies to filter 1 group 1").SetFilterGroups(ListOf(filter.FilterGroups[0]))
             )
-            .ForIndex(
-                2,
-                s =>
-                    s.SetContent("Applies to filter item 1")
-                        .SetFilterItems(ListOf(filter.FilterGroups[0].FilterItems[0]))
+            .ForIndex(2, s =>
+                s.SetContent("Applies to filter item 1").SetFilterItems(ListOf(filter.FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                3,
-                s =>
-                    s.SetContent("Applies to filter item 2")
-                        .SetFilterItems(ListOf(filter.FilterGroups[0].FilterItems[1]))
+            .ForIndex(3, s =>
+                s.SetContent("Applies to filter item 2").SetFilterItems(ListOf(filter.FilterGroups[0].FilterItems[1]))
             )
-            .ForIndex(
-                4,
-                s => s.SetContent("Applies to indicator 1").SetIndicators(ListOf(indicatorGroup.Indicators[0]))
+            .ForIndex(4, s =>
+                s.SetContent("Applies to indicator 1").SetIndicators(ListOf(indicatorGroup.Indicators[0]))
             )
-            .ForIndex(
-                5,
-                s => s.SetContent("Applies to indicator 2").SetIndicators(ListOf(indicatorGroup.Indicators[1]))
+            .ForIndex(5, s =>
+                s.SetContent("Applies to indicator 2").SetIndicators(ListOf(indicatorGroup.Indicators[1]))
             )
-            .ForIndex(
-                6,
-                s =>
-                    s.SetContent("Applies to filter 1 and indicator 1")
-                        .SetFilters(ListOf(filter))
-                        .SetIndicators(ListOf(indicatorGroup.Indicators[0]))
+            .ForIndex(6, s =>
+                s.SetContent("Applies to filter 1 and indicator 1")
+                    .SetFilters(ListOf(filter))
+                    .SetIndicators(ListOf(indicatorGroup.Indicators[0]))
             )
-            .ForIndex(
-                7,
-                s =>
-                    s.SetContent("Applies to filter 1 and indicator 2")
-                        .SetFilters(ListOf(filter))
-                        .SetIndicators(ListOf(indicatorGroup.Indicators[1]))
+            .ForIndex(7, s =>
+                s.SetContent("Applies to filter 1 and indicator 2")
+                    .SetFilters(ListOf(filter))
+                    .SetIndicators(ListOf(indicatorGroup.Indicators[1]))
             )
-            .ForIndex(
-                8,
-                s =>
-                    s.SetContent("Applies to filter 1 group 1 and indicator 1")
-                        .SetFilterGroups(ListOf(filter.FilterGroups[0]))
-                        .SetIndicators(ListOf(indicatorGroup.Indicators[0]))
+            .ForIndex(8, s =>
+                s.SetContent("Applies to filter 1 group 1 and indicator 1")
+                    .SetFilterGroups(ListOf(filter.FilterGroups[0]))
+                    .SetIndicators(ListOf(indicatorGroup.Indicators[0]))
             )
-            .ForIndex(
-                9,
-                s =>
-                    s.SetContent("Applies to filter 1 group 1 and indicator 2")
-                        .SetFilterGroups(ListOf(filter.FilterGroups[0]))
-                        .SetIndicators(ListOf(indicatorGroup.Indicators[1]))
+            .ForIndex(9, s =>
+                s.SetContent("Applies to filter 1 group 1 and indicator 2")
+                    .SetFilterGroups(ListOf(filter.FilterGroups[0]))
+                    .SetIndicators(ListOf(indicatorGroup.Indicators[1]))
             )
-            .ForIndex(
-                10,
-                s =>
-                    s.SetContent("Applies to filter item 1 and indicator 1")
-                        .SetFilterItems(ListOf(filter.FilterGroups[0].FilterItems[0]))
-                        .SetIndicators(ListOf(indicatorGroup.Indicators[0]))
+            .ForIndex(10, s =>
+                s.SetContent("Applies to filter item 1 and indicator 1")
+                    .SetFilterItems(ListOf(filter.FilterGroups[0].FilterItems[0]))
+                    .SetIndicators(ListOf(indicatorGroup.Indicators[0]))
             )
-            .ForIndex(
-                11,
-                s =>
-                    s.SetContent("Applies to filter item 1 and indicator 2")
-                        .SetFilterItems(ListOf(filter.FilterGroups[0].FilterItems[0]))
-                        .SetIndicators(ListOf(indicatorGroup.Indicators[1]))
+            .ForIndex(11, s =>
+                s.SetContent("Applies to filter item 1 and indicator 2")
+                    .SetFilterItems(ListOf(filter.FilterGroups[0].FilterItems[0]))
+                    .SetIndicators(ListOf(indicatorGroup.Indicators[1]))
             )
             .GenerateList();
 
@@ -432,95 +387,69 @@ public class FootnoteRepositoryTests
             .ForIndex(0, s => s.SetContent("Applies to filter 1").SetFilters(ListOf(filter1)))
             .ForIndex(1, s => s.SetContent("Applies to filter 3").SetFilters(ListOf(filter3)))
             .ForIndex(2, s => s.SetContent("Applies to filter 1 and filter 3").SetFilters(ListOf(filter1, filter3)))
-            .ForIndex(
-                3,
-                s =>
-                    s.SetContent("Applies to filter 1 and filter 3 group 1")
-                        .SetFilters(ListOf(filter1))
-                        .SetFilterGroups(ListOf(filter3.FilterGroups[0]))
+            .ForIndex(3, s =>
+                s.SetContent("Applies to filter 1 and filter 3 group 1")
+                    .SetFilters(ListOf(filter1))
+                    .SetFilterGroups(ListOf(filter3.FilterGroups[0]))
             )
-            .ForIndex(
-                4,
-                s =>
-                    s.SetContent("Applies to filter 3 and filter 1 group 1")
-                        .SetFilters(ListOf(filter3))
-                        .SetFilterGroups(ListOf(filter1.FilterGroups[0]))
+            .ForIndex(4, s =>
+                s.SetContent("Applies to filter 3 and filter 1 group 1")
+                    .SetFilters(ListOf(filter3))
+                    .SetFilterGroups(ListOf(filter1.FilterGroups[0]))
             )
-            .ForIndex(
-                5,
-                s =>
-                    s.SetContent("Applies to filter 1 and filter 3 group item 1")
-                        .SetFilters(ListOf(filter1))
-                        .SetFilterItems(ListOf(filter3.FilterGroups[0].FilterItems[0]))
+            .ForIndex(5, s =>
+                s.SetContent("Applies to filter 1 and filter 3 group item 1")
+                    .SetFilters(ListOf(filter1))
+                    .SetFilterItems(ListOf(filter3.FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                6,
-                s =>
-                    s.SetContent("Applies to filter 3 and filter 1 group item 1")
-                        .SetFilters(ListOf(filter3))
-                        .SetFilterItems(ListOf(filter1.FilterGroups[0].FilterItems[0]))
+            .ForIndex(6, s =>
+                s.SetContent("Applies to filter 3 and filter 1 group item 1")
+                    .SetFilters(ListOf(filter3))
+                    .SetFilterItems(ListOf(filter1.FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                7,
-                s => s.SetContent("Applies to filter 1 group 1").SetFilterGroups(ListOf(filter1.FilterGroups[0]))
+            .ForIndex(7, s =>
+                s.SetContent("Applies to filter 1 group 1").SetFilterGroups(ListOf(filter1.FilterGroups[0]))
             )
-            .ForIndex(
-                8,
-                s => s.SetContent("Applies to filter 3 group 1").SetFilterGroups(ListOf(filter3.FilterGroups[0]))
+            .ForIndex(8, s =>
+                s.SetContent("Applies to filter 3 group 1").SetFilterGroups(ListOf(filter3.FilterGroups[0]))
             )
-            .ForIndex(
-                9,
-                s =>
-                    s.SetContent("Applies to filter 1 group 1 and filter 1 group 1 item 1")
-                        .SetFilterGroups(ListOf(filter1.FilterGroups[0]))
-                        .SetFilterItems(ListOf(filter1.FilterGroups[0].FilterItems[0]))
+            .ForIndex(9, s =>
+                s.SetContent("Applies to filter 1 group 1 and filter 1 group 1 item 1")
+                    .SetFilterGroups(ListOf(filter1.FilterGroups[0]))
+                    .SetFilterItems(ListOf(filter1.FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                10,
-                s =>
-                    s.SetContent("Applies to filter 1 group 1 and filter 3 group 1 item 1")
-                        .SetFilterGroups(ListOf(filter1.FilterGroups[0]))
-                        .SetFilterItems(ListOf(filter3.FilterGroups[0].FilterItems[0]))
+            .ForIndex(10, s =>
+                s.SetContent("Applies to filter 1 group 1 and filter 3 group 1 item 1")
+                    .SetFilterGroups(ListOf(filter1.FilterGroups[0]))
+                    .SetFilterItems(ListOf(filter3.FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                11,
-                s =>
-                    s.SetContent("Applies to filter 3 group 1 and filter 1 group 1 item 1")
-                        .SetFilterGroups(ListOf(filter3.FilterGroups[0]))
-                        .SetFilterItems(ListOf(filter1.FilterGroups[0].FilterItems[0]))
+            .ForIndex(11, s =>
+                s.SetContent("Applies to filter 3 group 1 and filter 1 group 1 item 1")
+                    .SetFilterGroups(ListOf(filter3.FilterGroups[0]))
+                    .SetFilterItems(ListOf(filter1.FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                12,
-                s =>
-                    s.SetContent("Applies to filter 3 group 1 and filter 3 group 1 item 1")
-                        .SetFilterGroups(ListOf(filter3.FilterGroups[0]))
-                        .SetFilterItems(ListOf(filter3.FilterGroups[0].FilterItems[0]))
+            .ForIndex(12, s =>
+                s.SetContent("Applies to filter 3 group 1 and filter 3 group 1 item 1")
+                    .SetFilterGroups(ListOf(filter3.FilterGroups[0]))
+                    .SetFilterItems(ListOf(filter3.FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                13,
-                s =>
-                    s.SetContent("Applies to filter 1 group 1 item 1")
-                        .SetFilterItems(ListOf(filter1.FilterGroups[0].FilterItems[0]))
+            .ForIndex(13, s =>
+                s.SetContent("Applies to filter 1 group 1 item 1")
+                    .SetFilterItems(ListOf(filter1.FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                14,
-                s =>
-                    s.SetContent("Applies to filter 1 group 1 item 3")
-                        .SetFilterItems(ListOf(filter1.FilterGroups[0].FilterItems[2]))
+            .ForIndex(14, s =>
+                s.SetContent("Applies to filter 1 group 1 item 3")
+                    .SetFilterItems(ListOf(filter1.FilterGroups[0].FilterItems[2]))
             )
-            .ForIndex(
-                15,
-                s =>
-                    s.SetContent("Applies to filter 3 group 1 item 1")
-                        .SetFilterItems(ListOf(filter3.FilterGroups[0].FilterItems[0]))
+            .ForIndex(15, s =>
+                s.SetContent("Applies to filter 3 group 1 item 1")
+                    .SetFilterItems(ListOf(filter3.FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                16,
-                s =>
-                    s.SetContent("Applies to filter 1 group 1 item 1 and filter 1 group 1 item 3")
-                        .SetFilterItems(
-                            ListOf(filter1.FilterGroups[0].FilterItems[0], filter1.FilterGroups[0].FilterItems[2])
-                        )
+            .ForIndex(16, s =>
+                s.SetContent("Applies to filter 1 group 1 item 1 and filter 1 group 1 item 3")
+                    .SetFilterItems(
+                        ListOf(filter1.FilterGroups[0].FilterItems[0], filter1.FilterGroups[0].FilterItems[2])
+                    )
             )
             .GenerateList();
 
@@ -624,19 +553,15 @@ public class FootnoteRepositoryTests
         var footnotes = _fixture
             .DefaultFootnote()
             .WithReleaseVersion(releaseVersion)
-            .ForIndex(
-                0,
-                s => s.SetContent("Applies to indicator 1").SetIndicators(ListOf(indicatorGroup.Indicators[0]))
+            .ForIndex(0, s =>
+                s.SetContent("Applies to indicator 1").SetIndicators(ListOf(indicatorGroup.Indicators[0]))
             )
-            .ForIndex(
-                1,
-                s => s.SetContent("Applies to indicator 3").SetIndicators(ListOf(indicatorGroup.Indicators[2]))
+            .ForIndex(1, s =>
+                s.SetContent("Applies to indicator 3").SetIndicators(ListOf(indicatorGroup.Indicators[2]))
             )
-            .ForIndex(
-                2,
-                s =>
-                    s.SetContent("Applies to indicator 1 and indicator 3")
-                        .SetIndicators(ListOf(indicatorGroup.Indicators[0], indicatorGroup.Indicators[2]))
+            .ForIndex(2, s =>
+                s.SetContent("Applies to indicator 1 and indicator 3")
+                    .SetIndicators(ListOf(indicatorGroup.Indicators[0], indicatorGroup.Indicators[2]))
             )
             .GenerateList();
 
@@ -703,43 +628,34 @@ public class FootnoteRepositoryTests
         var footnotes = _fixture
             .DefaultFootnote()
             .WithReleaseVersion(releaseVersion)
-            .ForIndex(
-                0,
-                s => s.SetContent("Applies to subject 1 and subject 2").SetSubjects(ListOf(subject1, subject2))
+            .ForIndex(0, s =>
+                s.SetContent("Applies to subject 1 and subject 2").SetSubjects(ListOf(subject1, subject2))
             )
             // Footnote applies to subject 1 filter 1
             // and subject 2 filter 1
             // and subject 2 filter 2 group 1
             // and subject 2 filter 3 group 1 item 1
-            .ForIndex(
-                1,
-                s =>
-                    s.SetContent("Applies to s1f1 s2f1 s2f2g1 s2f3g1i1")
-                        .SetFilters(ListOf(subject1.Filters[0], subject2.Filters[0]))
-                        .SetFilterGroups(ListOf(subject2.Filters[1].FilterGroups[0]))
-                        .SetFilterItems(ListOf(subject2.Filters[2].FilterGroups[0].FilterItems[0]))
+            .ForIndex(1, s =>
+                s.SetContent("Applies to s1f1 s2f1 s2f2g1 s2f3g1i1")
+                    .SetFilters(ListOf(subject1.Filters[0], subject2.Filters[0]))
+                    .SetFilterGroups(ListOf(subject2.Filters[1].FilterGroups[0]))
+                    .SetFilterItems(ListOf(subject2.Filters[2].FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                2,
-                s =>
-                    s.SetContent("Applies to subject 1 indicator 1 and subject 2 filter 1")
-                        .SetFilters(ListOf(subject2.Filters[0]))
-                        .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
+            .ForIndex(2, s =>
+                s.SetContent("Applies to subject 1 indicator 1 and subject 2 filter 1")
+                    .SetFilters(ListOf(subject2.Filters[0]))
+                    .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
             )
-            .ForIndex(
-                3,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 1 and subject 2 indicator 1")
-                        .SetFilters(ListOf(subject1.Filters[0]))
-                        .SetIndicators(ListOf(subject2.IndicatorGroups[0].Indicators[0]))
+            .ForIndex(3, s =>
+                s.SetContent("Applies to subject 1 filter 1 and subject 2 indicator 1")
+                    .SetFilters(ListOf(subject1.Filters[0]))
+                    .SetIndicators(ListOf(subject2.IndicatorGroups[0].Indicators[0]))
             )
-            .ForIndex(
-                4,
-                s =>
-                    s.SetContent("Applies to subject 1 indicator 1 and subject 2 indicator 1")
-                        .SetIndicators(
-                            ListOf(subject1.IndicatorGroups[0].Indicators[0], subject2.IndicatorGroups[0].Indicators[0])
-                        )
+            .ForIndex(4, s =>
+                s.SetContent("Applies to subject 1 indicator 1 and subject 2 indicator 1")
+                    .SetIndicators(
+                        ListOf(subject1.IndicatorGroups[0].Indicators[0], subject2.IndicatorGroups[0].Indicators[0])
+                    )
             )
             .GenerateList();
 
@@ -805,18 +721,14 @@ public class FootnoteRepositoryTests
             .WithSubjects(
                 _fixture
                     .DefaultSubject()
-                    .ForIndex(
-                        0,
-                        s =>
-                            s.SetFilters(
-                                    _fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).GenerateList(3)
-                                )
-                                .SetIndicatorGroups(
-                                    _fixture
-                                        .DefaultIndicatorGroup()
-                                        .WithIndicators(_fixture.DefaultIndicator().Generate(1))
-                                        .GenerateList(1)
-                                )
+                    .ForIndex(0, s =>
+                        s.SetFilters(_fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).GenerateList(3))
+                            .SetIndicatorGroups(
+                                _fixture
+                                    .DefaultIndicatorGroup()
+                                    .WithIndicators(_fixture.DefaultIndicator().Generate(1))
+                                    .GenerateList(1)
+                            )
                     )
                     .GenerateList(2)
             )
@@ -829,23 +741,17 @@ public class FootnoteRepositoryTests
             .WithReleaseVersion(releaseVersion)
             .ForIndex(0, s => s.SetContent("Applies to subject 1").SetSubjects(ListOf(subject1)))
             .ForIndex(1, s => s.SetContent("Applies to subject 1 filter 1").SetFilters(ListOf(subject1.Filters[0])))
-            .ForIndex(
-                2,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 2 group 1")
-                        .SetFilterGroups(ListOf(subject1.Filters[1].FilterGroups[0]))
+            .ForIndex(2, s =>
+                s.SetContent("Applies to subject 1 filter 2 group 1")
+                    .SetFilterGroups(ListOf(subject1.Filters[1].FilterGroups[0]))
             )
-            .ForIndex(
-                3,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 3 group 1 item 1")
-                        .SetFilterItems(ListOf(subject1.Filters[2].FilterGroups[0].FilterItems[0]))
+            .ForIndex(3, s =>
+                s.SetContent("Applies to subject 1 filter 3 group 1 item 1")
+                    .SetFilterItems(ListOf(subject1.Filters[2].FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                4,
-                s =>
-                    s.SetContent("Applies to subject 1 indicator 1")
-                        .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
+            .ForIndex(4, s =>
+                s.SetContent("Applies to subject 1 indicator 1")
+                    .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
             )
             .ForIndex(5, s => s.SetContent("Applies to subject 2").SetSubjects(ListOf(subject2)))
             .GenerateList();
@@ -892,22 +798,18 @@ public class FootnoteRepositoryTests
         var releaseSubjects = _fixture
             .DefaultReleaseSubject()
             .WithReleaseVersions(releaseVersions)
-            .ForIndex(
-                0,
-                s =>
-                    s.SetSubject(
-                        _fixture
-                            .DefaultSubject()
-                            .WithFilters(
-                                _fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).GenerateList(3)
-                            )
-                            .WithIndicatorGroups(
-                                _fixture
-                                    .DefaultIndicatorGroup()
-                                    .WithIndicators(_fixture.DefaultIndicator().Generate(1))
-                                    .GenerateList(1)
-                            )
-                    )
+            .ForIndex(0, s =>
+                s.SetSubject(
+                    _fixture
+                        .DefaultSubject()
+                        .WithFilters(_fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).GenerateList(3))
+                        .WithIndicatorGroups(
+                            _fixture
+                                .DefaultIndicatorGroup()
+                                .WithIndicators(_fixture.DefaultIndicator().Generate(1))
+                                .GenerateList(1)
+                        )
+                )
             )
             .GenerateList();
 
@@ -918,23 +820,17 @@ public class FootnoteRepositoryTests
             .WithReleaseVersion(releaseVersions[0])
             .ForIndex(0, s => s.SetContent("Applies to subject 1").SetSubjects(ListOf(subject)))
             .ForIndex(1, s => s.SetContent("Applies to subject 1 filter 1").SetFilters(ListOf(subject.Filters[0])))
-            .ForIndex(
-                2,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 2 group 1")
-                        .SetFilterGroups(ListOf(subject.Filters[1].FilterGroups[0]))
+            .ForIndex(2, s =>
+                s.SetContent("Applies to subject 1 filter 2 group 1")
+                    .SetFilterGroups(ListOf(subject.Filters[1].FilterGroups[0]))
             )
-            .ForIndex(
-                3,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 3 group 1 item 1")
-                        .SetFilterItems(ListOf(subject.Filters[2].FilterGroups[0].FilterItems[0]))
+            .ForIndex(3, s =>
+                s.SetContent("Applies to subject 1 filter 3 group 1 item 1")
+                    .SetFilterItems(ListOf(subject.Filters[2].FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                4,
-                s =>
-                    s.SetContent("Applies to subject 1 indicator 1")
-                        .SetIndicators(ListOf(subject.IndicatorGroups[0].Indicators[0]))
+            .ForIndex(4, s =>
+                s.SetContent("Applies to subject 1 indicator 1")
+                    .SetIndicators(ListOf(subject.IndicatorGroups[0].Indicators[0]))
             )
             .GenerateList();
         var contextId = Guid.NewGuid().ToString();
@@ -982,12 +878,8 @@ public class FootnoteRepositoryTests
             .WithSubjects(
                 _fixture
                     .DefaultSubject()
-                    .ForIndex(
-                        0,
-                        s =>
-                            s.SetFilters(
-                                _fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).GenerateList(3)
-                            )
+                    .ForIndex(0, s =>
+                        s.SetFilters(_fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).GenerateList(3))
                     )
                     .WithIndicatorGroups(_ =>
                         _fixture
@@ -1006,30 +898,22 @@ public class FootnoteRepositoryTests
             .WithReleaseVersion(releaseVersion)
             .ForIndex(0, s => s.SetContent("Applies to subject 1").SetSubjects(ListOf(subject1)))
             .ForIndex(1, s => s.SetContent("Applies to subject 1 filter 1").SetFilters(ListOf(subject1.Filters[0])))
-            .ForIndex(
-                2,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 2 group 1")
-                        .SetFilterGroups(ListOf(subject1.Filters[1].FilterGroups[0]))
+            .ForIndex(2, s =>
+                s.SetContent("Applies to subject 1 filter 2 group 1")
+                    .SetFilterGroups(ListOf(subject1.Filters[1].FilterGroups[0]))
             )
-            .ForIndex(
-                3,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 3 group 1 item 1")
-                        .SetFilterItems(ListOf(subject1.Filters[2].FilterGroups[0].FilterItems[0]))
+            .ForIndex(3, s =>
+                s.SetContent("Applies to subject 1 filter 3 group 1 item 1")
+                    .SetFilterItems(ListOf(subject1.Filters[2].FilterGroups[0].FilterItems[0]))
             )
-            .ForIndex(
-                4,
-                s =>
-                    s.SetContent("Applies to subject 1 indicator 1")
-                        .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
+            .ForIndex(4, s =>
+                s.SetContent("Applies to subject 1 indicator 1")
+                    .SetIndicators(ListOf(subject1.IndicatorGroups[0].Indicators[0]))
             )
             .ForIndex(5, s => s.SetContent("Applies to subject 2").SetSubjects(ListOf(subject2)))
-            .ForIndex(
-                6,
-                s =>
-                    s.SetContent("Applies to subject 2 indicator 1")
-                        .SetIndicators(ListOf(subject2.IndicatorGroups[0].Indicators[0]))
+            .ForIndex(6, s =>
+                s.SetContent("Applies to subject 2 indicator 1")
+                    .SetIndicators(ListOf(subject2.IndicatorGroups[0].Indicators[0]))
             )
             .GenerateList();
 
@@ -1106,38 +990,28 @@ public class FootnoteRepositoryTests
             .DefaultFootnote()
             .WithReleaseVersion(releaseVersion)
             .ForIndex(0, s => s.SetContent("Applies to subject 2").SetSubjects(ListOf(subject2)))
-            .ForIndex(
-                1,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 1 and subject 2 filter 1")
-                        .SetFilters(ListOf(subject1.Filters[0], subject2.Filters[0]))
+            .ForIndex(1, s =>
+                s.SetContent("Applies to subject 1 filter 1 and subject 2 filter 1")
+                    .SetFilters(ListOf(subject1.Filters[0], subject2.Filters[0]))
             )
-            .ForIndex(
-                2,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 1 group 1 and subject 2 filter 1 group 1")
-                        .SetFilterGroups(
-                            ListOf(subject1.Filters[0].FilterGroups[0], subject2.Filters[0].FilterGroups[0])
-                        )
+            .ForIndex(2, s =>
+                s.SetContent("Applies to subject 1 filter 1 group 1 and subject 2 filter 1 group 1")
+                    .SetFilterGroups(ListOf(subject1.Filters[0].FilterGroups[0], subject2.Filters[0].FilterGroups[0]))
             )
-            .ForIndex(
-                3,
-                s =>
-                    s.SetContent("Applies to subject 1 filter 1 group 1 item 1 and subject 2 filter 1 group 1 item 1")
-                        .SetFilterItems(
-                            ListOf(
-                                subject1.Filters[0].FilterGroups[0].FilterItems[0],
-                                subject2.Filters[0].FilterGroups[0].FilterItems[0]
-                            )
+            .ForIndex(3, s =>
+                s.SetContent("Applies to subject 1 filter 1 group 1 item 1 and subject 2 filter 1 group 1 item 1")
+                    .SetFilterItems(
+                        ListOf(
+                            subject1.Filters[0].FilterGroups[0].FilterItems[0],
+                            subject2.Filters[0].FilterGroups[0].FilterItems[0]
                         )
+                    )
             )
-            .ForIndex(
-                4,
-                s =>
-                    s.SetContent("Applies to subject 1 indicator 1 and subject 2 indicator 1")
-                        .SetIndicators(
-                            ListOf(subject1.IndicatorGroups[0].Indicators[0], subject2.IndicatorGroups[0].Indicators[0])
-                        )
+            .ForIndex(4, s =>
+                s.SetContent("Applies to subject 1 indicator 1 and subject 2 indicator 1")
+                    .SetIndicators(
+                        ListOf(subject1.IndicatorGroups[0].Indicators[0], subject2.IndicatorGroups[0].Indicators[0])
+                    )
             )
             .GenerateList();
 
@@ -1293,28 +1167,22 @@ public class FootnoteRepositoryTests
 
         var footnotes = _fixture
             .DefaultFootnote()
-            .ForIndex(
-                0,
-                s =>
-                    s.SetReleaseVersion(releaseVersion1)
-                        .SetOrder(0)
-                        .SetContent("Applied to release 1 subject 1")
-                        .SetSubjects(ListOf(release1Subject1))
+            .ForIndex(0, s =>
+                s.SetReleaseVersion(releaseVersion1)
+                    .SetOrder(0)
+                    .SetContent("Applied to release 1 subject 1")
+                    .SetSubjects(ListOf(release1Subject1))
             )
-            .ForIndex(
-                1,
-                s =>
-                    s.SetReleaseVersion(releaseVersion1)
-                        .SetOrder(1)
-                        .SetContent("Applied to release 1 subject 2")
-                        .SetSubjects(ListOf(release1Subject2))
+            .ForIndex(1, s =>
+                s.SetReleaseVersion(releaseVersion1)
+                    .SetOrder(1)
+                    .SetContent("Applied to release 1 subject 2")
+                    .SetSubjects(ListOf(release1Subject2))
             )
-            .ForIndex(
-                2,
-                s =>
-                    s.SetReleaseVersion(releaseVersion2)
-                        .SetContent("Applied to release 2 subject")
-                        .SetSubjects(ListOf(release2Subject))
+            .ForIndex(2, s =>
+                s.SetReleaseVersion(releaseVersion2)
+                    .SetContent("Applied to release 2 subject")
+                    .SetSubjects(ListOf(release2Subject))
             )
             .GenerateList();
 
@@ -1501,17 +1369,14 @@ public class FootnoteRepositoryTests
         var footnotes = _fixture
             .DefaultFootnote()
             .WithReleaseVersion(releaseVersion)
-            .ForIndex(
-                0,
-                s => s.SetContent("Footnote 3").Set(f => f.Order, 2).SetSubjects(ListOf(releaseSubject.Subject))
+            .ForIndex(0, s =>
+                s.SetContent("Footnote 3").Set(f => f.Order, 2).SetSubjects(ListOf(releaseSubject.Subject))
             )
-            .ForIndex(
-                1,
-                s => s.SetContent("Footnote 1").Set(f => f.Order, 0).SetSubjects(ListOf(releaseSubject.Subject))
+            .ForIndex(1, s =>
+                s.SetContent("Footnote 1").Set(f => f.Order, 0).SetSubjects(ListOf(releaseSubject.Subject))
             )
-            .ForIndex(
-                2,
-                s => s.SetContent("Footnote 2").Set(f => f.Order, 1).SetSubjects(ListOf(releaseSubject.Subject))
+            .ForIndex(2, s =>
+                s.SetContent("Footnote 2").Set(f => f.Order, 1).SetSubjects(ListOf(releaseSubject.Subject))
             )
             .GenerateList();
 
@@ -1555,15 +1420,13 @@ public class FootnoteRepositoryTests
                 _fixture
                     .DefaultSubject()
                     .WithFilters(_ => _fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).Generate(3))
-                    .ForIndex(
-                        4,
-                        s =>
-                            s.SetIndicatorGroups(
-                                _fixture
-                                    .DefaultIndicatorGroup()
-                                    .WithIndicators(_fixture.DefaultIndicator().Generate(1))
-                                    .GenerateList(1)
-                            )
+                    .ForIndex(4, s =>
+                        s.SetIndicatorGroups(
+                            _fixture
+                                .DefaultIndicatorGroup()
+                                .WithIndicators(_fixture.DefaultIndicator().Generate(1))
+                                .GenerateList(1)
+                        )
                     )
                     .GenerateList(6)
             )
@@ -1577,9 +1440,8 @@ public class FootnoteRepositoryTests
             .ForIndex(0, s => s.SetSubjects(ListOf(releaseSubjects[0].Subject)))
             .ForIndex(1, s => s.SetFilters(ListOf(releaseSubjects[1].Subject.Filters[0])))
             .ForIndex(2, s => s.SetFilterGroups(ListOf(releaseSubjects[2].Subject.Filters[1].FilterGroups[0])))
-            .ForIndex(
-                3,
-                s => s.SetFilterItems(ListOf(releaseSubjects[3].Subject.Filters[2].FilterGroups[0].FilterItems[0]))
+            .ForIndex(3, s =>
+                s.SetFilterItems(ListOf(releaseSubjects[3].Subject.Filters[2].FilterGroups[0].FilterItems[0]))
             )
             .ForIndex(4, s => s.SetIndicators(ListOf(releaseSubjects[4].Subject.IndicatorGroups[0].Indicators[0])))
             .GenerateList();

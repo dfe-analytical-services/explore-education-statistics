@@ -454,12 +454,10 @@ public abstract class DataSetVersionsControllerTests(DataSetVersionsControllerTe
                     .DefaultDataSetVersion(filters: 1, indicators: 1, locations: 1, timePeriods: 3)
                     .WithDataSetId(dataSet.Id)
                     .ForIndex(0, v => v.SetVersionNumber(1, 0).SetStatusPublished())
-                    .ForIndex(
-                        1,
-                        v =>
-                            v.SetVersionNumber(1, 1)
-                                .SetStatusDraft()
-                                .SetPreviewTokens(() => [DataFixture.DefaultPreviewToken(expired: !validToken)])
+                    .ForIndex(1, v =>
+                        v.SetVersionNumber(1, 1)
+                            .SetStatusDraft()
+                            .SetPreviewTokens(() => [DataFixture.DefaultPreviewToken(expired: !validToken)])
                     )
                     .GenerateTuple2();
                 dataSet.LatestDraftVersion = draftVersion;
@@ -1107,45 +1105,39 @@ public abstract class DataSetVersionsControllerTests(DataSetVersionsControllerTe
                 .WithDataSetId(dataSet.Id)
                 .ForIndex(0, s => s.SetVersionNumber(2, 1))
                 .ForIndex(0, s => s.SetGeographicLevelMeta())
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetLocationMetas(
-                            DataFixture
-                                .DefaultLocationMeta(options: 3)
-                                .ForIndex(0, ss => ss.SetLevel(GeographicLevel.Country))
-                                .ForIndex(1, ss => ss.SetLevel(GeographicLevel.Region))
-                                .ForIndex(2, ss => ss.SetLevel(GeographicLevel.OpportunityArea))
-                                .GenerateList
-                        )
+                .ForIndex(0, s =>
+                    s.SetLocationMetas(
+                        DataFixture
+                            .DefaultLocationMeta(options: 3)
+                            .ForIndex(0, ss => ss.SetLevel(GeographicLevel.Country))
+                            .ForIndex(1, ss => ss.SetLevel(GeographicLevel.Region))
+                            .ForIndex(2, ss => ss.SetLevel(GeographicLevel.OpportunityArea))
+                            .GenerateList
+                    )
                 )
                 .ForIndex(1, s => s.SetVersionNumber(2, 1, 1))
                 .ForIndex(1, s => s.SetGeographicLevelMeta())
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetLocationMetas(
-                            DataFixture
-                                .DefaultLocationMeta(options: 3)
-                                .ForIndex(0, ss => ss.SetLevel(GeographicLevel.Country))
-                                .ForIndex(1, ss => ss.SetLevel(GeographicLevel.Region))
-                                .ForIndex(2, ss => ss.SetLevel(GeographicLevel.OpportunityArea))
-                                .GenerateList
-                        )
+                .ForIndex(1, s =>
+                    s.SetLocationMetas(
+                        DataFixture
+                            .DefaultLocationMeta(options: 3)
+                            .ForIndex(0, ss => ss.SetLevel(GeographicLevel.Country))
+                            .ForIndex(1, ss => ss.SetLevel(GeographicLevel.Region))
+                            .ForIndex(2, ss => ss.SetLevel(GeographicLevel.OpportunityArea))
+                            .GenerateList
+                    )
                 )
                 .ForIndex(2, s => s.SetVersionNumber(2, 1, 2))
                 .ForIndex(2, s => s.SetGeographicLevelMeta())
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetLocationMetas(
-                            DataFixture
-                                .DefaultLocationMeta(options: 3)
-                                .ForIndex(0, ss => ss.SetLevel(GeographicLevel.Country))
-                                .ForIndex(1, ss => ss.SetLevel(GeographicLevel.Region))
-                                .ForIndex(2, ss => ss.SetLevel(GeographicLevel.OpportunityArea))
-                                .GenerateList
-                        )
+                .ForIndex(2, s =>
+                    s.SetLocationMetas(
+                        DataFixture
+                            .DefaultLocationMeta(options: 3)
+                            .ForIndex(0, ss => ss.SetLevel(GeographicLevel.Country))
+                            .ForIndex(1, ss => ss.SetLevel(GeographicLevel.Region))
+                            .ForIndex(2, ss => ss.SetLevel(GeographicLevel.OpportunityArea))
+                            .GenerateList
+                    )
                 )
                 .GenerateTuple3();
 
@@ -1363,11 +1355,9 @@ public abstract class DataSetVersionsControllerTests(DataSetVersionsControllerTe
                 DataFixture
                     .DefaultLocationMetaChange()
                     .WithDataSetVersionId(firstDataSetVersion.Id)
-                    .ForIndex(
-                        0,
-                        s =>
-                            s.SetPreviousStateId(firstDataSetVersion.LocationMetas[1].Id)
-                                .SetCurrentStateId(oldDataSetVersion.LocationMetas[1].Id)
+                    .ForIndex(0, s =>
+                        s.SetPreviousStateId(firstDataSetVersion.LocationMetas[1].Id)
+                            .SetCurrentStateId(oldDataSetVersion.LocationMetas[1].Id)
                     )
                     .Generate()
             );
@@ -1375,11 +1365,9 @@ public abstract class DataSetVersionsControllerTests(DataSetVersionsControllerTe
                 DataFixture
                     .DefaultLocationMetaChange()
                     .WithDataSetVersionId(dataSetVersion.Id)
-                    .ForIndex(
-                        0,
-                        s =>
-                            s.SetPreviousStateId(firstDataSetVersion.LocationMetas[1].Id)
-                                .SetCurrentStateId(oldDataSetVersion.LocationMetas[1].Id)
+                    .ForIndex(0, s =>
+                        s.SetPreviousStateId(firstDataSetVersion.LocationMetas[1].Id)
+                            .SetCurrentStateId(oldDataSetVersion.LocationMetas[1].Id)
                     )
                     .Generate()
             );
@@ -1481,17 +1469,13 @@ public abstract class DataSetVersionsControllerTests(DataSetVersionsControllerTe
                 .WithDataSetVersionId(dataSetVersion.Id)
                 .ForIndex(0, s => s.SetPreviousStateId(oldDataSetVersion.FilterMetas[0].Id))
                 .ForIndex(1, s => s.SetCurrentStateId(dataSetVersion.FilterMetas[0].Id))
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPreviousStateId(oldDataSetVersion.FilterMetas[1].Id)
-                            .SetCurrentStateId(dataSetVersion.FilterMetas[1].Id)
+                .ForIndex(2, s =>
+                    s.SetPreviousStateId(oldDataSetVersion.FilterMetas[1].Id)
+                        .SetCurrentStateId(dataSetVersion.FilterMetas[1].Id)
                 )
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetPreviousStateId(oldDataSetVersion.FilterMetas[2].Id)
-                            .SetCurrentStateId(dataSetVersion.FilterMetas[2].Id)
+                .ForIndex(3, s =>
+                    s.SetPreviousStateId(oldDataSetVersion.FilterMetas[2].Id)
+                        .SetCurrentStateId(dataSetVersion.FilterMetas[2].Id)
                 )
                 .GenerateList();
 
@@ -1808,11 +1792,9 @@ public abstract class DataSetVersionsControllerTests(DataSetVersionsControllerTe
                 .WithDataSetVersionId(dataSetVersion.Id)
                 .ForIndex(0, s => s.SetPreviousStateId(oldDataSetVersion.LocationMetas[0].Id))
                 .ForIndex(1, s => s.SetCurrentStateId(dataSetVersion.LocationMetas[0].Id))
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPreviousStateId(oldDataSetVersion.LocationMetas[1].Id)
-                            .SetCurrentStateId(dataSetVersion.LocationMetas[1].Id)
+                .ForIndex(2, s =>
+                    s.SetPreviousStateId(oldDataSetVersion.LocationMetas[1].Id)
+                        .SetCurrentStateId(dataSetVersion.LocationMetas[1].Id)
                 )
                 .GenerateList();
 
@@ -1893,21 +1875,17 @@ public abstract class DataSetVersionsControllerTests(DataSetVersionsControllerTe
                                 .DefaultLocationOptionMetaLink()
                                 .WithOption(() => DataFixture.DefaultLocationCodedOptionMeta())
                                 // Simulates only code being changed - major
-                                .ForIndex(
-                                    1,
-                                    l =>
-                                        l.Set((_, link) => link.PublicId = oldOptionLink2.PublicId)
-                                            .Set((_, link) => link.Option.Label = oldOption2.Label)
+                                .ForIndex(1, l =>
+                                    l.Set((_, link) => link.PublicId = oldOptionLink2.PublicId)
+                                        .Set((_, link) => link.Option.Label = oldOption2.Label)
                                 )
                                 // Simulates only the label being changed - minor
-                                .ForIndex(
-                                    2,
-                                    l =>
-                                        l.SetPublicId(oldOptionLink3.PublicId)
-                                            .Set(
-                                                (_, link) =>
-                                                    (link.Option as LocationCodedOptionMeta)!.Code = oldOption3.Code
-                                            )
+                                .ForIndex(2, l =>
+                                    l.SetPublicId(oldOptionLink3.PublicId)
+                                        .Set(
+                                            (_, link) =>
+                                                (link.Option as LocationCodedOptionMeta)!.Code = oldOption3.Code
+                                        )
                                 )
                                 .GenerateList(3)
                         )

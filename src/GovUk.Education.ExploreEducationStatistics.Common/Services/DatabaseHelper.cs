@@ -9,14 +9,11 @@ public class DatabaseHelper(IDbContextSupplier dbContextSupplier) : IDatabaseHel
     public async Task DoInTransaction<TDbContext>(TDbContext context, Func<TDbContext, Task> transactionalUnit)
         where TDbContext : DbContext
     {
-        await DoInTransaction(
-            context,
-            async ctxDelegate =>
-            {
-                await transactionalUnit.Invoke(ctxDelegate);
-                return Unit.Instance;
-            }
-        );
+        await DoInTransaction(context, async ctxDelegate =>
+        {
+            await transactionalUnit.Invoke(ctxDelegate);
+            return Unit.Instance;
+        });
     }
 
     public Task<TResult> DoInTransaction<TDbContext, TResult>(
@@ -47,14 +44,11 @@ public class DatabaseHelper(IDbContextSupplier dbContextSupplier) : IDatabaseHel
     public Task DoInTransaction<TDbContext>(TDbContext context, Action<TDbContext> transactionalUnit)
         where TDbContext : DbContext
     {
-        return DoInTransaction(
-            context,
-            ctxDelegate =>
-            {
-                transactionalUnit.Invoke(ctxDelegate);
-                return Task.CompletedTask;
-            }
-        );
+        return DoInTransaction(context, ctxDelegate =>
+        {
+            transactionalUnit.Invoke(ctxDelegate);
+            return Task.CompletedTask;
+        });
     }
 
     public Task<TResult> DoInTransaction<TDbContext, TResult>(
@@ -73,15 +67,12 @@ public class DatabaseHelper(IDbContextSupplier dbContextSupplier) : IDatabaseHel
     )
         where TDbContext : DbContext
     {
-        return DoInTransaction(
-            dbContext,
-            async ctx =>
-            {
+        return DoInTransaction(dbContext, async ctx =>
+        {
 #pragma warning disable EF1002
-                await ctx.Database.ExecuteSqlRawAsync($"exec sp_getapplock '{lockName}', 'exclusive'");
+            await ctx.Database.ExecuteSqlRawAsync($"exec sp_getapplock '{lockName}', 'exclusive'");
 #pragma warning restore EF1002
-                await action.Invoke(ctx);
-            }
-        );
+            await action.Invoke(ctx);
+        });
     }
 }

@@ -65,8 +65,7 @@ public static class ClaimsPrincipalExtensions
 
     public static bool HasScope(this ClaimsPrincipal principal, string scope)
     {
-        var scopesString =
-            principal.FindFirstValue(EesClaimTypes.SupportedMsalScope)
+        var scopesString = principal.FindFirstValue(EesClaimTypes.SupportedMsalScope)
             ?? principal.FindFirstValue(EesClaimTypes.SupportedMsalScope2);
 
         if (scopesString == null)

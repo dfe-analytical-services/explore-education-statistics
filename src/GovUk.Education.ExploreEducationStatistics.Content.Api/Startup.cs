@@ -108,24 +108,18 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
 
         services.AddDbContext<StatisticsDbContext>(options =>
             options
-                .UseSqlServer(
-                    configuration.GetConnectionString("StatisticsDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly("GovUk.Education.ExploreEducationStatistics.Data.Model")
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(configuration.GetConnectionString("StatisticsDb"), providerOptions =>
+                    providerOptions
+                        .MigrationsAssembly("GovUk.Education.ExploreEducationStatistics.Data.Model")
+                        .EnableCustomRetryOnFailure()
                 )
                 .EnableSensitiveDataLogging(hostEnvironment.IsDevelopment())
         );
 
         services.AddDbContext<ContentDbContext>(options =>
             options
-                .UseSqlServer(
-                    configuration.GetConnectionString("ContentDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly(typeof(Startup).Assembly.FullName)
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(configuration.GetConnectionString("ContentDb"), providerOptions =>
+                    providerOptions.MigrationsAssembly(typeof(Startup).Assembly.FullName).EnableCustomRetryOnFailure()
                 )
                 .EnableSensitiveDataLogging(hostEnvironment.IsDevelopment())
         );

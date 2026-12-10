@@ -214,11 +214,11 @@ public class UserResourceRoleNotificationService(
     )
     {
         return await userPublicationRoleRepository
-                .Query(ResourceRoleFilter.AllButExpired)
-                .AsNoTracking()
-                .Include(upr => upr.User)
-                .Include(upr => upr.Publication)
-                .SingleOrDefaultAsync(upr => upr.Id == userPublicationRoleId, cancellationToken)
+            .Query(ResourceRoleFilter.AllButExpired)
+            .AsNoTracking()
+            .Include(upr => upr.User)
+            .Include(upr => upr.Publication)
+            .SingleOrDefaultAsync(upr => upr.Id == userPublicationRoleId, cancellationToken)
             ?? throw new KeyNotFoundException(
                 $"A non-expired publication role with ID {userPublicationRoleId} does not exist."
             );
@@ -237,12 +237,12 @@ public class UserResourceRoleNotificationService(
         // Reordering to notify after SaveChanges would avoid this, but breaks
         // unit tests because the in-memory provider does not support transactions.
         return await userPreReleaseRoleRepository
-                .Query(ResourceRoleFilter.AllButExpired)
-                .Include(uprr => uprr.User)
-                .Include(uprr => uprr.ReleaseVersion)
-                    .ThenInclude(rv => rv.Release)
-                        .ThenInclude(r => r.Publication)
-                .SingleOrDefaultAsync(uprr => uprr.Id == userPreReleaseRoleId, cancellationToken)
+            .Query(ResourceRoleFilter.AllButExpired)
+            .Include(uprr => uprr.User)
+            .Include(uprr => uprr.ReleaseVersion)
+                .ThenInclude(rv => rv.Release)
+                    .ThenInclude(r => r.Publication)
+            .SingleOrDefaultAsync(uprr => uprr.Id == userPreReleaseRoleId, cancellationToken)
             ?? throw new KeyNotFoundException(
                 $"A non-expired pre-release role with ID {userPreReleaseRoleId} does not exist."
             );

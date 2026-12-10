@@ -57,8 +57,8 @@ public static class HttpRequestExtensions
         }
 
         return accept?.Any(acceptedType =>
-                mediaTypes.Any(type => exact ? type.Equals(acceptedType) : type.IsSubsetOf(acceptedType))
-            )
+            mediaTypes.Any(type => exact ? type.Equals(acceptedType) : type.IsSubsetOf(acceptedType))
+        )
             ?? false;
     }
 

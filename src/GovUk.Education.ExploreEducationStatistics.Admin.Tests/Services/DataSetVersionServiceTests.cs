@@ -193,15 +193,11 @@ public abstract class DataSetVersionServiceTests(DataSetVersionServiceTestsFixtu
 
             Assert.Equal(2, actualDataSetVersions.Count);
 
-            Assert.All(
-                actualDataSetVersions,
-                [UsedImplicitly]
-                (dataSetVersion) =>
-                {
-                    Assert.Equal(updatedReleaseSlug, dataSetVersion.Release.Slug);
-                    Assert.Equal(updatedReleaseTitle, dataSetVersion.Release.Title);
-                }
-            );
+            Assert.All(actualDataSetVersions, [UsedImplicitly] (dataSetVersion) =>
+            {
+                Assert.Equal(updatedReleaseSlug, dataSetVersion.Release.Slug);
+                Assert.Equal(updatedReleaseTitle, dataSetVersion.Release.Title);
+            });
         }
 
         [Fact]

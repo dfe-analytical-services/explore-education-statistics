@@ -20,10 +20,11 @@ public partial class EES5738_CreateDataSetFileGeographicLevelsTable : Migration
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "PK_DataSetFileVersionGeographicLevels",
-                    x => new { x.DataSetFileVersionId, x.GeographicLevel }
-                );
+                table.PrimaryKey("PK_DataSetFileVersionGeographicLevels", x => new
+                {
+                    x.DataSetFileVersionId,
+                    x.GeographicLevel,
+                });
                 table.ForeignKey(
                     name: "FK_DataSetFileVersionGeographicLevels_Files_DataSetFileVersionId",
                     column: x => x.DataSetFileVersionId,
