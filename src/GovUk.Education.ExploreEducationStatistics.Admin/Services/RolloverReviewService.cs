@@ -102,8 +102,7 @@ public class RolloverReviewService(ContentDbContext context) : IRolloverReviewSe
         RolloverReviewStatus status
     )
     {
-        var reviewItem =
-            await Query(releaseVersionId, itemType).SingleOrDefaultAsync(item => item.ItemId == itemId)
+        var reviewItem = await Query(releaseVersionId, itemType).SingleOrDefaultAsync(item => item.ItemId == itemId)
             ?? throw new InvalidOperationException(
                 $"No {itemType} rollover review item {itemId} exists for release version {releaseVersionId}."
             );
