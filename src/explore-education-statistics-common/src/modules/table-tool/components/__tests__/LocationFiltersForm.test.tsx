@@ -4,6 +4,7 @@ import {
   testLocationsFlat,
   testLocationsNested,
   testSchools,
+  testSchoolsWithCampuses,
 } from '@common/modules/table-tool/components/__tests__/__data__/testLocationFilters.data';
 import { testWizardStepProps } from '@common/modules/table-tool/components/__tests__/__data__/testWizardStepProps';
 import { waitFor } from '@testing-library/dom';
@@ -518,6 +519,334 @@ describe('LocationFiltersForm', () => {
     await waitFor(() => {
       expect(handleSubmit).toHaveBeenCalledTimes(1);
       expect(handleSubmit).toHaveBeenCalledWith(expected);
+    });
+  });
+  describe('schools with campuses', () => {
+    test('renders every school with its URN and LA, without a separate campus group', async () => {
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={testSchoolsWithCampuses}
+          onSubmit={noop}
+        />,
+      );
+
+      const schoolGroup = await screen.findByRole('group', {
+        name: 'Schools',
+        hidden: true,
+      });
+      const checkboxes = within(schoolGroup).getAllByRole('checkbox', {
+        hidden: true,
+      });
+      expect(checkboxes).toHaveLength(3);
+      expect(checkboxes[0]).toHaveAttribute('value', 'school-id-1');
+      expect(checkboxes[0]).toHaveAccessibleDescription(
+        'URN: 000001; Local Authority: LA 1',
+      );
+      expect(checkboxes[2]).toHaveAccessibleDescription(
+        'URN: 000003; Local Authority: LA 2',
+      );
+
+      expect(
+        screen.queryByRole('group', { name: 'Campuses', hidden: true }),
+      ).not.toBeInTheDocument();
+
+      // Campuses are hidden until shown
+      expect(
+        within(schoolGroup).queryByLabelText('Main Site'),
+      ).not.toBeInTheDocument();
+      expect(
+        within(schoolGroup).getByRole('button', {
+          name: 'Show campuses for School 1',
+          hidden: true,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(schoolGroup).getByRole('button', {
+          name: 'Show campus for School 3',
+          hidden: true,
+        }),
+      ).toBeInTheDocument();
+      // School 2 has no campuses
+      expect(
+        within(schoolGroup).queryByRole('button', {
+          name: /for School 2/,
+          hidden: true,
+        }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('shows and hides campuses with their campus codes', async () => {
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={testSchoolsWithCampuses}
+          onSubmit={noop}
+        />,
+      );
+
+      await userEvent.click(
+        await screen.findByRole('button', {
+          name: 'Show campuses for School 1',
+          hidden: true,
+        }),
+      );
+
+      const campuses = within(
+        screen.getByTestId('School 1 campuses'),
+      ).getAllByRole('checkbox', { hidden: true });
+      expect(campuses).toHaveLength(3);
+      expect(campuses[0]).toHaveAttribute('value', 'campus-id-1');
+      expect(campuses[0]).toHaveAccessibleName('Main Site');
+      expect(campuses[0]).toHaveAccessibleDescription('Campus code: M0000101');
+      // Campus labels are not suffixed with their code
+      expect(campuses[2]).toHaveAccessibleName('Unassigned students');
+
+      // Showing campuses doesn't select the school
+      expect(screen.getByLabelText('School 1')).not.toBeChecked();
+
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: 'Hide campuses for School 1',
+          hidden: true,
+        }),
+      );
+
+      expect(screen.queryByTestId('School 1 campuses')).not.toBeInTheDocument();
+    });
+
+    test('searching by campus name shows the matching campuses under their school', async () => {
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={testSchoolsWithCampuses}
+          onSubmit={noop}
+        />,
+      );
+
+      await userEvent.type(
+        await screen.findByLabelText('Search options for Schools'),
+        'north',
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByLabelText('School 2')).not.toBeInTheDocument();
+      });
+
+      expect(screen.getByLabelText('School 1')).toBeInTheDocument();
+      const campuses = within(
+        screen.getByTestId('School 1 campuses'),
+      ).getAllByRole('checkbox', { hidden: true });
+      expect(campuses).toHaveLength(1);
+      expect(campuses[0]).toHaveAccessibleName('North Campus');
+
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: 'Show all campuses (3) for School 1',
+          hidden: true,
+        }),
+      );
+
+      expect(
+        within(screen.getByTestId('School 1 campuses')).getAllByRole(
+          'checkbox',
+          { hidden: true },
+        ),
+      ).toHaveLength(3);
+    });
+
+    test('clicking `Next step` calls `onSubmit` with selected schools and campuses', async () => {
+      const handleSubmit = jest.fn();
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={testSchoolsWithCampuses}
+          onSubmit={handleSubmit}
+        />,
+      );
+
+      await userEvent.click(await screen.findByLabelText('School 3'));
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: 'Show campuses for School 1',
+          hidden: true,
+        }),
+      );
+      await userEvent.click(screen.getByLabelText('North Campus'));
+
+      expect(screen.getByTestId('locations.school-count')).toHaveTextContent(
+        '2 selected',
+      );
+
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Next step' }),
+      );
+
+      await waitFor(() => {
+        expect(handleSubmit).toHaveBeenCalledTimes(1);
+        expect(handleSubmit).toHaveBeenCalledWith({
+          locationIds: ['school-id-3', 'campus-id-2'],
+        });
+      });
+    });
+
+    test('selects initial school and campus values', async () => {
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={testSchoolsWithCampuses}
+          initialValues={['school-id-1', 'campus-id-4']}
+          onSubmit={noop}
+        />,
+      );
+
+      expect(await screen.findByLabelText('School 1')).toBeChecked();
+      expect(screen.getByLabelText('School 3')).not.toBeChecked();
+
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: 'Show campus for School 3',
+          hidden: true,
+        }),
+      );
+      expect(screen.getByLabelText('Unassigned students')).toBeChecked();
+    });
+
+    test('opens the school group when it is the only visible location group', async () => {
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={testSchoolsWithCampuses}
+          onSubmit={noop}
+        />,
+      );
+
+      expect(
+        within(
+          await screen.findByTestId('locations-school-accordion'),
+        ).getByTestId('filter-accordion-button'),
+      ).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('hides the matching campuses of a search result', async () => {
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={testSchoolsWithCampuses}
+          onSubmit={noop}
+        />,
+      );
+
+      await userEvent.type(
+        await screen.findByLabelText('Search options for Schools'),
+        'north',
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('School 1 campuses')).toBeInTheDocument();
+      });
+
+      const hideButton = screen.getByRole('button', {
+        name: 'Hide campuses for School 1',
+        hidden: true,
+      });
+      expect(hideButton).toHaveAttribute('aria-expanded', 'true');
+
+      await userEvent.click(hideButton);
+
+      expect(screen.queryByTestId('School 1 campuses')).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', {
+          name: 'Show campuses for School 1',
+          hidden: true,
+        }),
+      ).toHaveAttribute('aria-expanded', 'false');
+      expect(
+        screen.queryByRole('button', {
+          name: /Show all campuses/,
+          hidden: true,
+        }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('keeps the campuses of a renamed school with the matching name', async () => {
+      render(
+        <LocationFiltersForm
+          {...testWizardStepProps}
+          stepHeading="Choose locations"
+          options={{
+            school: {
+              legend: 'Schools',
+              options: [
+                { id: 'school-id-1', label: 'School 1', value: '000001' },
+                {
+                  id: 'school-id-1-new',
+                  label: 'School 1 New',
+                  value: '000001',
+                },
+              ],
+            },
+            campus: {
+              legend: 'Campuses',
+              options: [
+                {
+                  label: 'School 1',
+                  level: 'school',
+                  value: '000001',
+                  options: [
+                    {
+                      id: 'campus-id-1',
+                      label: 'Main Site',
+                      value: 'M0000101',
+                    },
+                  ],
+                },
+                {
+                  label: 'School 1 New',
+                  level: 'school',
+                  value: '000001',
+                  options: [
+                    { id: 'campus-id-2', label: 'New Site', value: 'C0000102' },
+                  ],
+                },
+              ],
+            },
+          }}
+          onSubmit={noop}
+        />,
+      );
+
+      await userEvent.click(
+        await screen.findByRole('button', {
+          name: 'Show campus for School 1',
+          hidden: true,
+        }),
+      );
+      await userEvent.click(
+        screen.getByRole('button', {
+          name: 'Show campus for School 1 New',
+          hidden: true,
+        }),
+      );
+
+      const oldNameCampuses = within(
+        screen.getByTestId('School 1 campuses'),
+      ).getAllByRole('checkbox', { hidden: true });
+      expect(oldNameCampuses).toHaveLength(1);
+      expect(oldNameCampuses[0]).toHaveAccessibleName('Main Site');
+
+      const newNameCampuses = within(
+        screen.getByTestId('School 1 New campuses'),
+      ).getAllByRole('checkbox', { hidden: true });
+      expect(newNameCampuses).toHaveLength(1);
+      expect(newNameCampuses[0]).toHaveAccessibleName('New Site');
     });
   });
 });

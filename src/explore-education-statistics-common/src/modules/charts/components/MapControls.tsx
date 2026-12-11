@@ -64,7 +64,8 @@ export default function MapControls({
           filter.level === 'localAuthority' ||
           filter.level === 'localAuthorityDistrict'
             ? (filter.group as string)
-            : locationLevelsMap[filter.level as LocationLevelKey].label;
+            : (locationLevelsMap[filter.level as LocationLevelKey]?.label ??
+              filter.level);
 
         (acc[groupLabel] ??= []).push({
           label: filter.label,

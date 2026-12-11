@@ -122,3 +122,57 @@ export const testSchools: SubjectMeta['locations'] = {
     ],
   },
 };
+
+export const testSchoolsWithCampuses: SubjectMeta['locations'] = {
+  school: {
+    legend: 'Schools',
+    options: [
+      {
+        label: 'LA 1',
+        level: 'localAuthority',
+        options: [
+          { id: 'school-id-1', label: 'School 1', value: '000001' },
+          { id: 'school-id-2', label: 'School 2', value: '000002' },
+        ],
+        value: 'la1',
+      },
+      {
+        label: 'LA 2',
+        level: 'localAuthority',
+        options: [{ id: 'school-id-3', label: 'School 3', value: '000003' }],
+        value: 'la2',
+      },
+    ],
+  },
+  campus: {
+    legend: 'Campuses',
+    options: [
+      {
+        label: 'School 1',
+        level: 'school',
+        options: [
+          { id: 'campus-id-1', label: 'Main Site', value: 'M0000101' },
+          { id: 'campus-id-2', label: 'North Campus', value: 'C0000102' },
+          {
+            id: 'campus-id-3',
+            label: 'Unassigned students',
+            value: 'S0000100',
+          },
+        ],
+        value: '000001',
+      },
+      {
+        label: 'School 3',
+        level: 'school',
+        options: [
+          {
+            id: 'campus-id-4',
+            label: 'Unassigned students',
+            value: 'S0000300',
+          },
+        ],
+        value: '000003',
+      },
+    ],
+  },
+};

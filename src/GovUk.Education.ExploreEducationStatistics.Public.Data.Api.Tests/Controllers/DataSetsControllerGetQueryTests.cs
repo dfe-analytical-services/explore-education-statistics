@@ -11,6 +11,7 @@ using GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Requests;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Tests.Fixture.Optimised;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Tests.Resources.DataFiles.AbsenceSchool;
+using GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Tests.Resources.DataFiles.CampusSchool;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Tests.TheoryData;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Tests.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Validators;
@@ -1376,6 +1377,197 @@ public abstract class DataSetsControllerGetQueryTests(DataSetsControllerGetQuery
             Assert.Equal(2, meta.GeographicLevels.Count);
             Assert.Contains(geographicLevels[0], meta.GeographicLevels);
             Assert.Contains(geographicLevels[1], meta.GeographicLevels);
+        }
+    }
+
+    public class CampusQueryTests(DataSetsControllerGetQueryTestsFixture fixture)
+        : DataSetsControllerGetQueryTests(fixture)
+    {
+        private const string AbsenceSchoolDirectory = "AbsenceSchool";
+
+        public override async Task InitializeAsync()
+        {
+            await base.InitializeAsync();
+            fixture.GetTestDataSetVersionPathResolver().Directory = CampusSchoolData.Directory;
+        }
+
+        public override async Task DisposeAsync()
+        {
+            fixture.GetTestDataSetVersionPathResolver().Directory = AbsenceSchoolDirectory;
+            await base.DisposeAsync();
+        }
+
+        private Task<DataSetVersion> SetupCampusDataSetVersion() =>
+            CommonTestDataUtil.SetupDefaultDataSetVersion(
+                fixture.GetPublicDataDbContext(),
+                geographicLevels: [GeographicLevel.Country, GeographicLevel.School, GeographicLevel.Campus]
+            );
+
+        [Fact]
+        public async Task ParentSchool_ReturnsSchoolAndCampusRows()
+        {
+            var dataSetVersion = await SetupCampusDataSetVersion();
+
+            var response = await QueryDataSet(
+                dataSetId: dataSetVersion.DataSetId,
+                indicators: [CampusSchoolData.IndicatorAdmissionNumbers],
+                queryParameters: new Dictionary<string, StringValues> { { "locations.eq", "SCH|urn|130801" } }
+            );
+
+            var viewModel = response.AssertOk<DataSetQueryPaginatedResultsViewModel>(useSystemJson: true);
+
+            // 1 school row and 3 campus rows for each of the 2 time periods
+            Assert.Equal(8, viewModel.Results.Count);
+
+            var meta = GatherQueryResultsMeta(viewModel);
+
+            Assert.Equal(
+                [GeographicLevel.Campus, GeographicLevel.School],
+                meta.GeographicLevels.OrderBy(l => l.ToString())
+            );
+
+            Assert.Equal([CampusSchoolData.LocationSchoolTestCollegeOne], meta.Locations["SCH"]);
+            Assert.Equal(
+                new HashSet<string>
+                {
+                    CampusSchoolData.LocationCampusCollegeOneMainSite,
+                    CampusSchoolData.LocationCampusCollegeOneTownCentre,
+                    CampusSchoolData.LocationCampusCollegeOneUnassigned,
+                },
+                meta.Locations["CAMP"]
+            );
+
+            // Each campus row also identifies its parent school
+            Assert.All(
+                viewModel.Results.Where(r => r.GeographicLevel == GeographicLevel.Campus),
+                result => Assert.Equal(CampusSchoolData.LocationSchoolTestCollegeOne, result.Locations["SCH"])
+            );
+        }
+
+        [Theory]
+        [InlineData("geographicLevels.eq", 6, GeographicLevel.Campus)]
+        [InlineData("geographicLevels.in", 6, GeographicLevel.Campus)]
+        [InlineData("geographicLevels.notEq", 2, GeographicLevel.School)]
+        [InlineData("geographicLevels.notIn", 2, GeographicLevel.School)]
+        public async Task ParentSchoolWithCampusLevelFilter_Returns200(
+            string path,
+            int expectedResults,
+            GeographicLevel expectedLevel
+        )
+        {
+            var dataSetVersion = await SetupCampusDataSetVersion();
+
+            var response = await QueryDataSet(
+                dataSetId: dataSetVersion.DataSetId,
+                indicators: [CampusSchoolData.IndicatorAdmissionNumbers],
+                queryParameters: new Dictionary<string, StringValues>
+                {
+                    { "locations.eq", "SCH|urn|130801" },
+                    { path, GeographicLevel.Campus.GetEnumValue() },
+                }
+            );
+
+            var viewModel = response.AssertOk<DataSetQueryPaginatedResultsViewModel>(useSystemJson: true);
+
+            Assert.Equal(expectedResults, viewModel.Results.Count);
+
+            var meta = GatherQueryResultsMeta(viewModel);
+
+            Assert.Equal([expectedLevel], meta.GeographicLevels);
+        }
+
+        [Theory]
+        [InlineData("geographicLevels.eq", 10)]
+        [InlineData("geographicLevels.notEq", 6)]
+        public async Task CampusLevel_Returns200(string path, int expectedResults)
+        {
+            var dataSetVersion = await SetupCampusDataSetVersion();
+
+            var response = await QueryDataSet(
+                dataSetId: dataSetVersion.DataSetId,
+                indicators: [CampusSchoolData.IndicatorAdmissionNumbers],
+                queryParameters: new Dictionary<string, StringValues>
+                {
+                    { path, GeographicLevel.Campus.GetEnumValue() },
+                }
+            );
+
+            var viewModel = response.AssertOk<DataSetQueryPaginatedResultsViewModel>(useSystemJson: true);
+
+            Assert.Equal(expectedResults, viewModel.Results.Count);
+
+            var meta = GatherQueryResultsMeta(viewModel);
+
+            switch (path)
+            {
+                case "geographicLevels.eq":
+                    Assert.Equal([GeographicLevel.Campus], meta.GeographicLevels);
+                    Assert.Equal(5, meta.Locations["CAMP"].Count);
+                    break;
+                case "geographicLevels.notEq":
+                    Assert.Equal([GeographicLevel.School], meta.GeographicLevels);
+                    Assert.False(meta.Locations.ContainsKey("CAMP"));
+                    break;
+            }
+        }
+
+        [Theory]
+        [InlineData("CAMP|id|" + CampusSchoolData.LocationCampusCollegeOneTownCentre)]
+        [InlineData("CAMP|code|C0281502")]
+        public async Task SingleCampus_Returns200(string locationString)
+        {
+            var dataSetVersion = await SetupCampusDataSetVersion();
+
+            var response = await QueryDataSet(
+                dataSetId: dataSetVersion.DataSetId,
+                indicators: [CampusSchoolData.IndicatorAdmissionNumbers],
+                queryParameters: new Dictionary<string, StringValues> { { "locations.eq", locationString } }
+            );
+
+            var viewModel = response.AssertOk<DataSetQueryPaginatedResultsViewModel>(useSystemJson: true);
+
+            AssertTownCentreCampusResults(viewModel);
+        }
+
+        [Fact]
+        public async Task ManuallyRenamedCampus_OriginalIdReturnsSameRows()
+        {
+            fixture.GetTestDataSetVersionPathResolver().Directory = CampusSchoolData.RenamedDirectory;
+
+            var dataSetVersion = await SetupCampusDataSetVersion();
+
+            var response = await QueryDataSet(
+                dataSetId: dataSetVersion.DataSetId,
+                indicators: [CampusSchoolData.IndicatorAdmissionNumbers],
+                queryParameters: new Dictionary<string, StringValues>
+                {
+                    { "locations.eq", $"CAMP|id|{CampusSchoolData.LocationCampusCollegeOneTownCentre}" },
+                }
+            );
+
+            var viewModel = response.AssertOk<DataSetQueryPaginatedResultsViewModel>(useSystemJson: true);
+
+            AssertTownCentreCampusResults(viewModel);
+        }
+
+        private static void AssertTownCentreCampusResults(DataSetQueryPaginatedResultsViewModel viewModel)
+        {
+            Assert.Equal(2, viewModel.Results.Count);
+
+            Assert.All(
+                viewModel.Results,
+                result =>
+                {
+                    Assert.Equal(GeographicLevel.Campus, result.GeographicLevel);
+                    Assert.Equal(CampusSchoolData.LocationCampusCollegeOneTownCentre, result.Locations["CAMP"]);
+                    Assert.Equal(CampusSchoolData.LocationSchoolTestCollegeOne, result.Locations["SCH"]);
+                }
+            );
+
+            Assert.Equal(
+                ["1102", "2102"],
+                viewModel.Results.Select(r => r.Values[CampusSchoolData.IndicatorAdmissionNumbers]).Order()
+            );
         }
     }
 

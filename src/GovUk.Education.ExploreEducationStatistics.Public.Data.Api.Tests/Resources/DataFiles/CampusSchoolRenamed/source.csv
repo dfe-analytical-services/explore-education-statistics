@@ -1,0 +1,17 @@
+time_period,time_identifier,geographic_level,country_code,country_name,school_laestab,school_urn,school_name,campus_code,campus_name,school_type,admission_numbers
+2023,Calendar year,School,E92000001,England,8604001,130801,Test College One,,,Total,1100
+2023,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,M0281501,Main Site,Total,1101
+2023,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,C0281502,Town Centre Site,Total,1102
+2023,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,S0281500,Unassigned students,Total,1103
+2023,Calendar year,School,E92000001,England,9364002,130802,Test College Two,,,Total,1200
+2023,Calendar year,Campus,E92000001,England,9364002,130802,Test College Two,D0661701,University Centre,Total,1201
+2023,Calendar year,Campus,E92000001,England,9364002,130802,Test College Two,S0661700,Unassigned students,Total,1202
+2023,Calendar year,School,E92000001,England,3304004,130804,Test College Four,,,Total,1300
+2024,Calendar year,School,E92000001,England,8604001,130801,Test College One,,,Total,2100
+2024,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,M0281501,Main Site,Total,2101
+2024,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,C0281502,Town Centre Site,Total,2102
+2024,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,S0281500,Unassigned students,Total,2103
+2024,Calendar year,School,E92000001,England,9364002,130802,Test College Two,,,Total,2200
+2024,Calendar year,Campus,E92000001,England,9364002,130802,Test College Two,D0661701,University Centre,Total,2201
+2024,Calendar year,Campus,E92000001,England,9364002,130802,Test College Two,S0661700,Unassigned students,Total,2202
+2024,Calendar year,School,E92000001,England,3304004,130804,Test College Four,,,Total,2300

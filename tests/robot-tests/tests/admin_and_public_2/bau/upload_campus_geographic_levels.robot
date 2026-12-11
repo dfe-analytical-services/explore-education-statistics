@@ -28,11 +28,11 @@ Navigate to 'Data and files' page
     user waits until h1 is visible    ${PUBLICATION_NAME}
 
 Upload school and campus data file
-    user uploads subject and waits until complete    ${SCHOOL_AND_CAMPUS_SUBJECT_NAME}    school_and_campus.csv
-    ...    school_and_campus.meta.csv    ${FILES_DIR}
+    user uploads subject that passes screening and waits until complete    ${SCHOOL_AND_CAMPUS_SUBJECT_NAME}
+    ...    school_and_campus.csv    school_and_campus.meta.csv    ${FILES_DIR}
 
 Upload mixed data file containing national, local authority, school and campus rows
-    user uploads subject and waits until complete    ${MIXED_SUBJECT_NAME}
+    user uploads subject that passes screening and waits until complete    ${MIXED_SUBJECT_NAME}
     ...    national_la_school_and_campus.csv    national_la_school_and_campus.meta.csv    ${FILES_DIR}
 
 Navigate to 'Content' page preview
