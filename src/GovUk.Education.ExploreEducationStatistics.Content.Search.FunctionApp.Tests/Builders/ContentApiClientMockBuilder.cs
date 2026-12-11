@@ -14,6 +14,7 @@ internal class ContentApiClientMockBuilder
     private Guid[]? _publicationReleaseIds;
     private ReleaseDocumentPublication[]? _releaseDocumentPublications;
     private DataSetDocumentKey[]? _dataSetDocumentKeys;
+    private DataSetDocumentPublication[]? _themeDataSetDocumentPublications;
     private DataSetDocumentPublication[]? _dataSetDocumentPublications;
     private DataSetDocument[]? _releaseDataSetDocuments;
     private DataSetDocument[]? _publicationDataSetDocuments;
@@ -28,7 +29,10 @@ internal class ContentApiClientMockBuilder
 
         _mock
             .Setup(m => m.GetDataSetDocumentPublications(It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(() => _dataSetDocumentPublications ?? []);
+            .ReturnsAsync(
+                (Guid? themeId, CancellationToken _) =>
+                    (themeId is null ? _dataSetDocumentPublications : _themeDataSetDocumentPublications) ?? []
+            );
 
         _mock
             .Setup(m =>
@@ -128,6 +132,14 @@ internal class ContentApiClientMockBuilder
     public ContentApiClientMockBuilder WhereHasDataSetDocumentKeys(params DataSetDocumentKey[] dataSetDocumentKeys)
     {
         _dataSetDocumentKeys = dataSetDocumentKeys;
+        return this;
+    }
+
+    public ContentApiClientMockBuilder WhereThemeHasDataSetDocumentPublications(
+        params DataSetDocumentPublication[] publications
+    )
+    {
+        _themeDataSetDocumentPublications = publications;
         return this;
     }
 
