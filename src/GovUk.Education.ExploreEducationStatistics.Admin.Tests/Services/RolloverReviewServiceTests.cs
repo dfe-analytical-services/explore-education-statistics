@@ -35,16 +35,13 @@ public abstract class RolloverReviewServiceTests
             {
                 var reviewItems = await context.RolloverReviewItems.ToListAsync();
                 Assert.Equal(2, reviewItems.Count);
-                Assert.All(
-                    reviewItems,
-                    reviewItem =>
-                    {
-                        Assert.Equal(ReleaseVersionId, reviewItem.ReleaseVersionId);
-                        Assert.Equal(RolloverReviewItemType.DataBlock, reviewItem.ItemType);
-                        Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
-                        Assert.NotEqual(default, reviewItem.Created);
-                    }
-                );
+                Assert.All(reviewItems, reviewItem =>
+                {
+                    Assert.Equal(ReleaseVersionId, reviewItem.ReleaseVersionId);
+                    Assert.Equal(RolloverReviewItemType.DataBlock, reviewItem.ItemType);
+                    Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
+                    Assert.NotEqual(default, reviewItem.Created);
+                });
                 Assert.Equal(
                     itemWithSource.SourceItemId,
                     Assert.Single(reviewItems, reviewItem => reviewItem.ItemId == itemWithSource.ItemId).SourceItemId

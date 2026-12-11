@@ -1484,16 +1484,13 @@ public abstract class ReleaseRolloverServiceTests
                 // Only the Data files get a review item, not their Metadata files.
                 var reviewItems = await context.RolloverReviewItems.ToListAsync();
                 Assert.Equal(2, reviewItems.Count);
-                Assert.All(
-                    reviewItems,
-                    reviewItem =>
-                    {
-                        Assert.Equal(newReleaseVersionId, reviewItem.ReleaseVersionId);
-                        Assert.Equal(RolloverReviewItemType.DataFile, reviewItem.ItemType);
-                        Assert.Null(reviewItem.SourceItemId);
-                        Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
-                    }
-                );
+                Assert.All(reviewItems, reviewItem =>
+                {
+                    Assert.Equal(newReleaseVersionId, reviewItem.ReleaseVersionId);
+                    Assert.Equal(RolloverReviewItemType.DataFile, reviewItem.ItemType);
+                    Assert.Null(reviewItem.SourceItemId);
+                    Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
+                });
                 Assert.Equal(
                     new[] { templateDataFile1.Id, templateDataFile2.Id }.Order(),
                     reviewItems.Select(reviewItem => reviewItem.ItemId).Order()
@@ -1844,15 +1841,12 @@ public abstract class ReleaseRolloverServiceTests
                 await using var context = InMemoryApplicationDbContext(contentDbContextId);
                 var reviewItems = await context.RolloverReviewItems.ToListAsync();
                 Assert.Equal(3, reviewItems.Count);
-                Assert.All(
-                    reviewItems,
-                    reviewItem =>
-                    {
-                        Assert.Equal(newReleaseVersionId, reviewItem.ReleaseVersionId);
-                        Assert.Equal(RolloverReviewItemType.Footnote, reviewItem.ItemType);
-                        Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
-                    }
-                );
+                Assert.All(reviewItems, reviewItem =>
+                {
+                    Assert.Equal(newReleaseVersionId, reviewItem.ReleaseVersionId);
+                    Assert.Equal(RolloverReviewItemType.Footnote, reviewItem.ItemType);
+                    Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
+                });
                 Assert.Equal(
                     footnoteOnSubjectOnly.Id,
                     Assert

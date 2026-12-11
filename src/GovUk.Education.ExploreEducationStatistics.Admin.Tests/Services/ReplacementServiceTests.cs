@@ -2686,6 +2686,7 @@ public class ReplacementServiceTests
             Id = Guid.NewGuid(),
             Type = FileType.Data,
             SubjectId = originalReleaseSubject.SubjectId,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         var replacementFile = new File
@@ -2694,6 +2695,7 @@ public class ReplacementServiceTests
             Type = FileType.Data,
             SubjectId = replacementReleaseSubject.SubjectId,
             Replacing = originalFile,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         originalFile.ReplacedBy = replacementFile;
@@ -3003,13 +3005,6 @@ public class ReplacementServiceTests
                 }
             );
 
-        var timePeriodService = new Mock<ITimePeriodService>(Strict);
-        timePeriodService
-            .Setup(service => service.GetTimePeriods(replacementReleaseSubject.SubjectId))
-            .ReturnsAsync(
-                new List<(int Year, TimeIdentifier TimeIdentifier)> { (2019, CalendarYear), (2020, CalendarYear) }
-            );
-
         var contentDbContextId = Guid.NewGuid().ToString();
         var statisticsDbContextId = Guid.NewGuid().ToString();
 
@@ -3031,11 +3026,11 @@ public class ReplacementServiceTests
             statisticsDbContext.Filter.AddRange(originalFilter1, replacementFilter1);
             statisticsDbContext.IndicatorGroup.AddRange(originalIndicatorGroup, replacementIndicatorGroup);
             statisticsDbContext.Location.AddRange(originalLocation1, originalLocation2, replacementLocation);
-            statisticsDbContext.Observation.AddRange(
+            statisticsDbContext.Observation.AddRange([
                 new Observation { SubjectId = originalReleaseSubject.SubjectId, Location = originalLocation1 },
                 new Observation { SubjectId = originalReleaseSubject.SubjectId, Location = originalLocation2 },
-                new Observation { SubjectId = replacementReleaseSubject.SubjectId, Location = replacementLocation }
-            );
+                .. CalendarYearObservations(replacementReleaseSubject.SubjectId, replacementLocation, 2019, 2020),
+            ]);
             await statisticsDbContext.SaveChangesAsync();
         }
 
@@ -3076,7 +3071,6 @@ public class ReplacementServiceTests
                 replacementPlanService: BuildReplacementPlanService(
                     contentDbContext,
                     statisticsDbContext,
-                    timePeriodService: timePeriodService.Object,
                     releaseFileRepository: releaseFileRepository.Object
                 )
             );
@@ -3086,7 +3080,7 @@ public class ReplacementServiceTests
                 originalFileId: originalFile.Id
             );
 
-            VerifyAllMocks(privateBlobCacheService, cacheKeyService, releaseVersionService, timePeriodService);
+            VerifyAllMocks(privateBlobCacheService, cacheKeyService, releaseVersionService);
 
             result.AssertRight();
         }
@@ -3487,15 +3481,12 @@ public class ReplacementServiceTests
         var majorAxis = lineChart.Axes?["major"];
         Assert.NotNull(majorAxis);
 
-        Assert.All(
-            majorAxis.DataSets,
-            dataSet =>
-            {
-                Assert.Equal(replacementIds.IndicatorId, dataSet.Indicator);
-                Assert.NotNull(dataSet.Location);
-                Assert.Equal(replacementDerby.Id, dataSet.Location.Value);
-            }
-        );
+        Assert.All(majorAxis.DataSets, dataSet =>
+        {
+            Assert.Equal(replacementIds.IndicatorId, dataSet.Indicator);
+            Assert.NotNull(dataSet.Location);
+            Assert.Equal(replacementDerby.Id, dataSet.Location.Value);
+        });
 
         Assert.Equal(
             [
@@ -4019,6 +4010,7 @@ public class ReplacementServiceTests
             Id = Guid.NewGuid(),
             Type = FileType.Data,
             SubjectId = originalReleaseSubject.SubjectId,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         var replacementFile = new File
@@ -4027,6 +4019,7 @@ public class ReplacementServiceTests
             Type = FileType.Data,
             SubjectId = replacementReleaseSubject.SubjectId,
             Replacing = originalFile,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         originalFile.ReplacedBy = replacementFile;
@@ -4184,13 +4177,6 @@ public class ReplacementServiceTests
         var originalLocations = locationMappings.Select(mapping => mapping.Original).ToList();
         var replacementLocations = locationMappings.Select(mapping => mapping.Replacement).Distinct().ToList();
 
-        var timePeriodService = new Mock<ITimePeriodService>(Strict);
-        timePeriodService
-            .Setup(service => service.GetTimePeriods(replacementReleaseSubject.SubjectId))
-            .ReturnsAsync(
-                new List<(int Year, TimeIdentifier TimeIdentifier)> { (2019, CalendarYear), (2020, CalendarYear) }
-            );
-
         var contentDbContextId = Guid.NewGuid().ToString();
         var statisticsDbContextId = Guid.NewGuid().ToString();
 
@@ -4220,11 +4206,9 @@ public class ReplacementServiceTests
                 })
             );
             statisticsDbContext.Observation.AddRange(
-                replacementLocations.Select(location => new Observation
-                {
-                    SubjectId = replacementReleaseSubject.SubjectId,
-                    Location = location,
-                })
+                replacementLocations.SelectMany(location =>
+                    CalendarYearObservations(replacementReleaseSubject.SubjectId, location, 2019, 2020)
+                )
             );
             await statisticsDbContext.SaveChangesAsync();
         }
@@ -4266,7 +4250,6 @@ public class ReplacementServiceTests
                 replacementPlanService: BuildReplacementPlanService(
                     contentDbContext,
                     statisticsDbContext,
-                    timePeriodService: timePeriodService.Object,
                     releaseFileRepository: releaseFileRepository.Object
                 )
             );
@@ -4276,7 +4259,7 @@ public class ReplacementServiceTests
                 originalFileId: originalFile.Id
             );
 
-            VerifyAllMocks(privateBlobCacheService, cacheKeyService, releaseVersionService, timePeriodService);
+            VerifyAllMocks(privateBlobCacheService, cacheKeyService, releaseVersionService);
 
             result.AssertRight();
         }
