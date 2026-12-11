@@ -410,6 +410,56 @@ describe('ReleaseDataUploadsSection', () => {
         }),
       ).toHaveFocus();
     });
+
+    test('highlights a data file whose imported replacement is in the replacements table', async () => {
+      const replacementDataFile = {
+        ...testDataFiles[0],
+        id: 'data-replacement-1',
+        hasValidReplacementPlan: true,
+      } as ReplacementDataFile;
+
+      releaseDataFileService.getDataFiles.mockResolvedValue([
+        {
+          ...testDataFiles[0],
+          replacedByDataFileId: replacementDataFile.id,
+          replacedByDataFile: replacementDataFile,
+        },
+        testDataFiles[1],
+      ]);
+      releaseDataFileService.getDataFileImportStatus.mockResolvedValue(
+        testCompleteImportStatus,
+      );
+      releaseDataFileService.getDataFile.mockResolvedValue(replacementDataFile);
+      dataReplacementService.getReplacementPlan.mockResolvedValue(
+        testValidReplacementPlan,
+      );
+
+      renderWithTestConfig(
+        <MemoryRouter initialEntries={['/?highlightDataFile=data-1']}>
+          <ReleaseDataUploadsSection
+            publicationId="publication-1"
+            releaseVersionId="release-1"
+            canUpdateRelease
+          />
+        </MemoryRouter>,
+      );
+
+      expect(
+        await screen.findByText('Uploaded data files'),
+      ).toBeInTheDocument();
+
+      const replacementRow = getAllFileTableRows('Data file replacements')[1];
+
+      await waitFor(() => {
+        expect(replacementRow).toHaveClass('highlight');
+      });
+      expect(replacementRow).toHaveAttribute('id', 'data-file-row-data-1');
+      expect(
+        within(replacementRow).getByRole('link', {
+          name: 'View details for Test data 1',
+        }),
+      ).toHaveFocus();
+    });
   });
 
   describe('API upload status', () => {
