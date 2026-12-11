@@ -1,3 +1,5 @@
+import { testRelease } from '@admin/pages/release/__data__/testRelease';
+import { ReleaseVersionContextProvider } from '@admin/pages/release/contexts/ReleaseVersionContext';
 import ReleaseFootnotesPage from '@admin/pages/release/footnotes/ReleaseFootnotesPage';
 import { releaseFootnotesRoute } from '@admin/routes/releaseRoutes';
 import _footnoteService, {
@@ -5,7 +7,8 @@ import _footnoteService, {
   FootnoteMeta,
 } from '@admin/services/footnoteService';
 import _permissionService from '@admin/services/permissionService';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import render from '@common-test/render';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { generatePath } from 'react-router';
@@ -286,7 +289,9 @@ function renderPage() {
       initialUrl={path}
       route={releaseFootnotesRoute.fullPath}
     >
-      <ReleaseFootnotesPage />
+      <ReleaseVersionContextProvider releaseVersion={testRelease}>
+        <ReleaseFootnotesPage />
+      </ReleaseVersionContextProvider>
     </TestRouterRenderer>,
   );
 }

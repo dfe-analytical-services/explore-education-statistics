@@ -26,16 +26,22 @@ import { AuthContextTestProvider, User } from '@admin/contexts/AuthContext';
 import { GlobalPermissions } from '@admin/services/authService';
 import { ReleaseVersionContextProvider } from '@admin/pages/release/contexts/ReleaseVersionContext';
 import { testRelease } from '@admin/pages/release/__data__/testRelease';
+import _releaseVersionService, {
+  ReleaseVersion,
+} from '@admin/services/releaseVersionService';
+import userEvent from '@testing-library/user-event';
 
 jest.mock('@admin/services/releaseDataFileService');
 jest.mock('@admin/services/permissionService');
 jest.mock('@admin/services/dataReplacementService');
 jest.mock('@admin/services/apiDataSetService');
+jest.mock('@admin/services/releaseVersionService');
 
 const releaseDataFileService = jest.mocked(_releaseDataFileService);
 const permissionService = jest.mocked(_permissionService);
 const dataReplacementService = jest.mocked(_dataReplacementService);
 const apiDataSetService = jest.mocked(_apiDataSetService);
+const releaseVersionService = jest.mocked(_releaseVersionService);
 
 describe('ReleaseDataUploadsSection', () => {
   beforeEach(() => {
@@ -2585,6 +2591,123 @@ describe('ReleaseDataUploadsSection', () => {
     });
   });
 
+  describe('rollover review summary', () => {
+    const rolloverRelease: ReleaseVersion = {
+      ...testRelease,
+      rolloverSourceReleaseLabel: 'Academic year 2023/24',
+    };
+
+    const replacementDataFile = {
+      ...testDataFiles[0],
+      id: 'data-replacement-1',
+      hasValidReplacementPlan: true,
+    } as ReplacementDataFile;
+
+    const originalDataFile = {
+      ...testDataFiles[0],
+      replacedByDataFileId: replacementDataFile.id,
+      replacedByDataFile: replacementDataFile,
+    };
+
+    beforeEach(() => {
+      releaseVersionService.getRolloverReviewSummary.mockResolvedValue({
+        dataFilesNeedingReview: 1,
+        dataBlocks: {
+          awaitingDataFile: 0,
+          dataFilesAwaited: 0,
+          readyToValidate: 0,
+        },
+        footnotes: {
+          awaitingDataFile: 0,
+          dataFilesAwaited: 0,
+          readyToValidate: 0,
+        },
+      });
+      releaseDataFileService.getDataFileImportStatus.mockResolvedValue(
+        testCompleteImportStatus,
+      );
+      releaseDataFileService.getDataFile.mockResolvedValue(replacementDataFile);
+      dataReplacementService.getReplacementPlan.mockResolvedValue(
+        testValidReplacementPlan,
+      );
+      dataReplacementService.replaceData.mockResolvedValue();
+    });
+
+    test('refetches the summary after confirming a replacement', async () => {
+      releaseDataFileService.getDataFiles.mockResolvedValue([
+        originalDataFile,
+        testDataFiles[1],
+      ]);
+
+      renderSection();
+
+      const confirmButton = await screen.findByRole('button', {
+        name: 'Confirm replacement for Test data 1',
+      });
+
+      expect(
+        releaseVersionService.getRolloverReviewSummary,
+      ).toHaveBeenCalledTimes(1);
+
+      await userEvent.click(confirmButton);
+
+      await waitFor(() => {
+        expect(
+          releaseVersionService.getRolloverReviewSummary,
+        ).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    test('refetches the summary after confirming all valid replacements', async () => {
+      const replacementDataFile2 = {
+        ...testDataFiles[1],
+        id: 'data-replacement-2',
+        hasValidReplacementPlan: true,
+      } as ReplacementDataFile;
+
+      releaseDataFileService.getDataFiles.mockResolvedValue([
+        originalDataFile,
+        {
+          ...testDataFiles[1],
+          replacedByDataFileId: replacementDataFile2.id,
+          replacedByDataFile: replacementDataFile2,
+        },
+      ]);
+
+      renderSection();
+
+      const confirmAllButton = await screen.findByRole('button', {
+        name: 'Confirm all valid replacements',
+      });
+
+      expect(
+        releaseVersionService.getRolloverReviewSummary,
+      ).toHaveBeenCalledTimes(1);
+
+      await userEvent.click(confirmAllButton);
+
+      await waitFor(() => {
+        expect(
+          releaseVersionService.getRolloverReviewSummary,
+        ).toHaveBeenCalledTimes(2);
+      });
+    });
+
+    function renderSection() {
+      renderWithTestConfig(
+        <MemoryRouter>
+          <ReleaseDataUploadsSection
+            publicationId="publication-1"
+            releaseVersionId="release-1"
+            canUpdateRelease
+          />
+        </MemoryRouter>,
+        testBauUser,
+        rolloverRelease,
+      );
+    }
+  });
+
   function getAllFileTableRows(caption: string) {
     const table = screen.getByRole('table', { name: caption });
 
@@ -2594,6 +2717,7 @@ describe('ReleaseDataUploadsSection', () => {
   function renderWithTestConfig(
     children: React.ReactNode,
     user: User = testBauUser,
+    releaseVersion: ReleaseVersion = testRelease,
   ) {
     const defaultTestConfig = {
       appInsightsKey: '',
@@ -2620,7 +2744,7 @@ describe('ReleaseDataUploadsSection', () => {
     };
     return render(
       <AuthContextTestProvider user={user}>
-        <ReleaseVersionContextProvider releaseVersion={testRelease}>
+        <ReleaseVersionContextProvider releaseVersion={releaseVersion}>
           <TestConfigContextProvider config={defaultTestConfig}>
             {children}
           </TestConfigContextProvider>
