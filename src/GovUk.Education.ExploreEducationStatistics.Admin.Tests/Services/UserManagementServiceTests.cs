@@ -484,6 +484,11 @@ public abstract class UserManagementServiceTests
                 .ReturnsAsync((User?)null);
             userRepository
                 .Setup(mock =>
+                    mock.FindPendingUserInviteByEmail(userToCreate.Email.ToLower(), It.IsAny<CancellationToken>())
+                )
+                .ReturnsAsync((User?)null);
+            userRepository
+                .Setup(mock =>
                     mock.CreateOrUpdate(
                         userToCreate.Email.ToLower(),
                         CreatedById,
@@ -495,6 +500,7 @@ public abstract class UserManagementServiceTests
                 .ReturnsAsync(userToCreate);
 
             var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
+            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.All);
             userPreReleaseRoleRepository
                 .Setup(mock =>
                     mock.CreateManyIfNotExists(
@@ -516,6 +522,7 @@ public abstract class UserManagementServiceTests
                 .ReturnsAsync([]); // Don't actually need to return anything here for the test. Just want to check it was called correctly.
 
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All);
             userPublicationRoleRepository
                 .Setup(mock =>
                     mock.CreateManyIfNotExists(
@@ -616,6 +623,7 @@ public abstract class UserManagementServiceTests
                 .ReturnsAsync(userToCreate);
 
             var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
+            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.All);
             userPreReleaseRoleRepository
                 .Setup(mock =>
                     mock.CreateManyIfNotExists(
@@ -626,6 +634,7 @@ public abstract class UserManagementServiceTests
                 .ReturnsAsync([]); // Don't actually need to return anything here for the test. Just want to check it was called correctly.
 
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All);
             userPublicationRoleRepository
                 .Setup(mock =>
                     mock.CreateManyIfNotExists(
@@ -727,6 +736,11 @@ public abstract class UserManagementServiceTests
                 .ReturnsAsync((User?)null);
             userRepository
                 .Setup(mock =>
+                    mock.FindPendingUserInviteByEmail(userToCreate.Email.ToLower(), It.IsAny<CancellationToken>())
+                )
+                .ReturnsAsync((User?)null);
+            userRepository
+                .Setup(mock =>
                     mock.CreateOrUpdate(
                         userToCreate.Email.ToLower(),
                         CreatedById,
@@ -738,6 +752,7 @@ public abstract class UserManagementServiceTests
                 .ReturnsAsync(userToCreate);
 
             var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
+            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.All);
             // Should only try to create pre-release roles for releases 1 and 2, as releases 3 and 4 belong to
             // publications 3 and 4 which are already having more powerful publication roles created for them.
             userPreReleaseRoleRepository
@@ -763,6 +778,7 @@ public abstract class UserManagementServiceTests
                 .ReturnsAsync([]); // Don't actually need to return anything here for the test. Just want to check it was called correctly.
 
             var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All);
             userPublicationRoleRepository
                 .Setup(mock =>
                     mock.CreateManyIfNotExists(
@@ -824,6 +840,345 @@ public abstract class UserManagementServiceTests
                 invitedUser.Created.AssertEqual(DateTimeOffset.UtcNow);
                 Assert.Equal(CreatedById, invitedUser.CreatedById);
             }
+
+            VerifyAllMocks(
+                userPreReleaseRoleRepository,
+                userPublicationRoleRepository,
+                userRepository,
+                userResourceRoleNotificationService
+            );
+        }
+
+        [Fact]
+        public async Task UserHasExistingPublicationRole_DoesNotCreatePreReleaseRoleForSamePublication()
+        {
+            var globalRoleToSet = GlobalRoles.Role.StandardUser;
+
+            User pendingUser = _dataFixture
+                .DefaultUserWithPendingInvite()
+                .WithCreatedById(CreatedById)
+                .WithRoleId(globalRoleToSet.GetEnumValue());
+
+            var (release1, release2) = _dataFixture.DefaultRelease(publishedVersions: 1).GenerateTuple2();
+
+            var (publication1, publication2) = _dataFixture
+                .DefaultPublication()
+                .ForIndex(0, s => s.SetReleases([release1]))
+                .ForIndex(1, s => s.SetReleases([release2]))
+                .GenerateTuple2();
+
+            var releaseVersion2 = release2.Versions.Single();
+
+            // The user's pending invite already includes a publication role for publication 1
+            UserPublicationRole existingPublicationRole = _dataFixture
+                .DefaultUserPublicationRole()
+                .WithUser(pendingUser)
+                .WithPublication(publication1)
+                .WithRole(PublicationRole.Drafter);
+
+            var userPreReleaseRoles = new List<UserPreReleaseRoleCreateRequest>
+            {
+                // This should be ignored and not created, as the user already has the more powerful
+                // publication role for publication 1
+                new() { ReleaseId = release1.Id },
+                new() { ReleaseId = release2.Id },
+            };
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+
+            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                contentDbContext.Publications.AddRange(publication1, publication2);
+                await contentDbContext.SaveChangesAsync();
+            }
+
+            var userRepository = new Mock<IUserRepository>(Strict);
+            userRepository
+                .Setup(mock => mock.FindActiveUserByEmail(pendingUser.Email.ToLower(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((User?)null);
+            userRepository
+                .Setup(mock =>
+                    mock.CreateOrUpdate(
+                        pendingUser.Email.ToLower(),
+                        CreatedById,
+                        globalRoleToSet,
+                        null,
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync(pendingUser);
+
+            var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
+            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.All);
+            userPreReleaseRoleRepository
+                .Setup(mock =>
+                    mock.CreateManyIfNotExists(
+                        It.Is<HashSet<UserPreReleaseRoleCreateDto>>(l =>
+                            l.Count == 1
+                            && l.Single().UserId == pendingUser.Id
+                            && l.Single().ReleaseVersionId == releaseVersion2.Id
+                        ),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync([]);
+
+            var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All, existingPublicationRole);
+            userPublicationRoleRepository
+                .Setup(mock =>
+                    mock.CreateManyIfNotExists(
+                        Array.Empty<UserPublicationRoleCreateDto>().ToHashSet(),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync([]);
+
+            var userResourceRoleNotificationService = new Mock<IUserResourceRoleNotificationService>(Strict);
+            userResourceRoleNotificationService
+                .Setup(mock => mock.NotifyUserOfInvite(pendingUser.Id, It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+
+            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                var service = SetupService(
+                    contentDbContext: contentDbContext,
+                    userPreReleaseRoleRepository: userPreReleaseRoleRepository.Object,
+                    userPublicationRoleRepository: userPublicationRoleRepository.Object,
+                    userRepository: userRepository.Object,
+                    userResourceRoleNotificationService: userResourceRoleNotificationService.Object
+                );
+
+                var inviteRequest = new UserInviteCreateRequest
+                {
+                    Email = pendingUser.Email,
+                    IsBau = false,
+                    UserPreReleaseRoles = userPreReleaseRoles,
+                    UserPublicationRoles = [],
+                };
+
+                var result = await service.InviteUser(inviteRequest);
+
+                result.AssertRight();
+            }
+
+            VerifyAllMocks(
+                userPreReleaseRoleRepository,
+                userPublicationRoleRepository,
+                userRepository,
+                userResourceRoleNotificationService
+            );
+        }
+
+        [Fact]
+        public async Task NewPublicationRole_RemovesUsersExistingPreReleaseRolesForSamePublication()
+        {
+            var globalRoleToSet = GlobalRoles.Role.StandardUser;
+
+            User pendingUser = _dataFixture
+                .DefaultUserWithPendingInvite()
+                .WithCreatedById(CreatedById)
+                .WithRoleId(globalRoleToSet.GetEnumValue());
+
+            User otherUser = _dataFixture.DefaultUserWithPendingInvite();
+
+            var (release1, release2) = _dataFixture.DefaultRelease(publishedVersions: 1).GenerateTuple2();
+
+            var (publication1, publication2) = _dataFixture
+                .DefaultPublication()
+                .ForIndex(0, s => s.SetReleases([release1]))
+                .ForIndex(1, s => s.SetReleases([release2]))
+                .GenerateTuple2();
+
+            var releaseVersion1 = release1.Versions.Single();
+            var releaseVersion2 = release2.Versions.Single();
+
+            // The user's pending invite already includes pre-release roles for releases in publications 1 and 2
+            var (publication1PreReleaseRole, publication2PreReleaseRole) = _dataFixture
+                .DefaultUserPreReleaseRole()
+                .WithUser(pendingUser)
+                .ForIndex(0, s => s.SetReleaseVersion(releaseVersion1))
+                .ForIndex(1, s => s.SetReleaseVersion(releaseVersion2))
+                .GenerateTuple2();
+
+            // Another user's pre-release role for publication 1, which should be left alone
+            UserPreReleaseRole otherUserPreReleaseRole = _dataFixture
+                .DefaultUserPreReleaseRole()
+                .WithUser(otherUser)
+                .WithReleaseVersion(releaseVersion1);
+
+            var publicationRole = PublicationRole.Approver;
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+
+            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                contentDbContext.Publications.AddRange(publication1, publication2);
+                await contentDbContext.SaveChangesAsync();
+            }
+
+            var userRepository = new Mock<IUserRepository>(Strict);
+            userRepository
+                .Setup(mock => mock.FindActiveUserByEmail(pendingUser.Email.ToLower(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((User?)null);
+            userRepository
+                .Setup(mock =>
+                    mock.CreateOrUpdate(
+                        pendingUser.Email.ToLower(),
+                        CreatedById,
+                        globalRoleToSet,
+                        null,
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync(pendingUser);
+
+            var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
+            userPreReleaseRoleRepository.SetupQuery(
+                ResourceRoleFilter.All,
+                publication1PreReleaseRole,
+                publication2PreReleaseRole,
+                otherUserPreReleaseRole
+            );
+            // Only the user's pre-release role for publication 1 should be removed, as they're now being given the
+            // more powerful publication role for publication 1
+            userPreReleaseRoleRepository
+                .Setup(mock =>
+                    mock.RemoveMany(
+                        It.Is<IEnumerable<UserPreReleaseRole>>(l => l.Single().Id == publication1PreReleaseRole.Id),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .Returns(Task.CompletedTask);
+            userPreReleaseRoleRepository
+                .Setup(mock =>
+                    mock.CreateManyIfNotExists(
+                        Array.Empty<UserPreReleaseRoleCreateDto>().ToHashSet(),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync([]);
+
+            var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.All);
+            userPublicationRoleRepository
+                .Setup(mock =>
+                    mock.CreateManyIfNotExists(
+                        It.Is<HashSet<UserPublicationRoleCreateDto>>(l =>
+                            l.Count == 1
+                            && l.Single().UserId == pendingUser.Id
+                            && l.Single().PublicationId == publication1.Id
+                            && l.Single().Role == publicationRole
+                        ),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync([]);
+
+            var userResourceRoleNotificationService = new Mock<IUserResourceRoleNotificationService>(Strict);
+            userResourceRoleNotificationService
+                .Setup(mock => mock.NotifyUserOfInvite(pendingUser.Id, It.IsAny<CancellationToken>()))
+                .Returns(Task.CompletedTask);
+
+            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                var service = SetupService(
+                    contentDbContext: contentDbContext,
+                    userPreReleaseRoleRepository: userPreReleaseRoleRepository.Object,
+                    userPublicationRoleRepository: userPublicationRoleRepository.Object,
+                    userRepository: userRepository.Object,
+                    userResourceRoleNotificationService: userResourceRoleNotificationService.Object
+                );
+
+                var inviteRequest = new UserInviteCreateRequest
+                {
+                    Email = pendingUser.Email,
+                    IsBau = false,
+                    UserPreReleaseRoles = [],
+                    UserPublicationRoles =
+                    [
+                        new() { PublicationId = publication1.Id, PublicationRole = publicationRole },
+                    ],
+                };
+
+                var result = await service.InviteUser(inviteRequest);
+
+                result.AssertRight();
+            }
+
+            VerifyAllMocks(
+                userPreReleaseRoleRepository,
+                userPublicationRoleRepository,
+                userRepository,
+                userResourceRoleNotificationService
+            );
+        }
+
+        [Fact]
+        public async Task PendingInviteHasApproverRole_RequestingDrafterRoleForSamePublication_ReturnsBadRequest()
+        {
+            User pendingUser = _dataFixture.DefaultUserWithPendingInvite();
+            User otherPendingUser = _dataFixture.DefaultUserWithPendingInvite();
+
+            var (publication1, publication2) = _dataFixture.DefaultPublication().GenerateTuple2();
+
+            // The user's pending invite already includes the more powerful Approver role for publication 1
+            UserPublicationRole existingApproverRole = _dataFixture
+                .DefaultUserPublicationRole()
+                .WithUser(pendingUser)
+                .WithPublication(publication1)
+                .WithRole(PublicationRole.Approver);
+
+            // Another user's Approver role for publication 2, which should not affect this user
+            UserPublicationRole otherUserApproverRole = _dataFixture
+                .DefaultUserPublicationRole()
+                .WithUser(otherPendingUser)
+                .WithPublication(publication2)
+                .WithRole(PublicationRole.Approver);
+
+            var userRepository = new Mock<IUserRepository>(Strict);
+            userRepository
+                .Setup(mock => mock.FindActiveUserByEmail(pendingUser.Email.ToLower(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((User?)null);
+            userRepository
+                .Setup(mock =>
+                    mock.FindPendingUserInviteByEmail(pendingUser.Email.ToLower(), It.IsAny<CancellationToken>())
+                )
+                .ReturnsAsync(pendingUser);
+
+            var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
+            userPublicationRoleRepository.SetupQuery(
+                ResourceRoleFilter.PendingOnly,
+                existingApproverRole,
+                otherUserApproverRole
+            );
+
+            // Strict mocks with no further setups, as nothing should be created, removed or sent
+            var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
+            var userResourceRoleNotificationService = new Mock<IUserResourceRoleNotificationService>(Strict);
+
+            var service = SetupService(
+                userPreReleaseRoleRepository: userPreReleaseRoleRepository.Object,
+                userPublicationRoleRepository: userPublicationRoleRepository.Object,
+                userRepository: userRepository.Object,
+                userResourceRoleNotificationService: userResourceRoleNotificationService.Object
+            );
+
+            var inviteRequest = new UserInviteCreateRequest
+            {
+                Email = pendingUser.Email,
+                IsBau = false,
+                UserPreReleaseRoles = [],
+                UserPublicationRoles =
+                [
+                    new() { PublicationId = publication1.Id, PublicationRole = PublicationRole.Drafter },
+                    new() { PublicationId = publication2.Id, PublicationRole = PublicationRole.Drafter },
+                ],
+            };
+
+            var result = await service.InviteUser(inviteRequest);
+
+            result.AssertBadRequest(ValidationErrorMessages.UserAlreadyHasMorePowerfulRole);
 
             VerifyAllMocks(
                 userPreReleaseRoleRepository,

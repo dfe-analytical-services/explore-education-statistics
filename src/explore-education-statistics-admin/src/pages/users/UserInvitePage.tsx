@@ -3,7 +3,14 @@ import Button from '@common/components/Button';
 import ButtonText from '@common/components/ButtonText';
 import FormProvider from '@common/components/form/FormProvider';
 import Form from '@common/components/form/Form';
-import { mapFieldErrors } from '@common/validation/serverValidations';
+import {
+  hasErrorMessage,
+  isServerValidationError,
+  mapFieldErrors,
+} from '@common/validation/serverValidations';
+import ModalConfirm from '@common/components/ModalConfirm';
+import WarningMessage from '@common/components/WarningMessage';
+import useToggle from '@common/hooks/useToggle';
 import Yup from '@common/validation/yup';
 import publicationQueries from '@admin/queries/publicationQueries';
 import LoadingSpinner from '@common/components/LoadingSpinner';
@@ -61,6 +68,7 @@ const errorMappings = [
 export default function UserInvitePage() {
   const formId = 'inviteUserForm';
   const navigate = useNavigate();
+  const [showDowngradeErrorModal, toggleDowngradeErrorModal] = useToggle(false);
 
   const { data: releases, isLoading: isLoadingReleases } = useQuery(
     releaseQueries.getReleases,
@@ -97,7 +105,22 @@ export default function UserInvitePage() {
       userPublicationRoles,
     };
 
-    await userInvitesService.inviteUser(submission);
+    try {
+      await userInvitesService.inviteUser(submission);
+    } catch (err) {
+      // The user has a pending invite which already gives them the Approver
+      // role on a publication that this invite would make them a Drafter on.
+      // Re-inviting only ever adds roles, so they would stay an Approver.
+      if (
+        isServerValidationError(err) &&
+        hasErrorMessage(err, ['UserAlreadyHasMorePowerfulRole'])
+      ) {
+        toggleDowngradeErrorModal.on();
+        return;
+      }
+
+      throw err;
+    }
 
     navigate(`/administration/users/invites`);
   };
@@ -183,6 +206,22 @@ export default function UserInvitePage() {
             </ButtonGroup>
           </Form>
         </FormProvider>
+
+        <ModalConfirm
+          title="User already has a more powerful role"
+          confirmText="Back to form"
+          showCancel={false}
+          open={showDowngradeErrorModal}
+          onConfirm={toggleDowngradeErrorModal.off}
+          onExit={toggleDowngradeErrorModal.off}
+        >
+          <WarningMessage>
+            This user already has a pending invite with the Approver role on one
+            or more of the publications you have chosen to make them a Drafter
+            on. If you want to downgrade them to Drafter, you will need to
+            cancel their existing invite and invite them again.
+          </WarningMessage>
+        </ModalConfirm>
       </Page>
     </LoadingSpinner>
   );

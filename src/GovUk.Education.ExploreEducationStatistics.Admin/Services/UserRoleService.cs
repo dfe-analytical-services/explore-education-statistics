@@ -202,7 +202,7 @@ public class UserRoleService(
     private async Task RemoveAnyUserPreReleaseRolesForPublication(Guid userId, Guid publicationId)
     {
         var userPreReleaseRolesForPublication = await userPreReleaseRoleRepository
-            .Query()
+            .Query(ResourceRoleFilter.All)
             .WhereForUser(userId)
             .WhereForPublication(publicationId)
             .ToListAsync();
@@ -270,7 +270,7 @@ public class UserRoleService(
     {
         var userPublicationRoles = (
             await userPublicationRoleRepository
-                .Query(ResourceRoleFilter.All)
+                .Query(ResourceRoleFilter.AllButExpired)
                 .WhereForUser(userId)
                 .WhereForPublication(publicationId)
                 .Select(upr => upr.Role)

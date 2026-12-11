@@ -17,17 +17,26 @@ public class EmailTemplateService(
 {
     public Either<ActionResult, Unit> SendInviteEmail(
         string email,
-        HashSet<(string PublicationTitle, string ReleaseTitle)> preReleaseRolesInfo,
+        HashSet<(
+            string PublicationTitle,
+            string ReleaseTitle,
+            Guid PublicationId,
+            Guid ReleaseVersionId
+        )> preReleaseRolesInfo,
         HashSet<(string PublicationTitle, PublicationRole Role)> publicationRolesInfo
     )
     {
         var url = appOptions.Value.Url;
         var template = notifyOptions.Value.InviteWithRolesTemplateId;
 
+        // Each pre-release is listed as a GOV.UK Notify markdown link, so that the publication and release title
+        // is itself the link to the pre-release page, rather than the full URL being displayed.
         var preReleaseList = preReleaseRolesInfo
             .OrderBy(rri => rri.PublicationTitle)
             .ThenBy(rri => rri.ReleaseTitle)
-            .Select(rri => $"* {rri.PublicationTitle}, {rri.ReleaseTitle}")
+            .Select(rri =>
+                $"* [{rri.PublicationTitle}, {rri.ReleaseTitle}]({BuildPreReleaseUrl(url, rri.PublicationId, rri.ReleaseVersionId)})"
+            )
             .ToList();
 
         var publicationRoleList = publicationRolesInfo
@@ -99,7 +108,7 @@ public class EmailTemplateService(
         var url = appOptions.Value.Url;
         var template = notifyOptions.Value.PreReleaseTemplateId;
 
-        var prereleaseUrl = $"{url}/publication/{publicationId}/release/{releaseVersionId}/prerelease/content";
+        var prereleaseUrl = BuildPreReleaseUrl(url, publicationId, releaseVersionId);
 
         var preReleaseWindowStartUkTimeZone = preReleaseWindowStart.ConvertToUkTimeZone();
         var publishScheduledUkTimeZone = publishScheduled.ConvertToUkTimeZone();
@@ -159,6 +168,9 @@ public class EmailTemplateService(
 
         return emailService.SendEmail(email, template, emailValues);
     }
+
+    private static string BuildPreReleaseUrl(string url, Guid publicationId, Guid releaseVersionId) =>
+        $"{url}/publication/{publicationId}/release/{releaseVersionId}/prerelease/content";
 
     private static string FormatTimeForEmail(DateTimeOffset dateTime)
     {
