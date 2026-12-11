@@ -42,7 +42,7 @@ export interface PaginatedListWithAzureFacets<T> extends PaginatedList<T> {
 export type AzureOrderByParam =
   | 'published asc, title asc'
   | 'published desc, title asc'
-  | 'title asc, published asc'
+  | 'title asc, published desc'
   | undefined;
 
 export interface AzurePublicationListRequest {

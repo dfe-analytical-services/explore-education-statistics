@@ -83,7 +83,7 @@ function getSortParam(sortBy: PublicationSortOption): AzureOrderByParam {
     case 'relevance':
       return undefined;
     case 'title':
-      return 'title asc, published asc';
+      return 'title asc, published desc';
     case 'oldest':
       return 'published asc, title asc';
     default:

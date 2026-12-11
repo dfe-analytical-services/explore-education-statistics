@@ -274,7 +274,7 @@ describe('createDataSetListRequest', () => {
       expect(result).toEqual({
         page: 2,
         search: 'test search',
-        orderBy: 'title asc, published asc',
+        orderBy: 'title asc, published desc',
         filter:
           "(search.in(themeId, 'theme-1', '|') or search.in(publicationId, 'pub-3', '|')) and publishingOrganisationIds/any(g: search.in(g, 'organisation-1', '|')) and search.in(releaseType, 'AccreditedOfficialStatistics', '|') and geographicLevelDetails/any(g: search.in(g/code, 'NAT', '|')) and latestData eq true and api/id ne null and api/id ne ''",
       });
