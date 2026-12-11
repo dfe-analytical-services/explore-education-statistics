@@ -140,9 +140,9 @@ public class FootnoteController : ControllerBase
     }
 
     [HttpPatch("releases/{releaseVersionId:guid}/footnotes")]
-    public async Task<ActionResult<Unit>> UpdateFootnotes(Guid releaseVersionId, FootnotesUpdateRequest request)
+    public async Task<ActionResult<Unit>> ReorderFootnotes(Guid releaseVersionId, FootnotesReorderRequest request)
     {
-        return await _footnoteService.UpdateFootnotes(releaseVersionId, request).HandleFailuresOrOk();
+        return await _footnoteService.ReorderFootnotes(releaseVersionId, request).HandleFailuresOrOk();
     }
 
     private static async Task<Dictionary<Guid, FootnotesIndicatorsMetaViewModel>> GetIndicators(IStorageDataSet dataSet)

@@ -36,5 +36,5 @@ public interface IFootnoteService
         IReadOnlySet<Guid> subjectIds
     );
 
-    Task<Either<ActionResult, Unit>> UpdateFootnotes(Guid releaseVersionId, FootnotesUpdateRequest request);
+    Task<Either<ActionResult, Unit>> ReorderFootnotes(Guid releaseVersionId, FootnotesReorderRequest request);
 }

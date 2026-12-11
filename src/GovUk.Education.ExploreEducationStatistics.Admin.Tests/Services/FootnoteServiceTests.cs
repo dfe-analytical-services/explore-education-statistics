@@ -27,6 +27,7 @@ using static GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils.MockU
 using static GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Utils.StatisticsDbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils.StorageDataSetTestUtils;
 using static Moq.MockBehavior;
+using DataImportStatus = GovUk.Education.ExploreEducationStatistics.Content.Model.DataImportStatus;
 using DataStorageVersion = GovUk.Education.ExploreEducationStatistics.Content.Model.DataStorageVersion;
 using File = GovUk.Education.ExploreEducationStatistics.Content.Model.File;
 using RolloverReviewItem = GovUk.Education.ExploreEducationStatistics.Content.Model.RolloverReviewItem;
@@ -1462,6 +1463,192 @@ public class FootnoteServiceTests
     }
 
     [Fact]
+    public async Task CreateFootnote_NoSubjectsFiltersOrIndicators_ReturnsValidationResult()
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await SeedDatabase(contextId, releaseVersion);
+
+        var result = await CreateFootnoteWithConfiguration(releaseVersion.Id, contextId);
+
+        result.AssertBadRequestWithErrorViewModels([
+            ValidationMessages.GenerateErrorFootnoteMustHaveSubjectsFiltersOrIndicators(),
+        ]);
+    }
+
+    [Fact]
+    public async Task UpdateFootnote_NoSubjectsFiltersOrIndicators_ReturnsValidationResult()
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+        var footnote = _fixture.DefaultFootnote().WithReleaseVersion(releaseVersion).Generate();
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await SeedDatabase(contextId, releaseVersion, footnotes: ListOf(footnote));
+
+        var result = await UpdateFootnoteWithConfiguration(releaseVersion.Id, footnote.Id, contextId);
+
+        result.AssertBadRequestWithErrorViewModels([
+            ValidationMessages.GenerateErrorFootnoteMustHaveSubjectsFiltersOrIndicators(),
+        ]);
+    }
+
+    [Theory]
+    [InlineData(DataImportStatus.STAGE_2, false)]
+    [InlineData(DataImportStatus.COMPLETE, true)]
+    public async Task CreateFootnote_SubjectImportIncompleteOrReplacing_ReturnsValidationResult(
+        DataImportStatus importStatus,
+        bool isReplacement
+    )
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+        var subject = _fixture.DefaultSubject().Generate();
+        var releaseSubject = _fixture
+            .DefaultReleaseSubject()
+            .WithReleaseVersion(releaseVersion)
+            .WithSubject(subject)
+            .Generate();
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await SeedDatabase(
+            contextId,
+            releaseVersion,
+            subjects: ListOf(subject),
+            releaseSubjects: ListOf(releaseSubject),
+            importStatus: importStatus,
+            replacingId: isReplacement ? Guid.NewGuid() : null
+        );
+
+        var result = await CreateFootnoteWithConfiguration(releaseVersion.Id, contextId, subjectIds: SetOf(subject.Id));
+
+        result.AssertBadRequestWithErrorViewModels([
+            ValidationMessages.GenerateErrorFootnoteSubjectNotAttachedToRelease(releaseVersion.Id, [subject.Id]),
+        ]);
+    }
+
+    [Theory]
+    [InlineData(DataImportStatus.STAGE_2, false)]
+    [InlineData(DataImportStatus.COMPLETE, true)]
+    public async Task CreateFootnote_FilterOfSubjectImportIncompleteOrReplacing_ReturnsValidationResult(
+        DataImportStatus importStatus,
+        bool isReplacement
+    )
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+        var filter = _fixture.DefaultFilter().Generate();
+        var subject = _fixture.DefaultSubject().WithFilters(ListOf(filter)).Generate();
+        var releaseSubject = _fixture
+            .DefaultReleaseSubject()
+            .WithReleaseVersion(releaseVersion)
+            .WithSubject(subject)
+            .Generate();
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await SeedDatabase(
+            contextId,
+            releaseVersion,
+            subjects: ListOf(subject),
+            releaseSubjects: ListOf(releaseSubject),
+            importStatus: importStatus,
+            replacingId: isReplacement ? Guid.NewGuid() : null
+        );
+
+        var result = await CreateFootnoteWithConfiguration(releaseVersion.Id, contextId, filterIds: SetOf(filter.Id));
+
+        result.AssertBadRequestWithErrorViewModels([
+            ValidationMessages.GenerateErrorFootnoteFilterOrIndicatorNotAttachedToRelease(
+                releaseVersion.Id,
+                unlinkedFilterIds: [filter.Id],
+                unlinkedFilterGroupIds: [],
+                unlinkedFilterItemIds: [],
+                unlinkedIndicatorIds: []
+            ),
+        ]);
+    }
+
+    [Theory]
+    [InlineData(DataImportStatus.STAGE_2, false)]
+    [InlineData(DataImportStatus.COMPLETE, true)]
+    public async Task UpdateFootnote_SubjectImportIncompleteOrReplacing_ReturnsValidationResult(
+        DataImportStatus importStatus,
+        bool isReplacement
+    )
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+        var footnote = _fixture.DefaultFootnote().WithReleaseVersion(releaseVersion).Generate();
+        var subject = _fixture.DefaultSubject().Generate();
+        var releaseSubject = _fixture
+            .DefaultReleaseSubject()
+            .WithReleaseVersion(releaseVersion)
+            .WithSubject(subject)
+            .Generate();
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await SeedDatabase(
+            contextId,
+            releaseVersion,
+            subjects: ListOf(subject),
+            releaseSubjects: ListOf(releaseSubject),
+            footnotes: ListOf(footnote),
+            importStatus: importStatus,
+            replacingId: isReplacement ? Guid.NewGuid() : null
+        );
+
+        var result = await UpdateFootnoteWithConfiguration(
+            releaseVersion.Id,
+            footnote.Id,
+            contextId,
+            subjectIds: SetOf(subject.Id)
+        );
+
+        result.AssertBadRequestWithErrorViewModels([
+            ValidationMessages.GenerateErrorFootnoteSubjectNotAttachedToRelease(releaseVersion.Id, [subject.Id]),
+        ]);
+    }
+
+    [Fact]
+    public async Task CreateFootnote_SubjectBeingReplaced_CreatesFootnoteWithCorrectLinks()
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+        var (subject, replacementSubject) = _fixture.DefaultSubject().GenerateTuple2();
+        var (releaseSubject, replacementReleaseSubject) = _fixture
+            .DefaultReleaseSubject()
+            .WithReleaseVersion(releaseVersion)
+            .WithSubjects([subject, replacementSubject])
+            .GenerateTuple2();
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await SeedDatabase(
+            contextId,
+            releaseVersion,
+            subjects: ListOf(subject, replacementSubject),
+            releaseSubjects: ListOf(releaseSubject, replacementReleaseSubject)
+        );
+
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            var originalFile = await contentDbContext.Files.SingleAsync(file => file.SubjectId == subject.Id);
+            var replacementFile = await contentDbContext.Files.SingleAsync(file =>
+                file.SubjectId == replacementSubject.Id
+            );
+            originalFile.ReplacedById = replacementFile.Id;
+            replacementFile.ReplacingId = originalFile.Id;
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        var result = await CreateFootnoteWithConfiguration(releaseVersion.Id, contextId, subjectIds: SetOf(subject.Id));
+
+        var footnote = result.AssertRight();
+        Assert.Equal(subject.Id, Assert.Single(footnote.Subjects).SubjectId);
+    }
+
+    [Fact]
     public async Task CreateFootnote_MultipleFootnotesHaveExpectedOrder()
     {
         var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
@@ -1497,6 +1684,7 @@ public class FootnoteServiceTests
                     .WithRelease(_fixture.DefaultRelease())
                     .Generate()
             );
+            AddDataFiles(contentDbContext, releaseVersion.Id, [releaseSubject.Subject], attachToReleaseVersion: true);
             await contentDbContext.SaveChangesAsync();
         }
 
@@ -1988,17 +2176,7 @@ public class FootnoteServiceTests
                     .WithRelease(_fixture.DefaultRelease())
                     .Generate()
             );
-            contentDbContext.Files.Add(
-                new File
-                {
-                    Id = Guid.NewGuid(),
-                    RootPath = Guid.NewGuid(),
-                    Filename = "data.csv",
-                    Type = FileType.Data,
-                    SubjectId = releaseSubject.SubjectId,
-                    DataStorageVersion = DataStorageVersion.StatsDB,
-                }
-            );
+            AddDataFiles(contentDbContext, releaseVersion.Id, [releaseSubject.Subject], attachToReleaseVersion: true);
             await contentDbContext.SaveChangesAsync();
         }
 
@@ -2096,7 +2274,24 @@ public class FootnoteServiceTests
             )
             .Generate();
 
-        var footnote = _fixture.DefaultFootnote().WithReleaseVersion(releaseVersion).WithOrder(1).Generate();
+        var otherReleaseSubject = _fixture
+            .DefaultReleaseSubject()
+            .WithReleaseVersion(releaseVersion)
+            .WithSubject(_fixture.DefaultSubject())
+            .Generate();
+
+        var subject = releaseSubject.Subject;
+
+        var footnote = _fixture
+            .DefaultFootnote()
+            .WithReleaseVersion(releaseVersion)
+            .WithOrder(1)
+            .WithFilters([subject.Filters[0]])
+            .WithFilterGroups([subject.Filters[1].FilterGroups[0]])
+            .WithFilterItems([subject.Filters[2].FilterGroups[0].FilterItems[0]])
+            .WithIndicators([subject.IndicatorGroups[0].Indicators[0]])
+            .WithSubjects([otherReleaseSubject.Subject])
+            .Generate();
 
         var contextId = Guid.NewGuid().ToString();
 
@@ -2104,7 +2299,7 @@ public class FootnoteServiceTests
         await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
         {
             statisticsDbContext.ReleaseVersion.Add(releaseVersion);
-            statisticsDbContext.ReleaseSubject.AddRange(releaseSubject);
+            statisticsDbContext.ReleaseSubject.AddRange(releaseSubject, otherReleaseSubject);
             statisticsDbContext.Footnote.Add(footnote);
             await statisticsDbContext.SaveChangesAsync();
 
@@ -2114,6 +2309,12 @@ public class FootnoteServiceTests
                     .WithId(releaseVersion.Id)
                     .WithRelease(_fixture.DefaultRelease())
                     .Generate()
+            );
+            AddDataFiles(
+                contentDbContext,
+                releaseVersion.Id,
+                [releaseSubject.Subject, otherReleaseSubject.Subject],
+                attachToReleaseVersion: true
             );
             await contentDbContext.SaveChangesAsync();
         }
@@ -2139,7 +2340,7 @@ public class FootnoteServiceTests
                 filterGroupIds: SetOf<Guid>(),
                 filterItemIds: SetOf<Guid>(),
                 indicatorIds: SetOf<Guid>(),
-                subjectIds: SetOf<Guid>()
+                subjectIds: SetOf(otherReleaseSubject.Subject.Id)
             );
 
             result.AssertRight();
@@ -2155,7 +2356,10 @@ public class FootnoteServiceTests
             Assert.Equal(1, savedFootnote.Order);
             Assert.Equal(releaseVersion.Id, savedFootnote.ReleaseVersionId);
 
-            Assert.Empty(statisticsDbContext.SubjectFootnote);
+            var savedSubjectFootnote = Assert.Single(statisticsDbContext.SubjectFootnote);
+            Assert.Equal(otherReleaseSubject.Subject.Id, savedSubjectFootnote.SubjectId);
+            Assert.Equal(footnote.Id, savedSubjectFootnote.FootnoteId);
+
             Assert.Empty(statisticsDbContext.FilterFootnote);
             Assert.Empty(statisticsDbContext.FilterGroupFootnote);
             Assert.Empty(statisticsDbContext.FilterItemFootnote);
@@ -2218,17 +2422,7 @@ public class FootnoteServiceTests
                     .WithRelease(_fixture.DefaultRelease())
                     .Generate()
             );
-            contentDbContext.Files.Add(
-                new File
-                {
-                    Id = Guid.NewGuid(),
-                    RootPath = Guid.NewGuid(),
-                    Filename = "data.csv",
-                    Type = FileType.Data,
-                    SubjectId = releaseSubject.SubjectId,
-                    DataStorageVersion = DataStorageVersion.StatsDB,
-                }
-            );
+            AddDataFiles(contentDbContext, releaseVersion.Id, [subject], attachToReleaseVersion: true);
             await contentDbContext.SaveChangesAsync();
         }
 
@@ -2354,16 +2548,11 @@ public class FootnoteServiceTests
                     .WithRelease(_fixture.DefaultRelease())
                     .Generate()
             );
-            contentDbContext.Files.AddRange(
-                releaseSubjects.Select(releaseSubject => new File
-                {
-                    Id = Guid.NewGuid(),
-                    RootPath = Guid.NewGuid(),
-                    Filename = "data.csv",
-                    Type = FileType.Data,
-                    SubjectId = releaseSubject.SubjectId,
-                    DataStorageVersion = DataStorageVersion.StatsDB,
-                })
+            AddDataFiles(
+                contentDbContext,
+                releaseVersion.Id,
+                [subject, otherSubject1, otherSubject2],
+                attachToReleaseVersion: true
             );
             await contentDbContext.SaveChangesAsync();
         }
@@ -2533,7 +2722,7 @@ public class FootnoteServiceTests
     }
 
     [Fact]
-    public async Task UpdateFootnotes()
+    public async Task ReorderFootnotes()
     {
         var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
 
@@ -2587,12 +2776,12 @@ public class FootnoteServiceTests
             );
 
             // Create a request with identical footnotes but in a new order
-            var request = new FootnotesUpdateRequest
+            var request = new FootnotesReorderRequest
             {
                 FootnoteIds = ListOf(footnotes[2].Id, footnotes[0].Id, footnotes[1].Id),
             };
 
-            var result = await service.UpdateFootnotes(releaseVersion.Id, request);
+            var result = await service.ReorderFootnotes(releaseVersion.Id, request);
 
             VerifyAllMocks(dataBlockService);
 
@@ -2616,7 +2805,7 @@ public class FootnoteServiceTests
     }
 
     [Fact]
-    public async Task UpdateFootnotes_ReleaseNotFound()
+    public async Task ReorderFootnotes_ReleaseNotFound()
     {
         var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
 
@@ -2659,9 +2848,9 @@ public class FootnoteServiceTests
             );
 
             // Attempt to update the footnotes but use a different release id
-            var result = await service.UpdateFootnotes(
+            var result = await service.ReorderFootnotes(
                 Guid.NewGuid(),
-                new FootnotesUpdateRequest { FootnoteIds = ListOf(footnotes[0].Id, footnotes[1].Id) }
+                new FootnotesReorderRequest { FootnoteIds = ListOf(footnotes[0].Id, footnotes[1].Id) }
             );
 
             result.AssertNotFound();
@@ -2681,7 +2870,7 @@ public class FootnoteServiceTests
     }
 
     [Fact]
-    public async Task UpdateFootnotes_FootnoteMissing()
+    public async Task ReorderFootnotes_FootnoteMissing()
     {
         var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
 
@@ -2730,9 +2919,9 @@ public class FootnoteServiceTests
             );
 
             // Request has the first footnote id missing
-            var request = new FootnotesUpdateRequest { FootnoteIds = ListOf(footnotes[1].Id) };
+            var request = new FootnotesReorderRequest { FootnoteIds = ListOf(footnotes[1].Id) };
 
-            var result = await service.UpdateFootnotes(releaseVersion.Id, request);
+            var result = await service.ReorderFootnotes(releaseVersion.Id, request);
 
             result.AssertBadRequest(FootnotesDifferFromReleaseFootnotes);
         }
@@ -2751,7 +2940,7 @@ public class FootnoteServiceTests
     }
 
     [Fact]
-    public async Task UpdateFootnotes_FootnoteNotForRelease()
+    public async Task ReorderFootnotes_FootnoteNotForRelease()
     {
         var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
 
@@ -2800,12 +2989,12 @@ public class FootnoteServiceTests
             );
 
             // Request has a footnote id not for this release
-            var request = new FootnotesUpdateRequest
+            var request = new FootnotesReorderRequest
             {
                 FootnoteIds = ListOf(footnotes[1].Id, footnotes[0].Id, Guid.NewGuid()),
             };
 
-            var result = await service.UpdateFootnotes(releaseVersion.Id, request);
+            var result = await service.ReorderFootnotes(releaseVersion.Id, request);
 
             result.AssertBadRequest(FootnotesDifferFromReleaseFootnotes);
         }
@@ -2828,7 +3017,9 @@ public class FootnoteServiceTests
         ReleaseVersion releaseVersion,
         IReadOnlyList<Subject>? subjects = null,
         IReadOnlyList<ReleaseSubject>? releaseSubjects = null,
-        IReadOnlyList<Footnote>? footnotes = null
+        IReadOnlyList<Footnote>? footnotes = null,
+        DataImportStatus importStatus = DataImportStatus.COMPLETE,
+        Guid? replacingId = null
     )
     {
         await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
@@ -2863,20 +3054,63 @@ public class FootnoteServiceTests
 
             if (!subjects.IsNullOrEmpty())
             {
-                contentDbContext.Files.AddRange(
-                    subjects!.Select(subject => new File
-                    {
-                        Id = Guid.NewGuid(),
-                        RootPath = Guid.NewGuid(),
-                        Filename = "data.csv",
-                        Type = FileType.Data,
-                        SubjectId = subject.Id,
-                        DataStorageVersion = DataStorageVersion.StatsDB,
-                    })
+                var releaseVersionSubjectIds = (releaseSubjects ?? [])
+                    .Where(releaseSubject => releaseSubject.ReleaseVersionId == releaseVersion.Id)
+                    .Select(releaseSubject => releaseSubject.SubjectId)
+                    .ToHashSet();
+
+                AddDataFiles(
+                    contentDbContext,
+                    releaseVersion.Id,
+                    subjects!.Where(subject => !releaseVersionSubjectIds.Contains(subject.Id))
+                );
+                AddDataFiles(
+                    contentDbContext,
+                    releaseVersion.Id,
+                    subjects!.Where(subject => releaseVersionSubjectIds.Contains(subject.Id)),
+                    attachToReleaseVersion: true,
+                    importStatus: importStatus,
+                    replacingId: replacingId
                 );
             }
 
             await contentDbContext.SaveChangesAsync();
+        }
+    }
+
+    private void AddDataFiles(
+        ContentDbContext contentDbContext,
+        Guid releaseVersionId,
+        IEnumerable<Subject> subjects,
+        bool attachToReleaseVersion = false,
+        DataImportStatus importStatus = DataImportStatus.COMPLETE,
+        Guid? replacingId = null
+    )
+    {
+        foreach (var subject in subjects)
+        {
+            var file = new File
+            {
+                Id = Guid.NewGuid(),
+                RootPath = Guid.NewGuid(),
+                Filename = "data.csv",
+                Type = FileType.Data,
+                SubjectId = subject.Id,
+                DataStorageVersion = DataStorageVersion.StatsDB,
+                ReplacingId = replacingId,
+            };
+
+            contentDbContext.Files.Add(file);
+
+            if (attachToReleaseVersion)
+            {
+                contentDbContext.ReleaseFiles.Add(
+                    _fixture.DefaultReleaseFile().WithReleaseVersionId(releaseVersionId).WithFile(file).Generate()
+                );
+                contentDbContext.DataImports.Add(
+                    _fixture.DefaultDataImport().WithFile(file).WithStatus(importStatus).Generate()
+                );
+            }
         }
     }
 
@@ -2972,8 +3206,6 @@ public class FootnoteServiceTests
         IPersistenceHelper<ContentDbContext>? contentPersistenceHelper = null,
         IUserService? userService = null,
         IDataBlockService? dataBlockService = null,
-        IReleaseSubjectRepository? releaseSubjectRepository = null,
-        IPersistenceHelper<StatisticsDbContext>? statisticsPersistenceHelper = null,
         IStorageDataSetResolver? storageDataSetResolver = null,
         IRolloverReviewService? rolloverReviewService = null
     )
@@ -2984,12 +3216,11 @@ public class FootnoteServiceTests
 
         return new FootnoteService(
             statisticsDbContext,
+            contentContext,
             contentPersistenceHelper ?? new PersistenceHelper<ContentDbContext>(contentContext),
             userService ?? AlwaysTrueUserService().Object,
             dataBlockService ?? Mock.Of<IDataBlockService>(Strict),
             footnoteRepository,
-            releaseSubjectRepository ?? new ReleaseSubjectRepository(statisticsDbContext),
-            statisticsPersistenceHelper ?? new PersistenceHelper<StatisticsDbContext>(statisticsDbContext),
             storageDataSetResolver ?? BuildStorageDataSetResolver(contentContext, statisticsDbContext),
             rolloverReviewService
                 ?? (
