@@ -141,7 +141,7 @@ public class FootnoteService : IFootnoteService
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(_ =>
-                HydrateFootnote(_statisticsDbContext.Footnote)
+                GetBaseFootnoteQuery()
                     .SingleOrNotFoundAsync(footnote =>
                         footnote.Id == footnoteId && footnote.ReleaseVersionId == releaseVersionId
                     )
@@ -208,17 +208,7 @@ public class FootnoteService : IFootnoteService
         return _contentPersistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanViewReleaseVersion)
-            .OnSuccess<ActionResult, ReleaseVersion, Footnote>(async release =>
-            {
-                var footnote = await _footnoteRepository.GetFootnote(footnoteId);
-
-                if (footnote.ReleaseVersionId != release.Id)
-                {
-                    return new NotFoundResult();
-                }
-
-                return footnote;
-            });
+            .OnSuccess(_ => _footnoteRepository.GetFootnote(releaseVersionId, footnoteId).OrNotFound());
     }
 
     public async Task<Either<ActionResult, List<Footnote>>> GetFootnotes(Guid releaseVersionId)
@@ -229,14 +219,14 @@ public class FootnoteService : IFootnoteService
             .OnSuccess(async _ => await _footnoteRepository.GetFootnotes(releaseVersionId));
     }
 
-    private static IQueryable<Footnote> HydrateFootnote(IQueryable<Footnote> query)
+    private IQueryable<Footnote> GetBaseFootnoteQuery()
     {
-        return query
-            .Include(f => f.Filters)
-            .Include(f => f.FilterGroups)
-            .Include(f => f.FilterItems)
-            .Include(f => f.Indicators)
-            .Include(f => f.Subjects);
+        return _statisticsDbContext
+            .Footnote.Include(footnote => footnote.Filters)
+            .Include(footnote => footnote.FilterGroups)
+            .Include(footnote => footnote.FilterItems)
+            .Include(footnote => footnote.Indicators)
+            .Include(footnote => footnote.Subjects);
     }
 
     private async Task<Either<ActionResult, Unit>> ValidateFootnoteIdsForRelease(

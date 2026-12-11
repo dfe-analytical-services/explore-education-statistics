@@ -19,6 +19,7 @@ using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interface
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Fixtures;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.DbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationErrorMessages;
@@ -1659,6 +1660,32 @@ public abstract class ReleaseRolloverServiceTests
                 )
                 .Generate();
 
+            var replacementSubject = _dataFixture.DefaultSubject().Generate();
+
+            var sourceDataReleaseFiles = new[] { subject1, subject2 }
+                .SelectMany(subject =>
+                    new[] { FileType.Data, FileType.Metadata }.Select(fileType =>
+                        _dataFixture
+                            .DefaultReleaseFile()
+                            .WithReleaseVersion(sourceReleaseVersion)
+                            .WithFile(_dataFixture.DefaultFile(fileType).WithSubjectId(subject.Id))
+                            .Generate()
+                    )
+                )
+                .Append(
+                    _dataFixture
+                        .DefaultReleaseFile()
+                        .WithReleaseVersion(sourceReleaseVersion)
+                        .WithFile(
+                            _dataFixture
+                                .DefaultFile(FileType.Data)
+                                .WithSubjectId(replacementSubject.Id)
+                                .WithReplacingId(Guid.NewGuid())
+                        )
+                        .Generate()
+                )
+                .ToList();
+
             // Linked directly to just one subject - no filters/indicators at all.
             var footnoteOnSubjectOnly = _dataFixture
                 .DefaultFootnote()
@@ -1686,7 +1713,15 @@ public abstract class ReleaseRolloverServiceTests
                 .WithReleaseVersionId(sourceReleaseVersion.Id)
                 .WithContent("Shared footnote")
                 .WithOrder(2)
-                .WithSubjects([subject1, subject2])
+                .WithSubjects([subject1, subject2, replacementSubject])
+                .Generate();
+
+            var footnoteOnReplacementSubjectOnly = _dataFixture
+                .DefaultFootnote()
+                .WithReleaseVersionId(sourceReleaseVersion.Id)
+                .WithContent("Replacement subject footnote")
+                .WithOrder(3)
+                .WithSubjects([replacementSubject])
                 .Generate();
 
             var contentDbContextId = Guid.NewGuid().ToString();
@@ -1697,6 +1732,7 @@ public abstract class ReleaseRolloverServiceTests
                 context.Publications.Add(publication);
                 context.Releases.Add(sourceRelease);
                 context.ReleaseVersions.Add(sourceReleaseVersion);
+                context.ReleaseFiles.AddRange(sourceDataReleaseFiles);
                 await context.SaveChangesAsync();
             }
 
@@ -1709,7 +1745,7 @@ public abstract class ReleaseRolloverServiceTests
                         PublicationId = publication.Id,
                     }
                 );
-                statisticsDbContext.Subject.AddRange(subject1, subject2);
+                statisticsDbContext.Subject.AddRange(subject1, subject2, replacementSubject);
                 statisticsDbContext.ReleaseSubject.AddRange(
                     new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseSubject
                     {
@@ -1720,12 +1756,18 @@ public abstract class ReleaseRolloverServiceTests
                     {
                         ReleaseVersionId = sourceReleaseVersion.Id,
                         SubjectId = subject2.Id,
+                    },
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseSubject
+                    {
+                        ReleaseVersionId = sourceReleaseVersion.Id,
+                        SubjectId = replacementSubject.Id,
                     }
                 );
                 statisticsDbContext.Footnote.AddRange(
                     footnoteOnSubjectOnly,
                     footnoteOnFilterAndIndicator,
-                    footnoteSharedAcrossSubjects
+                    footnoteSharedAcrossSubjects,
+                    footnoteOnReplacementSubjectOnly
                 );
                 await statisticsDbContext.SaveChangesAsync();
             }
@@ -1769,7 +1811,7 @@ public abstract class ReleaseRolloverServiceTests
                     .Where(footnote => footnote.ReleaseVersionId == newReleaseVersionId)
                     .ToListAsync();
 
-                // Exactly 3, not 4 - confirms the shared footnote was only copied once.
+                // Exactly 3 - the shared footnote is copied once and the replacement subject's footnote isn't copied.
                 Assert.Equal(3, newFootnotes.Count);
 
                 var newSubjectOnlyFootnote = Assert.Single(newFootnotes, footnote =>
@@ -1839,7 +1881,9 @@ public abstract class ReleaseRolloverServiceTests
                 );
 
                 await using var context = InMemoryApplicationDbContext(contentDbContextId);
-                var reviewItems = await context.RolloverReviewItems.ToListAsync();
+                var reviewItems = await context
+                    .RolloverReviewItems.Where(reviewItem => reviewItem.ItemType == RolloverReviewItemType.Footnote)
+                    .ToListAsync();
                 Assert.Equal(3, reviewItems.Count);
                 Assert.All(reviewItems, reviewItem =>
                 {
@@ -2018,7 +2062,8 @@ public abstract class ReleaseRolloverServiceTests
             appOptions: new AppOptions { EnableReleaseRollover = enableReleaseRollover }.ToOptionsWrapper(),
             context: contentDbContext,
             statisticsDbContext: effectiveStatisticsDbContext,
-            footnoteRepository: footnoteRepository ?? new FootnoteRepository(effectiveStatisticsDbContext),
+            footnoteRepository: footnoteRepository
+                ?? new FootnoteRepository(effectiveStatisticsDbContext, Mock.Of<ILogger<FootnoteRepository>>()),
             rolloverReviewService: new RolloverReviewService(contentDbContext),
             userService: userService.Object,
             releaseVersionService: releaseVersionService ?? Mock.Of<IReleaseVersionService>(Strict),

@@ -10,6 +10,7 @@ using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using Xunit;
+using static GovUk.Education.ExploreEducationStatistics.Common.Services.CollectionUtils;
 using static GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Utils.StatisticsDbUtils;
 
 namespace GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services;
@@ -64,6 +65,48 @@ public class ReleaseDataSetServiceTests
             Assert.Single(subjects);
             Assert.Equal(subject.Id, subjects[0].Id);
             Assert.True(subjects[0].SoftDeleted);
+        }
+    }
+
+    [Fact]
+    public async Task Delete_FootnoteDeletionFails_KeepsReleaseSubject()
+    {
+        var subject = _fixture.DefaultSubject().Generate();
+
+        var releaseSubject = new ReleaseSubject
+        {
+            ReleaseVersion = _fixture.DefaultStatsReleaseVersion(),
+            Subject = subject,
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            await statisticsDbContext.Subject.AddRangeAsync(subject);
+            await statisticsDbContext.ReleaseSubject.AddRangeAsync(releaseSubject);
+            await statisticsDbContext.SaveChangesAsync();
+        }
+
+        var footnoteRepository = new Mock<IFootnoteRepository>(MockBehavior.Strict);
+
+        footnoteRepository
+            .Setup(mock => mock.DeleteFootnotesBySubject(releaseSubject.ReleaseVersionId, releaseSubject.SubjectId))
+            .ThrowsAsync(new Exception("Footnote deletion failed"));
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            var service = BuildService(statisticsDbContext, footnoteRepository: footnoteRepository.Object);
+
+            await Assert.ThrowsAsync<Exception>(() =>
+                service.Delete(releaseVersionId: releaseSubject.ReleaseVersionId, subjectId: releaseSubject.SubjectId)
+            );
+        }
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            var remainingReleaseSubject = Assert.Single(statisticsDbContext.ReleaseSubject);
+            Assert.Equal(releaseSubject.SubjectId, remainingReleaseSubject.SubjectId);
         }
     }
 
@@ -357,6 +400,59 @@ public class ReleaseDataSetServiceTests
             var subjects = statisticsDbContext.Subject.IgnoreQueryFilters().ToList();
             Assert.Equal(2, subjects.Count);
             Assert.All(subjects, subject => Assert.True(subject.SoftDeleted));
+        }
+    }
+
+    [Fact]
+    public async Task DeleteAll_FootnoteDeletionFails_KeepsReleaseSubjects()
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+
+        var releaseSubject1 = new ReleaseSubject
+        {
+            ReleaseVersion = releaseVersion,
+            Subject = _fixture.DefaultSubject(),
+        };
+
+        var releaseSubject2 = new ReleaseSubject
+        {
+            ReleaseVersion = releaseVersion,
+            Subject = _fixture.DefaultSubject(),
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            statisticsDbContext.ReleaseVersion.AddRange(releaseVersion);
+            statisticsDbContext.ReleaseSubject.AddRange(releaseSubject1, releaseSubject2);
+            await statisticsDbContext.SaveChangesAsync();
+        }
+
+        var footnoteRepository = new Mock<IFootnoteRepository>(MockBehavior.Strict);
+
+        footnoteRepository
+            .Setup(mock => mock.DeleteFootnotesBySubject(releaseVersion.Id, It.IsAny<Guid>()))
+            .ThrowsAsync(new Exception("Footnote deletion failed"));
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            var service = BuildService(statisticsDbContext, footnoteRepository: footnoteRepository.Object);
+
+            await Assert.ThrowsAsync<Exception>(() =>
+                service.DeleteAll(
+                    releaseVersionId: releaseVersion.Id,
+                    dataSets: new Dictionary<Guid, IStorageDataSet>()
+                )
+            );
+        }
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            Assert.Equal(
+                SetOf(releaseSubject1.SubjectId, releaseSubject2.SubjectId),
+                statisticsDbContext.ReleaseSubject.Select(releaseSubject => releaseSubject.SubjectId).ToHashSet()
+            );
         }
     }
 

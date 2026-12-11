@@ -1,20 +1,24 @@
 #nullable enable
+using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace GovUk.Education.ExploreEducationStatistics.Data.Model.Repository;
 
 public class FootnoteRepository : IFootnoteRepository
 {
     private readonly StatisticsDbContext _context;
+    private readonly ILogger<FootnoteRepository> _logger;
 
-    public FootnoteRepository(StatisticsDbContext context)
+    public FootnoteRepository(StatisticsDbContext context, ILogger<FootnoteRepository> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
-    public async Task<Footnote> CreateFootnote(
+    public async Task<Footnote> CreateFootnote( // @AIFix inline the one usage of this and remove it
         Guid releaseVersionId,
         string content,
         List<FilterFootnote> filterLinks,
@@ -47,50 +51,73 @@ public class FootnoteRepository : IFootnoteRepository
     {
         var sourceFootnotes = await GetFootnotes(sourceReleaseVersionId);
 
-        var footnoteCopiesBySourceId = sourceFootnotes.ToDictionary(
-            sourceFootnote => sourceFootnote.Id,
-            sourceFootnote => new Footnote
-            {
-                ReleaseVersionId = targetReleaseVersionId,
-                Content = sourceFootnote.Content,
-                Order = sourceFootnote.Order,
-                Filters = sourceFootnote
-                    .Filters.Select(filterFootnote => new FilterFootnote
-                    {
-                        FilterId = filterFootnote.FilterId,
-                        SubjectId = filterFootnote.SubjectId,
-                    })
-                    .ToList(),
-                FilterGroups = sourceFootnote
-                    .FilterGroups.Select(filterGroupFootnote => new FilterGroupFootnote
-                    {
-                        FilterGroupId = filterGroupFootnote.FilterGroupId,
-                        FilterId = filterGroupFootnote.FilterId,
-                        SubjectId = filterGroupFootnote.SubjectId,
-                    })
-                    .ToList(),
-                FilterItems = sourceFootnote
-                    .FilterItems.Select(filterItemFootnote => new FilterItemFootnote
-                    {
-                        FilterItemId = filterItemFootnote.FilterItemId,
-                        FilterGroupId = filterItemFootnote.FilterGroupId,
-                        FilterId = filterItemFootnote.FilterId,
-                        SubjectId = filterItemFootnote.SubjectId,
-                    })
-                    .ToList(),
-                Indicators = sourceFootnote
-                    .Indicators.Select(indicatorFootnote => new IndicatorFootnote
-                    {
-                        IndicatorId = indicatorFootnote.IndicatorId,
-                        IndicatorGroupId = indicatorFootnote.IndicatorGroupId,
-                        SubjectId = indicatorFootnote.SubjectId,
-                    })
-                    .ToList(),
-                Subjects = sourceFootnote
-                    .Subjects.Select(subjectFootnote => new SubjectFootnote { SubjectId = subjectFootnote.SubjectId })
-                    .ToList(),
-            }
-        );
+        var targetSubjectIds = await _context
+            .ReleaseSubject.Where(rs => rs.ReleaseVersionId == targetReleaseVersionId)
+            .Select(rs => rs.SubjectId)
+            .ToHashSetAsync();
+
+        var footnoteCopiesBySourceId = sourceFootnotes
+            .ToDictionary(
+                sourceFootnote => sourceFootnote.Id,
+                sourceFootnote => new Footnote
+                {
+                    ReleaseVersionId = targetReleaseVersionId,
+                    Content = sourceFootnote.Content,
+                    Order = sourceFootnote.Order,
+                    Filters = sourceFootnote
+                        .Filters.Where(filterFootnote => targetSubjectIds.Contains(filterFootnote.SubjectId))
+                        .Select(filterFootnote => new FilterFootnote
+                        {
+                            FilterId = filterFootnote.FilterId,
+                            SubjectId = filterFootnote.SubjectId,
+                        })
+                        .ToList(),
+                    FilterGroups = sourceFootnote
+                        .FilterGroups.Where(filterGroupFootnote =>
+                            targetSubjectIds.Contains(filterGroupFootnote.SubjectId)
+                        )
+                        .Select(filterGroupFootnote => new FilterGroupFootnote
+                        {
+                            FilterGroupId = filterGroupFootnote.FilterGroupId,
+                            FilterId = filterGroupFootnote.FilterId,
+                            SubjectId = filterGroupFootnote.SubjectId,
+                        })
+                        .ToList(),
+                    FilterItems = sourceFootnote
+                        .FilterItems.Where(filterItemFootnote =>
+                            targetSubjectIds.Contains(filterItemFootnote.SubjectId)
+                        )
+                        .Select(filterItemFootnote => new FilterItemFootnote
+                        {
+                            FilterItemId = filterItemFootnote.FilterItemId,
+                            FilterGroupId = filterItemFootnote.FilterGroupId,
+                            FilterId = filterItemFootnote.FilterId,
+                            SubjectId = filterItemFootnote.SubjectId,
+                        })
+                        .ToList(),
+                    Indicators = sourceFootnote
+                        .Indicators.Where(indicatorFootnote => targetSubjectIds.Contains(indicatorFootnote.SubjectId))
+                        .Select(indicatorFootnote => new IndicatorFootnote
+                        {
+                            IndicatorId = indicatorFootnote.IndicatorId,
+                            IndicatorGroupId = indicatorFootnote.IndicatorGroupId,
+                            SubjectId = indicatorFootnote.SubjectId,
+                        })
+                        .ToList(),
+                    Subjects = sourceFootnote
+                        .Subjects.Where(subjectFootnote => targetSubjectIds.Contains(subjectFootnote.SubjectId))
+                        .Select(subjectFootnote => new SubjectFootnote { SubjectId = subjectFootnote.SubjectId })
+                        .ToList(),
+                }
+            )
+            .Where(entry =>
+                entry.Value.Filters.Count > 0
+                || entry.Value.FilterGroups.Count > 0
+                || entry.Value.FilterItems.Count > 0
+                || entry.Value.Indicators.Count > 0
+                || entry.Value.Subjects.Count > 0
+            )
+            .ToDictionary();
 
         await _context.Footnote.AddRangeAsync(footnoteCopiesBySourceId.Values);
         await _context.SaveChangesAsync();
@@ -198,7 +225,7 @@ public class FootnoteRepository : IFootnoteRepository
 
         await footnotes
             .ToAsyncEnumerable()
-            .ForEachAwaitAsync(async footnote =>
+            .ForEachAwaitAsync(async footnote => // @AIFix turn into a foreach loop
             {
                 if (
                     await IsFootnoteLinkedToAnotherSubjectForThisRelease(
@@ -209,11 +236,6 @@ public class FootnoteRepository : IFootnoteRepository
                 )
                 {
                     // Don't delete the footnote because it's linked to other subjects of this release version
-
-                    // We can't rely on this subject being deleted after this method call because a subject isn't
-                    // deleted if its linked to previous release versions.
-                    // Therefore we can't rely on the cascade delete of all the footnote links related to the subject
-                    // which would happen when it's deleted. Explicitly delete the links instead
 
                     var filterItemFootnoteLinks = _context.FilterItemFootnote.Where(filterItemFootnote =>
                         filterItemFootnote.FootnoteId == footnote.Id && filterItemFootnote.SubjectId == subjectId
@@ -252,15 +274,8 @@ public class FootnoteRepository : IFootnoteRepository
 
     public async Task DeleteFootnote(Guid releaseVersionId, Guid footnoteId)
     {
-        var footnoteToRemove = await _context
-            .Footnote
-            // The database cascades the delete to these links, but the in-memory test provider only cascades to
-            // tracked entities, so these includes are only needed for tests
-            .Include(footnote => footnote.Subjects)
-            .Include(footnote => footnote.Filters)
-            .Include(footnote => footnote.FilterGroups)
-            .Include(footnote => footnote.FilterItems)
-            .Include(footnote => footnote.Indicators)
+        var footnoteToRemove = await GetBaseFootnoteQuery()
+            // Base includes only needed for tests, due to cascade deletes removing all footnote links
             .SingleAsync(f => f.Id == footnoteId && f.ReleaseVersionId == releaseVersionId);
 
         var footnotesToReorder = await _context
@@ -270,7 +285,7 @@ public class FootnoteRepository : IFootnoteRepository
 
         _context.Footnote.Remove(footnoteToRemove);
         _context.Footnote.UpdateRange(footnotesToReorder);
-        footnotesToReorder.ForEach(footnoteToReorder =>
+        footnotesToReorder.ForEach(footnoteToReorder => // @MarkFix think this can be simplified? Just do it all in the _context.Footnote LINQ above with a ForEach?
         {
             if (footnoteToReorder.Order > 0)
             {
@@ -285,11 +300,40 @@ public class FootnoteRepository : IFootnoteRepository
         return GetBaseFootnoteQuery().SingleAsync(f => f.Id == id);
     }
 
+    public async Task<Footnote?> GetFootnote(Guid releaseVersionId, Guid footnoteId)
+    {
+        var subjectsIdsForReleaseVersion = await _context
+            .ReleaseSubject.Where(rs => rs.ReleaseVersionId == releaseVersionId)
+            .Select(rs => rs.SubjectId)
+            .ToListAsync();
+
+        var footnotes = await GetFootnotes(
+            _context.Footnote.Where(footnote =>
+                footnote.Id == footnoteId && footnote.ReleaseVersionId == releaseVersionId
+            ),
+            subjectsIdsForReleaseVersion
+        );
+
+        return footnotes.SingleOrDefault();
+    }
+
     public async Task<List<Footnote>> GetFootnotes(Guid releaseVersionId, Guid? subjectId = null)
     {
         if (subjectId.HasValue)
         {
-            return await GetFootnotes(releaseVersionId, new List<Guid> { subjectId.Value });
+            return await GetFootnotes(
+                _context.Footnote.Where(footnote =>
+                    footnote.ReleaseVersionId == releaseVersionId
+                    && (
+                        footnote.Subjects.Any(link => link.SubjectId == subjectId)
+                        || footnote.Filters.Any(link => link.SubjectId == subjectId)
+                        || footnote.FilterGroups.Any(link => link.SubjectId == subjectId)
+                        || footnote.FilterItems.Any(link => link.SubjectId == subjectId)
+                        || footnote.Indicators.Any(link => link.SubjectId == subjectId)
+                    )
+                ),
+                new List<Guid> { subjectId.Value }
+            );
         }
 
         var subjectsIdsForReleaseVersion = await _context
@@ -297,26 +341,44 @@ public class FootnoteRepository : IFootnoteRepository
             .Select(rs => rs.SubjectId)
             .ToListAsync();
 
-        var footnotes = await GetFootnotes(releaseVersionId, subjectsIdsForReleaseVersion);
+        var footnoteIdsWithInvalidLinks = await _context
+            .Footnote.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
+            .Where(footnote =>
+                (
+                    !footnote.Subjects.Any()
+                    && !footnote.Filters.Any()
+                    && !footnote.FilterGroups.Any()
+                    && !footnote.FilterItems.Any()
+                    && !footnote.Indicators.Any()
+                )
+                || footnote.Subjects.Any(link => !subjectsIdsForReleaseVersion.Contains(link.SubjectId))
+                || footnote.Filters.Any(link => !subjectsIdsForReleaseVersion.Contains(link.SubjectId))
+                || footnote.FilterGroups.Any(link => !subjectsIdsForReleaseVersion.Contains(link.SubjectId))
+                || footnote.FilterItems.Any(link => !subjectsIdsForReleaseVersion.Contains(link.SubjectId))
+                || footnote.Indicators.Any(link => !subjectsIdsForReleaseVersion.Contains(link.SubjectId))
+            )
+            .Select(footnote => footnote.Id)
+            .ToListAsync();
 
-        var releaseVersionFootnoteCount = await _context.Footnote.CountAsync(footnote =>
-            footnote.ReleaseVersionId == releaseVersionId
-        );
-        if (footnotes.Count != releaseVersionFootnoteCount)
+        if (footnoteIdsWithInvalidLinks.Count > 0)
         {
-            throw new Exception(
-                $"ReleaseVersion {releaseVersionId} has footnotes not attached to any of its subjects, filters, filter groups, filter items or indicators"
+            _logger.LogError(
+                "ReleaseVersion {ReleaseVersionId} has footnotes with no links, or with links to subjects that aren't attached to it. FootnoteIds: [{FootnoteIds}]",
+                releaseVersionId,
+                footnoteIdsWithInvalidLinks.JoinToString(", ")
             );
         }
 
-        return footnotes;
+        return await GetFootnotes(
+            _context.Footnote.Where(footnote => footnote.ReleaseVersionId == releaseVersionId),
+            subjectsIdsForReleaseVersion
+        );
     }
 
-    private async Task<List<Footnote>> GetFootnotes(Guid releaseVersionId, IEnumerable<Guid> subjectIds)
+    private static async Task<List<Footnote>> GetFootnotes(IQueryable<Footnote> footnotes, List<Guid> subjectIds)
     {
         return (
-            await GetBaseFootnoteQuery()
-                .Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
+            await footnotes
                 .Select(f => new Footnote
                 {
                     Id = f.Id,
@@ -339,9 +401,6 @@ public class FootnoteRepository : IFootnoteRepository
                 })
                 .ToListAsync()
         )
-            .Where(f =>
-                f.Filters.Any() || f.Indicators.Any() || f.FilterGroups.Any() || f.FilterItems.Any() || f.Subjects.Any()
-            )
             .OrderBy(f => f.Order)
             .ThenBy(f => f.Id)
             .ToList();

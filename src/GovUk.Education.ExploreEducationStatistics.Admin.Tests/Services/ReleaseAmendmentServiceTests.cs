@@ -14,6 +14,7 @@ using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Fixtures;
 using JetBrains.Annotations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using Semver;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.DbUtils;
@@ -1038,7 +1039,7 @@ public class ReleaseAmendmentServiceTests
         return new ReleaseAmendmentService(
             contentDbContext,
             userService ?? UserServiceMock().Object,
-            new FootnoteRepository(statisticsDbContext),
+            new FootnoteRepository(statisticsDbContext, Mock.Of<ILogger<FootnoteRepository>>()),
             statisticsDbContext
         );
     }

@@ -19,6 +19,7 @@ using GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Moq;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.DbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationErrorMessages;
@@ -1899,6 +1900,40 @@ public class FootnoteServiceTests
     }
 
     [Fact]
+    public async Task GetFootnote_FootnoteNotFound()
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            statisticsDbContext.ReleaseVersion.Add(releaseVersion);
+            await statisticsDbContext.SaveChangesAsync();
+
+            contentDbContext.Add(
+                _fixture
+                    .DefaultReleaseVersion()
+                    .WithId(releaseVersion.Id)
+                    .WithRelease(_fixture.DefaultRelease())
+                    .Generate()
+            );
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            var service = SetupFootnoteService(statisticsDbContext, contentDbContext: contentDbContext);
+
+            var result = await service.GetFootnote(releaseVersion.Id, Guid.NewGuid());
+
+            result.AssertNotFound();
+        }
+    }
+
+    [Fact]
     public async Task DeleteFootnote()
     {
         var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
@@ -2358,6 +2393,100 @@ public class FootnoteServiceTests
 
             var savedSubjectFootnote = Assert.Single(statisticsDbContext.SubjectFootnote);
             Assert.Equal(otherReleaseSubject.Subject.Id, savedSubjectFootnote.SubjectId);
+            Assert.Equal(footnote.Id, savedSubjectFootnote.FootnoteId);
+
+            Assert.Empty(statisticsDbContext.FilterFootnote);
+            Assert.Empty(statisticsDbContext.FilterGroupFootnote);
+            Assert.Empty(statisticsDbContext.FilterItemFootnote);
+            Assert.Empty(statisticsDbContext.IndicatorFootnote);
+        }
+    }
+
+    [Fact]
+    public async Task UpdateFootnote_FootnoteHasFloatingLinks_RemovesFloatingLinks()
+    {
+        var releaseVersion = _fixture.DefaultStatsReleaseVersion().Generate();
+
+        var releaseSubject = _fixture
+            .DefaultReleaseSubject()
+            .WithReleaseVersion(releaseVersion)
+            .WithSubject(_fixture.DefaultSubject())
+            .Generate();
+
+        var removedSubject = _fixture
+            .DefaultSubject()
+            .WithFilters(_fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).Generate(3))
+            .WithIndicatorGroups(
+                _fixture.DefaultIndicatorGroup().WithIndicators(_fixture.DefaultIndicator().Generate(1)).Generate(1)
+            )
+            .Generate();
+
+        var footnote = _fixture
+            .DefaultFootnote()
+            .WithReleaseVersion(releaseVersion)
+            .WithOrder(1)
+            .WithFilters([removedSubject.Filters[0]])
+            .WithFilterGroups([removedSubject.Filters[1].FilterGroups[0]])
+            .WithFilterItems([removedSubject.Filters[2].FilterGroups[0].FilterItems[0]])
+            .WithIndicators([removedSubject.IndicatorGroups[0].Indicators[0]])
+            .WithSubjects([releaseSubject.Subject, removedSubject])
+            .Generate();
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            statisticsDbContext.ReleaseVersion.Add(releaseVersion);
+            statisticsDbContext.ReleaseSubject.Add(releaseSubject);
+            statisticsDbContext.Subject.Add(removedSubject);
+            statisticsDbContext.Footnote.Add(footnote);
+            await statisticsDbContext.SaveChangesAsync();
+
+            contentDbContext.Add(
+                _fixture
+                    .DefaultReleaseVersion()
+                    .WithId(releaseVersion.Id)
+                    .WithRelease(_fixture.DefaultRelease())
+                    .Generate()
+            );
+            AddDataFiles(contentDbContext, releaseVersion.Id, [releaseSubject.Subject], attachToReleaseVersion: true);
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        var dataBlockService = new Mock<IDataBlockService>(Strict);
+
+        dataBlockService.Setup(mock => mock.InvalidateCachedDataBlocks(releaseVersion.Id)).Returns(Task.CompletedTask);
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            var service = SetupFootnoteService(
+                statisticsDbContext,
+                contentDbContext,
+                dataBlockService: dataBlockService.Object
+            );
+
+            var result = await service.UpdateFootnote(
+                releaseVersionId: releaseVersion.Id,
+                footnoteId: footnote.Id,
+                "Updated footnote",
+                filterIds: SetOf<Guid>(),
+                filterGroupIds: SetOf<Guid>(),
+                filterItemIds: SetOf<Guid>(),
+                indicatorIds: SetOf<Guid>(),
+                subjectIds: SetOf(releaseSubject.Subject.Id)
+            );
+
+            result.AssertRight();
+        }
+
+        VerifyAllMocks(dataBlockService);
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            var savedSubjectFootnote = Assert.Single(statisticsDbContext.SubjectFootnote);
+            Assert.Equal(releaseSubject.Subject.Id, savedSubjectFootnote.SubjectId);
             Assert.Equal(footnote.Id, savedSubjectFootnote.FootnoteId);
 
             Assert.Empty(statisticsDbContext.FilterFootnote);
@@ -3212,7 +3341,7 @@ public class FootnoteServiceTests
     {
         var contentContext = contentDbContext ?? new Mock<ContentDbContext>().Object;
 
-        var footnoteRepository = new FootnoteRepository(statisticsDbContext);
+        var footnoteRepository = new FootnoteRepository(statisticsDbContext, Mock.Of<ILogger<FootnoteRepository>>());
 
         return new FootnoteService(
             statisticsDbContext,

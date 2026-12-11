@@ -10,6 +10,8 @@ using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
+using Microsoft.Extensions.Logging;
+using Moq;
 using Xunit;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Utils.ContentDbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Utils.StatisticsDbUtils;
@@ -750,7 +752,7 @@ public class DataGuidanceDataSetServiceTests
         return new(
             contentDbContext,
             storageDataSetResolver ?? BuildStorageDataSetResolver(contentDbContext, statisticsDbContext),
-            footnoteRepository ?? new FootnoteRepository(statisticsDbContext),
+            footnoteRepository ?? new FootnoteRepository(statisticsDbContext, Mock.Of<ILogger<FootnoteRepository>>()),
             timePeriodService ?? new TimePeriodService()
         );
     }

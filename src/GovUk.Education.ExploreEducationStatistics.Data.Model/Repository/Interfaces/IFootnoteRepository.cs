@@ -25,6 +25,8 @@ public interface IFootnoteRepository
 
     Task<Footnote> GetFootnote(Guid footnoteId);
 
+    Task<Footnote?> GetFootnote(Guid releaseVersionId, Guid footnoteId);
+
     Task<List<Footnote>> GetFootnotes(Guid releaseVersionId, Guid? subjectId = null);
 
     Task<IList<Subject>> GetSubjectsWithNoFootnotes(Guid releaseVersionId);
