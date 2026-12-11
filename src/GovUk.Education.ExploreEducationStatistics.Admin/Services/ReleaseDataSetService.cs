@@ -15,8 +15,8 @@ public class ReleaseDataSetService(
 {
     public async Task Delete(Guid releaseVersionId, Guid subjectId, bool softDeleteOrphanedDataSet = true)
     {
-        await DeleteReleaseSubjectIfExists(releaseVersionId: releaseVersionId, subjectId: subjectId);
         await footnoteRepository.DeleteFootnotesBySubject(releaseVersionId: releaseVersionId, subjectId: subjectId);
+        await DeleteReleaseSubjectIfExists(releaseVersionId: releaseVersionId, subjectId: subjectId);
         await DeleteDataSetIfOrphaned(subjectId: subjectId, softDelete: softDeleteOrphanedDataSet);
     }
 
@@ -45,8 +45,8 @@ public class ReleaseDataSetService(
     {
         foreach (var subjectId in await ListSubjectIds(releaseVersionId))
         {
-            await DeleteReleaseSubjectIfExists(releaseVersionId: releaseVersionId, subjectId: subjectId);
             await footnoteRepository.DeleteFootnotesBySubject(releaseVersionId: releaseVersionId, subjectId: subjectId);
+            await DeleteReleaseSubjectIfExists(releaseVersionId: releaseVersionId, subjectId: subjectId);
             await DeleteDataSetIfOrphaned(
                 subjectId: subjectId,
                 softDelete: softDeleteOrphanedDataSets,

@@ -47,50 +47,73 @@ public class FootnoteRepository : IFootnoteRepository
     {
         var sourceFootnotes = await GetFootnotes(sourceReleaseVersionId);
 
-        var footnoteCopiesBySourceId = sourceFootnotes.ToDictionary(
-            sourceFootnote => sourceFootnote.Id,
-            sourceFootnote => new Footnote
-            {
-                ReleaseVersionId = targetReleaseVersionId,
-                Content = sourceFootnote.Content,
-                Order = sourceFootnote.Order,
-                Filters = sourceFootnote
-                    .Filters.Select(filterFootnote => new FilterFootnote
-                    {
-                        FilterId = filterFootnote.FilterId,
-                        SubjectId = filterFootnote.SubjectId,
-                    })
-                    .ToList(),
-                FilterGroups = sourceFootnote
-                    .FilterGroups.Select(filterGroupFootnote => new FilterGroupFootnote
-                    {
-                        FilterGroupId = filterGroupFootnote.FilterGroupId,
-                        FilterId = filterGroupFootnote.FilterId,
-                        SubjectId = filterGroupFootnote.SubjectId,
-                    })
-                    .ToList(),
-                FilterItems = sourceFootnote
-                    .FilterItems.Select(filterItemFootnote => new FilterItemFootnote
-                    {
-                        FilterItemId = filterItemFootnote.FilterItemId,
-                        FilterGroupId = filterItemFootnote.FilterGroupId,
-                        FilterId = filterItemFootnote.FilterId,
-                        SubjectId = filterItemFootnote.SubjectId,
-                    })
-                    .ToList(),
-                Indicators = sourceFootnote
-                    .Indicators.Select(indicatorFootnote => new IndicatorFootnote
-                    {
-                        IndicatorId = indicatorFootnote.IndicatorId,
-                        IndicatorGroupId = indicatorFootnote.IndicatorGroupId,
-                        SubjectId = indicatorFootnote.SubjectId,
-                    })
-                    .ToList(),
-                Subjects = sourceFootnote
-                    .Subjects.Select(subjectFootnote => new SubjectFootnote { SubjectId = subjectFootnote.SubjectId })
-                    .ToList(),
-            }
-        );
+        var targetSubjectIds = await _context
+            .ReleaseSubject.Where(rs => rs.ReleaseVersionId == targetReleaseVersionId)
+            .Select(rs => rs.SubjectId)
+            .ToHashSetAsync();
+
+        var footnoteCopiesBySourceId = sourceFootnotes
+            .ToDictionary(
+                sourceFootnote => sourceFootnote.Id,
+                sourceFootnote => new Footnote
+                {
+                    ReleaseVersionId = targetReleaseVersionId,
+                    Content = sourceFootnote.Content,
+                    Order = sourceFootnote.Order,
+                    Filters = sourceFootnote
+                        .Filters.Where(filterFootnote => targetSubjectIds.Contains(filterFootnote.SubjectId))
+                        .Select(filterFootnote => new FilterFootnote
+                        {
+                            FilterId = filterFootnote.FilterId,
+                            SubjectId = filterFootnote.SubjectId,
+                        })
+                        .ToList(),
+                    FilterGroups = sourceFootnote
+                        .FilterGroups.Where(filterGroupFootnote =>
+                            targetSubjectIds.Contains(filterGroupFootnote.SubjectId)
+                        )
+                        .Select(filterGroupFootnote => new FilterGroupFootnote
+                        {
+                            FilterGroupId = filterGroupFootnote.FilterGroupId,
+                            FilterId = filterGroupFootnote.FilterId,
+                            SubjectId = filterGroupFootnote.SubjectId,
+                        })
+                        .ToList(),
+                    FilterItems = sourceFootnote
+                        .FilterItems.Where(filterItemFootnote =>
+                            targetSubjectIds.Contains(filterItemFootnote.SubjectId)
+                        )
+                        .Select(filterItemFootnote => new FilterItemFootnote
+                        {
+                            FilterItemId = filterItemFootnote.FilterItemId,
+                            FilterGroupId = filterItemFootnote.FilterGroupId,
+                            FilterId = filterItemFootnote.FilterId,
+                            SubjectId = filterItemFootnote.SubjectId,
+                        })
+                        .ToList(),
+                    Indicators = sourceFootnote
+                        .Indicators.Where(indicatorFootnote => targetSubjectIds.Contains(indicatorFootnote.SubjectId))
+                        .Select(indicatorFootnote => new IndicatorFootnote
+                        {
+                            IndicatorId = indicatorFootnote.IndicatorId,
+                            IndicatorGroupId = indicatorFootnote.IndicatorGroupId,
+                            SubjectId = indicatorFootnote.SubjectId,
+                        })
+                        .ToList(),
+                    Subjects = sourceFootnote
+                        .Subjects.Where(subjectFootnote => targetSubjectIds.Contains(subjectFootnote.SubjectId))
+                        .Select(subjectFootnote => new SubjectFootnote { SubjectId = subjectFootnote.SubjectId })
+                        .ToList(),
+                }
+            )
+            .Where(entry =>
+                entry.Value.Filters.Count > 0
+                || entry.Value.FilterGroups.Count > 0
+                || entry.Value.FilterItems.Count > 0
+                || entry.Value.Indicators.Count > 0
+                || entry.Value.Subjects.Count > 0
+            )
+            .ToDictionary();
 
         await _context.Footnote.AddRangeAsync(footnoteCopiesBySourceId.Values);
         await _context.SaveChangesAsync();

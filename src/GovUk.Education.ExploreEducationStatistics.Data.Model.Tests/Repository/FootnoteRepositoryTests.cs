@@ -1704,6 +1704,145 @@ public class FootnoteRepositoryTests
     }
 
     [Fact]
+    public async Task CopyFootnotes_OnlyCopiesLinksToSubjectsOfTargetReleaseVersion()
+    {
+        var (sourceReleaseVersion, targetReleaseVersion) = _fixture.DefaultStatsReleaseVersion().GenerateTuple2();
+
+        var sourceReleaseSubjects = _fixture
+            .DefaultReleaseSubject()
+            .WithReleaseVersion(sourceReleaseVersion)
+            .WithSubjects(
+                _fixture
+                    .DefaultSubject()
+                    .WithFilters(_ => _fixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).Generate(3))
+                    .Generate(2)
+            )
+            .GenerateList();
+
+        var (copiedSubject, excludedSubject) = GetSubjectsTuple2(sourceReleaseSubjects);
+
+        var targetReleaseSubject = _fixture
+            .DefaultReleaseSubject()
+            .WithReleaseVersion(targetReleaseVersion)
+            .WithSubject(copiedSubject)
+            .Generate();
+
+        var copiedSubjectIndicatorGroup = _fixture
+            .DefaultIndicatorGroup()
+            .WithSubject(copiedSubject)
+            .WithIndicators(_fixture.DefaultIndicator().Generate(1))
+            .Generate();
+
+        var excludedSubjectIndicatorGroup = _fixture
+            .DefaultIndicatorGroup()
+            .WithSubject(excludedSubject)
+            .WithIndicators(_fixture.DefaultIndicator().Generate(1))
+            .Generate();
+
+        var copiedSubjectFilter = copiedSubject.Filters[0];
+        var copiedSubjectFilterGroup = copiedSubject.Filters[1].FilterGroups[0];
+        var copiedSubjectFilterItem = copiedSubject.Filters[2].FilterGroups[0].FilterItems[0];
+        var copiedSubjectIndicator = copiedSubjectIndicatorGroup.Indicators[0];
+
+        var footnoteWithFiltersAndIndicators = _fixture
+            .DefaultFootnote()
+            .WithReleaseVersion(sourceReleaseVersion)
+            .WithFilters(ListOf(copiedSubjectFilter, excludedSubject.Filters[0]))
+            .WithFilterGroups(ListOf(copiedSubjectFilterGroup, excludedSubject.Filters[1].FilterGroups[0]))
+            .WithFilterItems(ListOf(copiedSubjectFilterItem, excludedSubject.Filters[2].FilterGroups[0].FilterItems[0]))
+            .WithIndicators(ListOf(copiedSubjectIndicator, excludedSubjectIndicatorGroup.Indicators[0]))
+            .WithOrder(0)
+            .Generate();
+
+        var footnoteWithSubjects = _fixture
+            .DefaultFootnote()
+            .WithReleaseVersion(sourceReleaseVersion)
+            .WithSubjects(ListOf(copiedSubject, excludedSubject))
+            .WithOrder(1)
+            .Generate();
+
+        var footnoteOnlyForExcludedSubject = _fixture
+            .DefaultFootnote()
+            .WithReleaseVersion(sourceReleaseVersion)
+            .WithSubjects(ListOf(excludedSubject))
+            .WithOrder(2)
+            .Generate();
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var context = InMemoryStatisticsDbContext(contextId))
+        {
+            context.ReleaseVersion.AddRange(sourceReleaseVersion, targetReleaseVersion);
+            context.ReleaseSubject.AddRange(sourceReleaseSubjects);
+            context.ReleaseSubject.Add(targetReleaseSubject);
+            context.Footnote.AddRange(
+                footnoteWithFiltersAndIndicators,
+                footnoteWithSubjects,
+                footnoteOnlyForExcludedSubject
+            );
+            await context.SaveChangesAsync();
+        }
+
+        Dictionary<Guid, Guid> copiedFootnoteIdsBySourceId;
+
+        await using (var context = InMemoryStatisticsDbContext(contextId))
+        {
+            var repository = BuildFootnoteRepository(context);
+            copiedFootnoteIdsBySourceId = await repository.CopyFootnotes(
+                sourceReleaseVersionId: sourceReleaseVersion.Id,
+                targetReleaseVersionId: targetReleaseVersion.Id
+            );
+        }
+
+        Assert.Equal(
+            SetOf(footnoteWithFiltersAndIndicators.Id, footnoteWithSubjects.Id),
+            copiedFootnoteIdsBySourceId.Keys.ToHashSet()
+        );
+
+        await using (var context = InMemoryStatisticsDbContext(contextId))
+        {
+            var targetFootnotes = await context
+                .Footnote.Include(footnote => footnote.Filters)
+                .Include(footnote => footnote.FilterGroups)
+                .Include(footnote => footnote.FilterItems)
+                .Include(footnote => footnote.Indicators)
+                .Include(footnote => footnote.Subjects)
+                .Where(footnote => footnote.ReleaseVersionId == targetReleaseVersion.Id)
+                .ToDictionaryAsync(footnote => footnote.Id);
+
+            Assert.Equal(2, targetFootnotes.Count);
+
+            var copiedFootnoteWithFiltersAndIndicators = targetFootnotes[
+                copiedFootnoteIdsBySourceId[footnoteWithFiltersAndIndicators.Id]
+            ];
+            Assert.Equal(
+                copiedSubjectFilter.Id,
+                Assert.Single(copiedFootnoteWithFiltersAndIndicators.Filters).FilterId
+            );
+            Assert.Equal(
+                copiedSubjectFilterGroup.Id,
+                Assert.Single(copiedFootnoteWithFiltersAndIndicators.FilterGroups).FilterGroupId
+            );
+            Assert.Equal(
+                copiedSubjectFilterItem.Id,
+                Assert.Single(copiedFootnoteWithFiltersAndIndicators.FilterItems).FilterItemId
+            );
+            Assert.Equal(
+                copiedSubjectIndicator.Id,
+                Assert.Single(copiedFootnoteWithFiltersAndIndicators.Indicators).IndicatorId
+            );
+            Assert.Empty(copiedFootnoteWithFiltersAndIndicators.Subjects);
+
+            var copiedFootnoteWithSubjects = targetFootnotes[copiedFootnoteIdsBySourceId[footnoteWithSubjects.Id]];
+            Assert.Equal(copiedSubject.Id, Assert.Single(copiedFootnoteWithSubjects.Subjects).SubjectId);
+            Assert.Empty(copiedFootnoteWithSubjects.Filters);
+            Assert.Empty(copiedFootnoteWithSubjects.FilterGroups);
+            Assert.Empty(copiedFootnoteWithSubjects.FilterItems);
+            Assert.Empty(copiedFootnoteWithSubjects.Indicators);
+        }
+    }
+
+    [Fact]
     public async Task DeleteFootnote_FootnoteBelongsToAnotherReleaseVersion_Throws()
     {
         var (releaseVersion1, releaseVersion2) = _fixture.DefaultStatsReleaseVersion().GenerateTuple2();

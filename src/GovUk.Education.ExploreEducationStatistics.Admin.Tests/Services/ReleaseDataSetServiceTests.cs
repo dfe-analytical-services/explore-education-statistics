@@ -68,6 +68,48 @@ public class ReleaseDataSetServiceTests
     }
 
     [Fact]
+    public async Task Delete_FootnoteDeletionFails_KeepsReleaseSubject()
+    {
+        var subject = _fixture.DefaultSubject().Generate();
+
+        var releaseSubject = new ReleaseSubject
+        {
+            ReleaseVersion = _fixture.DefaultStatsReleaseVersion(),
+            Subject = subject,
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            await statisticsDbContext.Subject.AddRangeAsync(subject);
+            await statisticsDbContext.ReleaseSubject.AddRangeAsync(releaseSubject);
+            await statisticsDbContext.SaveChangesAsync();
+        }
+
+        var footnoteRepository = new Mock<IFootnoteRepository>(MockBehavior.Strict);
+
+        footnoteRepository
+            .Setup(mock => mock.DeleteFootnotesBySubject(releaseSubject.ReleaseVersionId, releaseSubject.SubjectId))
+            .ThrowsAsync(new Exception("Footnote deletion failed"));
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            var service = BuildService(statisticsDbContext, footnoteRepository: footnoteRepository.Object);
+
+            await Assert.ThrowsAsync<Exception>(() =>
+                service.Delete(releaseVersionId: releaseSubject.ReleaseVersionId, subjectId: releaseSubject.SubjectId)
+            );
+        }
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            var remainingReleaseSubject = Assert.Single(statisticsDbContext.ReleaseSubject);
+            Assert.Equal(releaseSubject.SubjectId, remainingReleaseSubject.SubjectId);
+        }
+    }
+
+    [Fact]
     public async Task Delete_NonOrphanedSubject()
     {
         var subject = _fixture.DefaultSubject().Generate();
