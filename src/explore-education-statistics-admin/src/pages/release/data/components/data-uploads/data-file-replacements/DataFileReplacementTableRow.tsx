@@ -1,5 +1,6 @@
 import Link from '@admin/components/Link';
 import ImporterStatus from '@admin/pages/release/data/components/ImporterStatus';
+import { getDataFileRowId } from '@admin/pages/release/data/utils/dataFileHighlight';
 import { releaseDataFileReplaceRoute } from '@admin/routes/releaseRoutes';
 import dataFileReplacementQueries from '@admin/queries/dataFileReplacementQueries';
 import releaseDataFileQueries from '@admin/queries/releaseDataFileQueries';
@@ -81,7 +82,7 @@ export default function DataFileReplacementTableRow({
 
   if (!replacementDataFile) {
     return (
-      <tr>
+      <tr id={getDataFileRowId(dataFile.id)} key={dataFile.title}>
         <td colSpan={4}>
           <LoadingSpinner loading={isLoading} />
         </td>
@@ -90,7 +91,7 @@ export default function DataFileReplacementTableRow({
   }
 
   return (
-    <tr key={dataFile.title}>
+    <tr id={getDataFileRowId(dataFile.id)} key={dataFile.title}>
       <td data-testid="Title" className={styles.title}>
         {dataFile.title}
       </td>
