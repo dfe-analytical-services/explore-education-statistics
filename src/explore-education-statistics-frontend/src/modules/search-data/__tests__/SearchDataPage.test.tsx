@@ -1,4 +1,5 @@
 import render from '@common-test/render';
+import testTenant from '@common-test/testTenant';
 import { screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import SearchDataPage from '@frontend/modules/search-data/SearchDataPage';
@@ -98,6 +99,20 @@ describe('SearchDataPage', () => {
   });
 
   describe('data search page', () => {
+    test('renders the page title using the subject from a different tenant', async () => {
+      render(<SearchDataPage />, { tenant: testTenant });
+
+      expect(
+        await screen.findByRole('heading', {
+          name: 'Explore our testing statistics',
+        }),
+      ).toBeInTheDocument();
+
+      expect(
+        await screen.findByRole('heading', { name: '2 results' }),
+      ).toBeInTheDocument();
+    });
+
     test('renders page with search form and results', async () => {
       render(<SearchDataPage />);
 

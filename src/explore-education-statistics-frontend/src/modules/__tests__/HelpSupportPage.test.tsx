@@ -72,6 +72,19 @@ describe('HelpSupportPage', () => {
     ).toHaveAttribute('href', 'mailto:test.contact@example.com');
 
     expect(
+      screen.getByText(/the range of testing-related statistics and data/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Testing statistics: methodology' }),
+    ).toHaveAttribute('href', '/methodology');
+    expect(
+      screen.getByText(/definitions and terms used across testing statistics/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Testing statistics: glossary' }),
+    ).toHaveAttribute('href', '/glossary');
+
+    expect(
       screen.queryByText(/Department for Education/),
     ).not.toBeInTheDocument();
   });

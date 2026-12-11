@@ -1,5 +1,6 @@
 import BackToTopLink from '@common/components/BackToTopLink';
 import ButtonText from '@common/components/ButtonText';
+import { useTenant } from '@common/contexts/TenantContext';
 import InsetText from '@common/components/InsetText';
 import LoadingSpinner from '@common/components/LoadingSpinner';
 import RelatedInformation from '@common/components/RelatedInformation';
@@ -59,8 +60,6 @@ import { useRouter } from 'next/router';
 import { ParsedUrlQuery } from 'querystring';
 import { useState } from 'react';
 
-const defaultPageTitle = 'Explore our education statistics';
-
 type RoutePath = 'search-releases' | 'search-data';
 
 export interface SearchDataPageQuery {
@@ -99,6 +98,11 @@ function getSearchQueries(
 }
 
 const SearchDataPage: NextPage = () => {
+  const {
+    service: { subjectMidSentence },
+  } = useTenant();
+  const defaultPageTitle = `Explore our ${subjectMidSentence} statistics`;
+
   const router = useRouter();
   const { isMedia: isMobileMedia } = useMobileMedia();
 

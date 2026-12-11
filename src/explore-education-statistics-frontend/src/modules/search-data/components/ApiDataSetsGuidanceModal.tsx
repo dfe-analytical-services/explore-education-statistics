@@ -7,7 +7,7 @@ const triggerText = 'What are API data sets?';
 
 export default function ApiDataSetsGuidanceModal() {
   const {
-    service: { nameMidSentence },
+    service: { nameMidSentence, subjectMidSentence },
   } = useTenant();
 
   return (
@@ -43,10 +43,10 @@ export default function ApiDataSetsGuidanceModal() {
       <h3>All Data Sets</h3>
 
       <p>
-        Select this option to browse the complete library of education
-        statistics. This includes every data file available for download on the
-        service, ranging from large-scale national trends to specific local
-        authority breakdowns.
+        Select this option to browse the complete library of{' '}
+        {subjectMidSentence} statistics. This includes every data file available
+        for download on the service, ranging from large-scale national trends to
+        specific local authority breakdowns.
       </p>
 
       <ul>
