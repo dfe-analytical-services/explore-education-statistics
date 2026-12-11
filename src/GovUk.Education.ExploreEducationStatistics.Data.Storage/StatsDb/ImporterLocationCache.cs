@@ -101,7 +101,8 @@ public class ImporterLocationCache : IImporterLocationCache
         School? school,
         Sponsor? sponsor,
         Ward? ward,
-        PoliceForceArea? policeForceArea
+        PoliceForceArea? policeForceArea,
+        Campus? campus
     )
     {
         var locationAttributes = new LocationAttribute?[]
@@ -125,6 +126,7 @@ public class ImporterLocationCache : IImporterLocationCache
             sponsor,
             ward,
             policeForceArea,
+            campus,
         };
 
         var tokens = locationAttributes.WhereNotNull().Select(attribute => attribute.GetCacheKey()).ToList();
@@ -155,7 +157,8 @@ public class ImporterLocationCache : IImporterLocationCache
             location.School,
             location.Sponsor,
             location.Ward,
-            location.PoliceForceArea
+            location.PoliceForceArea,
+            location.Campus
         );
     }
 }

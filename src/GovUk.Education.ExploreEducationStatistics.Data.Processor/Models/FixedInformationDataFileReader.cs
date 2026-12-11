@@ -133,6 +133,12 @@ public class FixedInformationDataFileReader
 
         [EnumLabelValue("pfa_name")]
         PoliceForceAreaName,
+
+        [EnumLabelValue("campus_code")]
+        CampusCode,
+
+        [EnumLabelValue("campus_name")]
+        CampusName,
     }
 
     private static readonly EnumToEnumLabelConverter<TimeIdentifier> TimeIdentifierLookup = new();
@@ -220,6 +226,7 @@ public class FixedInformationDataFileReader
             Sponsor = GetSponsor(rowValues),
             Ward = GetWard(rowValues),
             PoliceForceArea = GetPoliceForceArea(rowValues),
+            Campus = GetCampus(rowValues),
         };
     }
 
@@ -354,6 +361,13 @@ public class FixedInformationDataFileReader
         var code = GetLocationAttributeValue(LocationColumn.PoliceForceAreaCode, rowValues);
         var name = GetLocationAttributeValue(LocationColumn.PoliceForceAreaName, rowValues);
         return GetLocationAttributeOrDefault(() => new PoliceForceArea(code, name), code, name);
+    }
+
+    private Campus? GetCampus(IReadOnlyList<string> rowValues)
+    {
+        var code = GetLocationAttributeValue(LocationColumn.CampusCode, rowValues);
+        var name = GetLocationAttributeValue(LocationColumn.CampusName, rowValues);
+        return GetLocationAttributeOrDefault(() => new Campus(code, name), code, name);
     }
 
     private string? GetLocationAttributeValue(LocationColumn column, IReadOnlyList<string> rowValues)
