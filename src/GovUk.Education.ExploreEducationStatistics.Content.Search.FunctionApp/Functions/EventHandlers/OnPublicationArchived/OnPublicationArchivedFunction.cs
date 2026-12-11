@@ -1,5 +1,4 @@
 ﻿using Azure.Messaging.EventGrid;
-using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RemovePublicationReleaseDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationArchived.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
 using Microsoft.Azure.Functions.Worker;
@@ -9,25 +8,24 @@ namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.
 public class OnPublicationArchivedFunction(IEventGridEventHandler eventGridEventHandler)
 {
     [Function(nameof(OnPublicationArchived))]
-    [QueueOutput("%RemovePublicationReleaseDocumentsQueueName%")]
-    public async Task<RemovePublicationReleaseDocumentsMessageDto[]> OnPublicationArchived(
+    public async Task<OnPublicationArchivedOutput> OnPublicationArchived(
         [QueueTrigger("%PublicationArchivedQueueName%")] EventGridEvent eventDto,
         FunctionContext context
     ) =>
-        await eventGridEventHandler.Handle<PublicationArchivedEventDto, RemovePublicationReleaseDocumentsMessageDto[]>(
+        await eventGridEventHandler.Handle<PublicationArchivedEventDto, OnPublicationArchivedOutput>(
             context,
             eventDto,
             (payload, _) =>
-                Task.FromResult<RemovePublicationReleaseDocumentsMessageDto[]>(
+                Task.FromResult(
                     string.IsNullOrEmpty(payload.PublicationSlug)
-                        ? []
-                        :
-                        [
-                            new RemovePublicationReleaseDocumentsMessageDto
-                            {
-                                PublicationSlug = payload.PublicationSlug,
-                            },
-                        ]
+                        ? OnPublicationArchivedOutput.Empty
+                        : new OnPublicationArchivedOutput
+                        {
+                            RemovePublicationReleaseDocumentsMessages =
+                            [
+                                new() { PublicationSlug = payload.PublicationSlug },
+                            ],
+                        }
                 )
         );
 }

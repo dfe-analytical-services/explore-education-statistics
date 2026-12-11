@@ -27,7 +27,7 @@ public class OnPublicationDeletedFunctionTests
             .Select(releaseId => new RemoveReleaseDocumentMessageDto { ReleaseId = releaseId })
             .ToArray();
 
-        Assert.Equal(expected, response);
+        Assert.Equal(expected, response.RemoveReleaseDocumentMessages);
     }
 
     [Fact]
@@ -37,6 +37,6 @@ public class OnPublicationDeletedFunctionTests
 
         var response = await GetSut().OnPublicationDeleted(eventGridEvent, new FunctionContextMockBuilder().Build());
 
-        Assert.Empty(response);
+        Assert.Empty(response.RemoveReleaseDocumentMessages);
     }
 }
