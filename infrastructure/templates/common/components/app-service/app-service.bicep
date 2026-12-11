@@ -300,6 +300,7 @@ module stagingSlotModule 'swap-slot.bicep' = if (swapSlotEnabled) {
     connectionStrings: connectionStrings
     userAssignedIdentityId: !empty(userAssignedIdentityName) ? userAssignedIdentity.id : ''
     keepSystemAssignedIdentity: keepSystemAssignedIdentity
+    azureFileShares: azureFileShares
   }
 }
 
