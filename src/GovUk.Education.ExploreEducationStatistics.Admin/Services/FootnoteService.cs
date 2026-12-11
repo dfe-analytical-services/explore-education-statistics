@@ -3,6 +3,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Requests;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
+using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
@@ -15,6 +16,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using static GovUk.Education.ExploreEducationStatistics.Common.Utils.ComparerUtils;
 using static GovUk.Education.ExploreEducationStatistics.Common.Validators.ValidationUtils;
+using DataImportStatus = GovUk.Education.ExploreEducationStatistics.Content.Model.DataImportStatus;
 using ReleaseVersion = GovUk.Education.ExploreEducationStatistics.Content.Model.ReleaseVersion;
 using RolloverReviewItemType = GovUk.Education.ExploreEducationStatistics.Content.Model.RolloverReviewItemType;
 using Unit = GovUk.Education.ExploreEducationStatistics.Common.Model.Unit;
@@ -23,35 +25,32 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 
 public class FootnoteService : IFootnoteService
 {
-    private readonly StatisticsDbContext _context;
+    private readonly StatisticsDbContext _statisticsDbContext;
+    private readonly ContentDbContext _contentDbContext;
     private readonly IPersistenceHelper<ContentDbContext> _contentPersistenceHelper;
-    private readonly IPersistenceHelper<StatisticsDbContext> _statisticsPersistenceHelper;
     private readonly IUserService _userService;
     private readonly IDataBlockService _dataBlockService;
     private readonly IFootnoteRepository _footnoteRepository;
-    private readonly IReleaseSubjectRepository _releaseSubjectRepository;
     private readonly IStorageDataSetResolver _storageDataSetResolver;
     private readonly IRolloverReviewService _rolloverReviewService;
 
     public FootnoteService(
-        StatisticsDbContext context,
+        StatisticsDbContext statisticsDbContext,
+        ContentDbContext contentDbContext,
         IPersistenceHelper<ContentDbContext> contentPersistenceHelper,
         IUserService userService,
         IDataBlockService dataBlockService,
         IFootnoteRepository footnoteRepository,
-        IReleaseSubjectRepository releaseSubjectRepository,
-        IPersistenceHelper<StatisticsDbContext> statisticsPersistenceHelper,
         IStorageDataSetResolver storageDataSetResolver,
         IRolloverReviewService rolloverReviewService
     )
     {
-        _context = context;
+        _statisticsDbContext = statisticsDbContext;
+        _contentDbContext = contentDbContext;
         _contentPersistenceHelper = contentPersistenceHelper;
         _userService = userService;
         _dataBlockService = dataBlockService;
         _footnoteRepository = footnoteRepository;
-        _releaseSubjectRepository = releaseSubjectRepository;
-        _statisticsPersistenceHelper = statisticsPersistenceHelper;
         _storageDataSetResolver = storageDataSetResolver;
         _rolloverReviewService = rolloverReviewService;
     }
@@ -81,7 +80,7 @@ public class FootnoteService : IFootnoteService
             )
             .OnSuccess(async footnoteLinks =>
             {
-                var currentMaxOrder = await _context
+                var currentMaxOrder = await _statisticsDbContext
                     .Footnote.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
                     .MaxAsync(footnote => (int?)footnote.Order);
 
@@ -109,8 +108,8 @@ public class FootnoteService : IFootnoteService
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(_ =>
-                _statisticsPersistenceHelper.CheckEntityExists<Footnote>(footnoteId, query =>
-                    query.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
+                _statisticsDbContext.Footnote.SingleOrNotFoundAsync(footnote =>
+                    footnote.Id == footnoteId && footnote.ReleaseVersionId == releaseVersionId
                 )
             )
             .OnSuccessVoid(async footnote =>
@@ -142,6 +141,12 @@ public class FootnoteService : IFootnoteService
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(_ =>
+                HydrateFootnote(_statisticsDbContext.Footnote)
+                    .SingleOrNotFoundAsync(footnote =>
+                        footnote.Id == footnoteId && footnote.ReleaseVersionId == releaseVersionId
+                    )
+            )
+            .OnSuccessCombineWith(_ =>
                 CreateFootnoteLinks(
                     releaseVersionId,
                     subjectIds,
@@ -151,16 +156,11 @@ public class FootnoteService : IFootnoteService
                     indicatorIds
                 )
             )
-            .OnSuccessCombineWith(_ =>
-                _statisticsPersistenceHelper.CheckEntityExists<Footnote>(footnoteId, query =>
-                    HydrateFootnote(query).Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
-                )
-            )
-            .OnSuccess(async footnoteLinksAndFootnote =>
+            .OnSuccess(async footnoteAndFootnoteLinks =>
             {
-                var (footnoteLinks, footnote) = footnoteLinksAndFootnote;
+                var (footnote, footnoteLinks) = footnoteAndFootnoteLinks;
 
-                _context.Update(footnote);
+                _statisticsDbContext.Update(footnote);
 
                 footnote.Content = content;
 
@@ -172,7 +172,7 @@ public class FootnoteService : IFootnoteService
                     .Select(subjectId => new SubjectFootnote { SubjectId = subjectId })
                     .ToList();
 
-                await _context.SaveChangesAsync();
+                await _statisticsDbContext.SaveChangesAsync();
                 return await _footnoteRepository.GetFootnote(footnoteId);
             })
             .OnSuccessDo(async _ => await _dataBlockService.InvalidateCachedDataBlocks(releaseVersionId));
@@ -192,12 +192,14 @@ public class FootnoteService : IFootnoteService
                     .ForEachAwaitAsync(
                         async (footnoteId, index) =>
                         {
-                            var footnote = await _context.Footnote.SingleAsync(footnote => footnote.Id == footnoteId);
-                            _context.Update(footnote);
+                            var footnote = await _statisticsDbContext.Footnote.SingleAsync(footnote =>
+                                footnote.Id == footnoteId
+                            );
+                            _statisticsDbContext.Update(footnote);
                             footnote.Order = index;
                         }
                     );
-                await _context.SaveChangesAsync();
+                await _statisticsDbContext.SaveChangesAsync();
             })
             .OnSuccessVoid(async _ => await _dataBlockService.InvalidateCachedDataBlocks(releaseVersionId));
     }
@@ -243,7 +245,7 @@ public class FootnoteService : IFootnoteService
         IEnumerable<Guid> footnoteIds
     )
     {
-        var allReleaseFootnoteIds = await _context
+        var allReleaseFootnoteIds = await _statisticsDbContext
             .Footnote.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
             .Select(footnote => footnote.Id)
             .ToListAsync();
@@ -265,9 +267,31 @@ public class FootnoteService : IFootnoteService
         IReadOnlySet<Guid> indicatorIds
     )
     {
-        var releaseVersionSubjectIds = (await _releaseSubjectRepository.FindAll(releaseVersionId))
-            .Select(rs => rs.SubjectId)
-            .ToList();
+        if (
+            subjectIds.Count == 0
+            && filterIds.Count == 0
+            && filterGroupIds.Count == 0
+            && filterItemIds.Count == 0
+            && indicatorIds.Count == 0
+        )
+        {
+            return ValidationResult(ValidationMessages.GenerateErrorFootnoteMustHaveSubjectsFiltersOrIndicators());
+        }
+
+        var releaseVersionSubjectIds = await _contentDbContext
+            .ReleaseFiles.Where(rf =>
+                rf.ReleaseVersionId == releaseVersionId
+                && rf.File.Type == FileType.Data
+                && rf.File.ReplacingId == null
+                && rf.File.SubjectId.HasValue
+            )
+            .Where(rf =>
+                _contentDbContext.DataImports.Any(di =>
+                    di.FileId == rf.FileId && di.Status == DataImportStatus.COMPLETE
+                )
+            )
+            .Select(rf => rf.File.SubjectId!.Value)
+            .ToListAsync();
 
         var unlinkedSubjectIds = subjectIds.Except(releaseVersionSubjectIds).ToList();
         if (unlinkedSubjectIds.Count > 0)

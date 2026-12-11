@@ -9,11 +9,11 @@ using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Security;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
-using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
+using static GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.DbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Common.Services.CollectionUtils;
 using static GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils.MockUtils;
 using static GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Utils.StatisticsDbUtils;
@@ -123,13 +123,7 @@ public class FootnoteServicePermissionTests
     )
         where TPolicy : Enum
     {
-        var (
-            contentPersistenceHelper,
-            dataBlockService,
-            footnoteService,
-            statisticsPersistenceHelper,
-            releaseSubjectRepository
-        ) = Mocks();
+        var (contentPersistenceHelper, dataBlockService, footnoteService) = Mocks();
 
         return PermissionTestUtils
             .PolicyCheckBuilder<TPolicy>()
@@ -138,12 +132,11 @@ public class FootnoteServicePermissionTests
             {
                 var service = new FootnoteService(
                     InMemoryStatisticsDbContext(),
+                    InMemoryApplicationDbContext(),
                     contentPersistenceHelper.Object,
                     userService.Object,
                     dataBlockService.Object,
                     footnoteService.Object,
-                    releaseSubjectRepository.Object,
-                    statisticsPersistenceHelper.Object,
                     Mock.Of<IStorageDataSetResolver>(),
                     Mock.Of<IRolloverReviewService>()
                 );
@@ -155,17 +148,13 @@ public class FootnoteServicePermissionTests
     private static (
         Mock<IPersistenceHelper<ContentDbContext>>,
         Mock<IDataBlockService>,
-        Mock<IFootnoteRepository>,
-        Mock<IPersistenceHelper<StatisticsDbContext>>,
-        Mock<IReleaseSubjectRepository>
+        Mock<IFootnoteRepository>
     ) Mocks()
     {
         return (
             MockPersistenceHelper<ContentDbContext, ReleaseVersion>(ReleaseVersion.Id, ReleaseVersion),
             new Mock<IDataBlockService>(),
-            new Mock<IFootnoteRepository>(),
-            MockPersistenceHelper<StatisticsDbContext, Footnote>(Footnote.Id, Footnote),
-            new Mock<IReleaseSubjectRepository>()
+            new Mock<IFootnoteRepository>()
         );
     }
 }

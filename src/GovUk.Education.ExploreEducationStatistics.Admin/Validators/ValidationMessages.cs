@@ -590,9 +590,24 @@ public static class ValidationMessages
         Message: "An indicator cannot be both a parent and a child indicator."
     );
 
+    public static readonly LocalizableMessage FootnoteMustHaveSubjectsFiltersOrIndicators = new(
+        Code: nameof(FootnoteMustHaveSubjectsFiltersOrIndicators),
+        Message: "A footnote must apply to at least one subject, filter, filter group, filter item or indicator."
+    );
+
+    public static ErrorViewModel GenerateErrorFootnoteMustHaveSubjectsFiltersOrIndicators()
+    {
+        return new ErrorViewModel
+        {
+            Code = FootnoteMustHaveSubjectsFiltersOrIndicators.Code,
+            Message = FootnoteMustHaveSubjectsFiltersOrIndicators.Message,
+        };
+    }
+
     public static readonly LocalizableMessage FootnoteSubjectNotAttachedToRelease = new(
         Code: nameof(FootnoteSubjectNotAttachedToRelease),
-        Message: "Subject id(s) not attached to release version {0}. UnlinkedSubjectIds: [{1}]"
+        Message: "Subject id(s) not attached to release version {0}, or their data set import is incomplete or "
+            + "replacing another data set. UnlinkedSubjectIds: [{1}]"
     );
 
     public static ErrorViewModel GenerateErrorFootnoteSubjectNotAttachedToRelease(
