@@ -30,7 +30,7 @@ describe('instrumentation', () => {
 
     test('does not log for a known TENANT', () => {
       const consoleError = jest.spyOn(console, 'error');
-      process.env.TENANT = 'ees';
+      process.env.TENANT = 'egs';
 
       register();
 
