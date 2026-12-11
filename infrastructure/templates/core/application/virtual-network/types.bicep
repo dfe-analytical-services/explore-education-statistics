@@ -30,14 +30,17 @@ type VNetSubnets = {
 @export()
 @description('CIDR address ranges for the VNet and each of its subnets.')
 type VNetAddressRanges = {
-  @description('Address space of the VNet e.g. 10.0.0.0/16.')
-  vNet: string
+  @description('Address space of the VNet e.g. 10.0.0.0/16. Only needed when we create the VNet. In the ELZ subscriptions the platform team create it, and we only add our subnets.')
+  vNet: string?
 
   @description('Address range of each subnet. Each must fall within the VNet address space and not overlap any other subnet.')
   subnets: {
+    @description('Range of the one subnet that every private endpoint shares, in the ELZ subscriptions. When it\'s set, the private endpoint ranges below aren\'t used, and the subnet is named by resourceNames.vnet.subnets.privateEndpoints.')
+    privateEndpoints: string?
+
     // Core shared infrastructure subnets.
     applicationGateway: string
-    eventGridCustomTopicPrivateEndpoints: string
+    eventGridCustomTopicPrivateEndpoints: string?
 
     // Core application subnets.
     admin: string
@@ -46,30 +49,33 @@ type VNetAddressRanges = {
     notify: string
     content: string
     data: string
-    sqlServerPrivateEndpoints: string
+    sqlServerPrivateEndpoints: string?
+
+    @description('The Public Site\'s integration subnet, only created when its name and range are both set.')
+    publicSite: string?
 
     // Screener subnets.
     screenerFunctionApp: string
-    screenerStoragePrivateEndpoints: string
+    screenerStoragePrivateEndpoints: string?
 
     // Public API subnets.
     publicApiDataProcessor: string
-    publicApiDataProcessorPrivateEndpoints: string
-    publicApiStoragePrivateEndpoints: string
+    publicApiDataProcessorPrivateEndpoints: string?
+    publicApiStoragePrivateEndpoints: string?
     containerAppEnvironment: string
-    psqlFlexibleServer: string
+    psqlFlexibleServer: string?
 
     // NL Search subnets.
     nlSearchFunctionApp: string
-    nlSearchFunctionAppPrivateEndpoints: string
+    nlSearchFunctionAppPrivateEndpoints: string?
 
     // Search subnets.
     searchDocsFunctionApp: string
-    searchDocsFunctionAppPrivateEndpoints: string
-    searchStoragePrivateEndpoints: string
+    searchDocsFunctionAppPrivateEndpoints: string?
+    searchStoragePrivateEndpoints: string?
 
     // Analytics subnets.
     analyticsFunctionApp: string
-    analyticsStoragePrivateEndpoints: string
+    analyticsStoragePrivateEndpoints: string?
   }
 }

@@ -23,6 +23,7 @@ param resourceNames {
   alertsGroup: string
   publisherFunction: string
   vNet: string
+  vNetResourceGroup: string
   subnets: {
     eventGridCustomTopicPrivateEndpoints: string
   }
@@ -55,6 +56,7 @@ resource publisherFunction 'Microsoft.Web/sites@2024-04-01' existing = {
 
 resource vNet 'Microsoft.Network/virtualNetworks@2023-11-01' existing = {
   name: resourceNames.vNet
+  scope: resourceGroup(resourceNames.vNetResourceGroup)
 }
 
 resource eventGridCustomTopicPrivateEndpointsSubnet 'Microsoft.Network/virtualNetworks/subnets@2024-07-01' existing = {

@@ -1,6 +1,9 @@
 @description('Name of the vnet the private DNS zone should be connected to')
 param vnetName string
 
+@description('Resource group holding the VNet.')
+param vnetResourceGroupName string
+
 @description('Domain name to use in the DNS records')
 param domain string
 
@@ -14,6 +17,7 @@ module privateDnsZoneModule '../../common/components/private-dns-zone/private-dn
   name: '${domain}Deploy'
   params: {
     vnetName: vnetName
+    vnetResourceGroupName: vnetResourceGroupName
     zoneType: 'custom'
     customName: domain
     tagValues: tagValues

@@ -80,6 +80,7 @@ module appInsightsModule '../common/components/monitoring/appInsights.bicep' = {
 
 resource vNet 'Microsoft.Network/virtualNetworks@2023-11-01' existing = {
   name: resourceNames.vnet.vnet
+  scope: resourceGroup(resourceNames.vnet.resourceGroup)
 }
 
 resource outboundVnetSubnet 'Microsoft.Network/virtualNetworks/subnets@2023-11-01' existing = {

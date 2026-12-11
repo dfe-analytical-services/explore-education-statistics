@@ -15,6 +15,9 @@ param keyVaultName string
 @description('Name of the VNet that the Application Gateway\'s subnet belongs to.')
 param vnetName string
 
+@description('Resource group holding the VNet.')
+param vnetResourceGroupName string
+
 @description('FQDN of the public API listener in Application Gateway. This is the FQDN that FaUAPI proxies traffic to to access the public API from Application Gateway.')
 param publicApiAppGatewayFqdn string
 
@@ -38,6 +41,7 @@ param tagValues object
 
 resource vNet 'Microsoft.Network/virtualNetworks@2023-11-01' existing = {
   name: vnetName
+  scope: resourceGroup(vnetResourceGroupName)
 }
 
 resource subnet 'Microsoft.Network/virtualNetworks/subnets@2023-11-01' existing = {
