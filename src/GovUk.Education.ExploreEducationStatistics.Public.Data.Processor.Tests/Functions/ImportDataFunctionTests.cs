@@ -357,6 +357,101 @@ public abstract class ImportDataFunctionTests(ImportDataFunctionTestsFixture fix
             });
         }
 
+        [Fact]
+        public async Task DuckDbDataTable_SchoolAndCampusRows_CampusRowsReferenceTheirSchool()
+        {
+            var (dataSetVersion, instanceId) = await CommonTestDataUtils.CreateDataSetInitialVersion(
+                fixture.GetPublicDataDbContext(),
+                Stage.PreviousStage()
+            );
+
+            // Each school's total is a row with blank campus columns. Campus rows also fill in their
+            // school's columns, so each campus row references both its campus and its school.
+            // Test college C has no campuses. Both other schools have an 'Unassigned students' campus.
+            const string csvData = """
+                time_period,time_identifier,geographic_level,country_code,country_name,school_urn,school_laestab,school_name,campus_code,campus_name,school_type,headcount
+                2025,Academic year,School,E92000001,England,130843,9384001,Test college A,,,Primary,100
+                2025,Academic year,Campus,E92000001,England,130843,9384001,Test college A,M0781701,Main site,Primary,60
+                2025,Academic year,Campus,E92000001,England,130843,9384001,Test college A,S0781700,Unassigned students,Primary,40
+                2025,Academic year,School,E92000001,England,130844,9384002,Test college B,,,Primary,50
+                2025,Academic year,Campus,E92000001,England,130844,9384002,Test college B,S0471800,Unassigned students,Primary,50
+                2025,Academic year,School,E92000001,England,130845,9384003,Test college C,,,Primary,30
+                """;
+
+            const string csvMetadata = """
+                col_name,col_type,label,indicator_grouping,indicator_unit,indicator_dp,filter_hint,filter_grouping_column,filter_default
+                headcount,Indicator,Headcount,,,,,,
+                school_type,Filter,School type,,,,,,
+                """;
+
+            var pathResolver = fixture.GetDataSetVersionPathResolver();
+            Directory.CreateDirectory(pathResolver.DirectoryPath(dataSetVersion));
+
+            await using (var fileStream = File.Create(pathResolver.CsvDataPath(dataSetVersion)))
+            await using (var gzipStream = new GZipStream(fileStream, CompressionMode.Compress))
+            await using (var writer = new StreamWriter(gzipStream))
+            {
+                await writer.WriteAsync(csvData);
+            }
+
+            await File.WriteAllTextAsync(pathResolver.CsvMetadataPath(dataSetVersion), csvMetadata);
+
+            await fixture.ImportMetadataFunction.ImportMetadata(instanceId, CancellationToken.None);
+            await fixture.ImportDataFunction.ImportData(instanceId, CancellationToken.None);
+
+            await using var duckDbConnection = GetDuckDbConnection(dataSetVersion);
+
+            var rows = (
+                await duckDbConnection
+                    .SqlBuilder(
+                        $"""
+                        SELECT
+                            {DataTable.Ref().LocationId(GeographicLevel.School):raw} AS school_id,
+                            {DataTable.Ref().LocationId(GeographicLevel.Campus):raw} AS campus_id
+                        FROM '{DataTable.TableName:raw}'
+                        """
+                    )
+                    .QueryAsync<(int SchoolId, int CampusId)>()
+            ).AsList();
+
+            Assert.Equal(6, rows.Count);
+
+            var options = (
+                await duckDbConnection
+                    .SqlBuilder($"SELECT * FROM '{LocationOptionsTable.TableName:raw}'")
+                    .QueryAsync<ParquetLocationOption>()
+            ).ToDictionary(o => o.Id);
+
+            var campusOptions = options.Values.Where(o => o.Level == GeographicLevel.Campus.GetEnumValue()).ToList();
+
+            Assert.Equal(["M0781701", "S0471800", "S0781700"], campusOptions.Select(o => o.Code).Order());
+
+            // Every row references its school.
+            Assert.All(rows, row => Assert.Equal(GeographicLevel.School.GetEnumValue(), options[row.SchoolId].Level));
+
+            var schoolTotalRows = rows.Where(row => row.CampusId == 0).ToList();
+            var campusRows = rows.Where(row => row.CampusId != 0).ToList();
+
+            Assert.Equal(3, schoolTotalRows.Count);
+            Assert.Equal(3, campusRows.Count);
+
+            Assert.All(
+                campusRows,
+                row => Assert.Equal(GeographicLevel.Campus.GetEnumValue(), options[row.CampusId].Level)
+            );
+
+            // Campus rows for a school share the school's location id, so a query for
+            // the school returns its campus rows as well as its total row.
+            var campusUrnsByCode = campusRows.ToDictionary(
+                row => options[row.CampusId].Code!,
+                row => options[row.SchoolId].Urn
+            );
+
+            Assert.Equal("130843", campusUrnsByCode["M0781701"]);
+            Assert.Equal("130843", campusUrnsByCode["S0781700"]);
+            Assert.Equal("130844", campusUrnsByCode["S0471800"]);
+        }
+
         private async Task ImportData(ProcessorTestData testData, DataSetVersion dataSetVersion, Guid instanceId)
         {
             CommonTestDataUtils.SetupCsvDataFilesForDataSetVersion(
