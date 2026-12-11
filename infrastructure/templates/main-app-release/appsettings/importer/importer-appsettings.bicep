@@ -31,6 +31,8 @@ var resourceNames = getResourceNamesForEnvironment({
   elz: elz
 })
 
+var dataFilesFileShareMountPath = '/mounts/data-files'
+
 var keyVaultName = resourceNames.keyVault.keyVault
 
 // The app's only secrets are its storage connection strings, only looked up when the app doesn't connect to storage
@@ -68,5 +70,6 @@ output appSettings object = {
   App__RowsPerBatch: rowsPerBatch
   App__PrivateStorageConnectionString: storageConnectionStrings.core
   App__ImporterStorageConnectionString: storageConnectionStrings.importer
+  DataFiles__BasePath: dataFilesFileShareMountPath
   Deploy__DeployedAt: deployedAt
 }
