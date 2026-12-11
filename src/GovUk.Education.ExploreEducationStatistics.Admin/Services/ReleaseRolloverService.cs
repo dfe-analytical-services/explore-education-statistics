@@ -28,6 +28,7 @@ public class ReleaseRolloverService(
     ContentDbContext context,
     StatisticsDbContext statisticsDbContext,
     IFootnoteRepository footnoteRepository,
+    IRolloverReviewService rolloverReviewService,
     IUserService userService,
     IReleaseVersionService releaseVersionService,
     IGuidGenerator guidGenerator,
@@ -147,9 +148,16 @@ public class ReleaseRolloverService(
                     newReleaseVersionId: rollover.NewReleaseVersionId,
                     rolledOverSubjectIds: rollover.RolledOverSubjectIds
                 );
-                await footnoteRepository.CopyFootnotes(
+                var newFootnoteIdsByTemplateId = await footnoteRepository.CopyFootnotes(
                     sourceReleaseVersionId: rollover.TemplateReleaseVersionId,
                     targetReleaseVersionId: rollover.NewReleaseVersionId
+                );
+                await rolloverReviewService.CreateReviewItemsIfNotExist(
+                    releaseVersionId: rollover.NewReleaseVersionId,
+                    itemType: RolloverReviewItemType.Footnote,
+                    items: newFootnoteIdsByTemplateId
+                        .Select(entry => new ItemIdAndSourceId(ItemId: entry.Value, SourceItemId: entry.Key))
+                        .ToList()
                 );
             })
             .OnSuccess(rollover => releaseVersionService.GetRelease(rollover.NewReleaseVersionId));
@@ -279,6 +287,14 @@ public class ReleaseRolloverService(
             newDataBlockVersion.DataBlock.LatestDraftVersionId = newDataBlockVersion.Id;
         }
         await context.SaveChangesAsync();
+
+        await rolloverReviewService.CreateReviewItemsIfNotExist(
+            releaseVersionId: newReleaseVersionId,
+            itemType: RolloverReviewItemType.DataBlock,
+            items: newDataBlockVersionsByTemplateId
+                .Select(entry => new ItemIdAndSourceId(ItemId: entry.Value.Id, SourceItemId: entry.Key))
+                .ToList()
+        );
 
         return newDataBlockVersionsByTemplateId;
     }
@@ -459,6 +475,15 @@ public class ReleaseRolloverService(
             context.ReleaseFiles.Add(BuildNewReleaseFile(templateDataReleaseFile, newReleaseVersionId));
             context.ReleaseFiles.Add(BuildNewReleaseFile(templateMetadataReleaseFile, newReleaseVersionId));
         }
+
+        // Only the Data file is reviewed - its Metadata file goes wherever the Data file goes.
+        await rolloverReviewService.CreateReviewItemsIfNotExist(
+            releaseVersionId: newReleaseVersionId,
+            itemType: RolloverReviewItemType.DataFile,
+            items: templateDataReleaseFiles
+                .Select(templateDataReleaseFile => new ItemIdAndSourceId(ItemId: templateDataReleaseFile.FileId))
+                .ToList()
+        );
 
         return templateDataReleaseFiles
             .Select(templateDataReleaseFile => templateDataReleaseFile.File.SubjectId!.Value)
