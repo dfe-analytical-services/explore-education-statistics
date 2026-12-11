@@ -43,8 +43,9 @@ public class FullReleaseDocumentsResetFunctionTests
         // Arrange
         var publications = Enumerable
             .Range(0, numberOfPublications)
-            .Select(i => new PublicationInfo
+            .Select(i => new ReleaseDocumentPublication
             {
+                PublicationId = Guid.NewGuid(),
                 PublicationSlug = $"publication-slug-{i}",
                 LatestReleaseSlug = $"release-slug-{i}",
             })
@@ -70,8 +71,18 @@ public class FullReleaseDocumentsResetFunctionTests
         // Arrange
         _fullReleaseDocumentResetter
             .WherePublicationsReturnedAre([
-                new PublicationInfo { PublicationSlug = "publication-1", LatestReleaseSlug = "release-1" },
-                new PublicationInfo { PublicationSlug = "publication-2", LatestReleaseSlug = "release-2" },
+                new ReleaseDocumentPublication
+                {
+                    PublicationId = Guid.NewGuid(),
+                    PublicationSlug = "publication-1",
+                    LatestReleaseSlug = "release-1",
+                },
+                new ReleaseDocumentPublication
+                {
+                    PublicationId = Guid.NewGuid(),
+                    PublicationSlug = "publication-2",
+                    LatestReleaseSlug = "release-2",
+                },
             ])
             .WhereRemovedBlobCountIs(5);
 

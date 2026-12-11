@@ -62,6 +62,7 @@ public class FullDataSetDocumentResetterTests
         var response = await sut.PerformReset();
 
         // Assert
+        _contentApi.Assert.DataSetDocumentPublicationsRequestedForThemeId(null);
         Assert.Equal(publications, response.Publications);
     }
 

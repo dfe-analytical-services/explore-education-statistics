@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 namespace GovUk.Education.ExploreEducationStatistics.Content.Api.Controllers.Releases;
 
 /// <summary>
-/// Provides an endpoint to retrieve a searchable document representation of releases. This is used by the
-/// Search Docs Function App to create searchable documents for Azure AI Search indexing.
+/// Provides endpoints to retrieve a searchable document representation of releases. These are used by the
+/// Search Docs Function App to create release documents for Azure AI Search indexing.
 /// </summary>
 [Route("api")]
 [ApiController]
@@ -23,4 +23,10 @@ public class ReleaseSearchableDocumentsController(IReleaseSearchableDocumentsSer
         await releaseSearchableDocumentsService
             .GetLatestReleaseAsSearchableDocument(publicationSlug, cancellationToken)
             .HandleFailuresOrOk();
+
+    [HttpGet("releases/searchable/publications")]
+    public async Task<ReleaseSearchableDocumentPublicationDto[]> GetReleaseSearchableDocumentPublications(
+        [FromQuery] Guid? themeId = null,
+        CancellationToken cancellationToken = default
+    ) => await releaseSearchableDocumentsService.GetReleaseSearchableDocumentPublications(themeId, cancellationToken);
 }

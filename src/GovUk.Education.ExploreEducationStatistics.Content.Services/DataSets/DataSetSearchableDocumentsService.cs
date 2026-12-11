@@ -58,9 +58,11 @@ public class DataSetSearchableDocumentsService(ContentDbContext contentDbContext
             .ToArrayAsync(cancellationToken);
 
     public async Task<DataSetSearchableDocumentPublicationDto[]> GetDataSetSearchableDocumentPublications(
+        Guid? themeId = null,
         CancellationToken cancellationToken = default
     ) =>
         await DataSetReleaseFilesOfLatestPublishedReleaseVersions()
+            .Where(rf => themeId == null || rf.ReleaseVersion.Release.Publication.ThemeId == themeId)
             .Select(rf => new DataSetSearchableDocumentPublicationDto
             {
                 PublicationId = rf.ReleaseVersion.Release.PublicationId,

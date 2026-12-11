@@ -24,15 +24,6 @@ public interface IContentApiClient
     Task<(bool WasSuccesssful, string? ErrorMessage)> Ping(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Given a Theme, get the Publications
-    /// </summary>
-    /// <param name="themeId">the theme id</param>
-    /// <param name="cancellationToken">cancellation token</param>
-    /// <returns>An array of information objects, one per live publication in the specified theme.</returns>
-    /// <exception cref="GetPaginatedItemsException">Thrown if the call to the API was unsuccessful</exception>
-    Task<PublicationInfo[]> GetPublicationsForTheme(Guid themeId, CancellationToken cancellationToken = default);
-
-    /// <summary>
     /// Retrieves the published release id's for the specified publication.
     /// </summary>
     /// <param name="publicationSlug">the publication slug</param>
@@ -42,12 +33,16 @@ public interface IContentApiClient
     Task<Guid[]> GetPublicationReleaseIds(string publicationSlug, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Retrieves a small amount of information for all live publications e.g. the publication id and slug
+    /// Retrieves the publications which have a release document, i.e. live publications which are not archived.
     /// </summary>
+    /// <param name="themeId">optionally restricts the publications to those of the specified theme</param>
     /// <param name="cancellationToken">cancellation token</param>
-    /// <returns>An array of information objects, one per live publication.</returns>
-    /// <exception cref="GetPaginatedItemsException">Thrown if the call to the API was unsuccessful</exception>
-    Task<PublicationInfo[]> GetAllLivePublicationInfos(CancellationToken cancellationToken = default);
+    /// <returns>An array of publications which have a release document.</returns>
+    /// <exception cref="UnableToGetReleaseDocumentPublicationsException">Thrown if the call to the API was unsuccessful</exception>
+    Task<ReleaseDocumentPublication[]> GetReleaseDocumentPublications(
+        Guid? themeId = null,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     /// Retrieve the latest published release version summary for the specified publication slug and release slug
@@ -75,10 +70,14 @@ public interface IContentApiClient
     /// Retrieves the publications which have data set documents. This includes archived publications, which keep
     /// their data set documents.
     /// </summary>
+    /// <param name="themeId">optionally restricts the publications to those of the specified theme</param>
     /// <param name="cancellationToken">cancellation token</param>
     /// <returns>An array of publications which have data set documents.</returns>
     /// <exception cref="UnableToGetDataSetDocumentPublicationsException">Thrown if the call to the API was unsuccessful</exception>
-    Task<DataSetDocumentPublication[]> GetDataSetDocumentPublications(CancellationToken cancellationToken = default);
+    Task<DataSetDocumentPublication[]> GetDataSetDocumentPublications(
+        Guid? themeId = null,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     /// Retrieves the data set documents for the latest published version of the specified release. There is one per

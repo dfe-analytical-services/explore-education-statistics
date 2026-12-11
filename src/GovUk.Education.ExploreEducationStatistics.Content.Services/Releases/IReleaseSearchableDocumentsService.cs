@@ -10,4 +10,12 @@ public interface IReleaseSearchableDocumentsService
         string publicationSlug,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Lists the publications which have a release searchable document, i.e. live publications which are not archived.
+    /// </summary>
+    Task<ReleaseSearchableDocumentPublicationDto[]> GetReleaseSearchableDocumentPublications(
+        Guid? themeId = null,
+        CancellationToken cancellationToken = default
+    );
 }

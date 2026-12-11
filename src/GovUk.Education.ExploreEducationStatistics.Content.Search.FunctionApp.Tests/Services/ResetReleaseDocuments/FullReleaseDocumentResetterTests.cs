@@ -45,14 +45,15 @@ public class FullReleaseDocumentResetterTests
         // Arrange
         var publications = Enumerable
             .Range(0, numberOfPublications)
-            .Select(i => new PublicationInfo
+            .Select(i => new ReleaseDocumentPublication
             {
+                PublicationId = Guid.NewGuid(),
                 PublicationSlug = $"publication-slug-{i}",
                 LatestReleaseSlug = $"release-slug-{i}",
             })
             .ToArray();
 
-        _contentApi.WhereHasPublications(publications);
+        _contentApi.WhereHasReleaseDocumentPublications(publications);
 
         var sut = GetSut();
 
@@ -60,6 +61,7 @@ public class FullReleaseDocumentResetterTests
         var response = await sut.PerformReset();
 
         // Assert
+        _contentApi.Assert.ReleaseDocumentPublicationsRequestedForThemeId(null);
         Assert.NotNull(response);
         var actual = response.Publications;
         Assert.Equal(publications, actual);
@@ -69,12 +71,12 @@ public class FullReleaseDocumentResetterTests
     public async Task WhenPublicationsCannotBeRetrieved_ThenNoReleaseDocumentsAreRemoved()
     {
         // Arrange
-        _contentApi.WhereGetAllLivePublicationInfosThrows();
+        _contentApi.WhereGetReleaseDocumentPublicationsThrows();
 
         var sut = GetSut();
 
         // Act
-        await Assert.ThrowsAsync<UnableToGetPublicationInfosException>(() => sut.PerformReset());
+        await Assert.ThrowsAsync<UnableToGetReleaseDocumentPublicationsException>(() => sut.PerformReset());
 
         // Assert
         _releaseDocumentRemover.Assert.AllReleaseDocumentsNotRemoved();
