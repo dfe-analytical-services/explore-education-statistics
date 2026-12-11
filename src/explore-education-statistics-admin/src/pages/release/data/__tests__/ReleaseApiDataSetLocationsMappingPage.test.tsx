@@ -323,6 +323,72 @@ describe('ReleaseApiDataSetLocationsMappingPage', () => {
     expect(autoMappedRow1Cells[1]).toHaveTextContent('Code: location-1-code');
   });
 
+  test('renders campus locations in a Campuses group with their codes', async () => {
+    apiDataSetService.getDataSet.mockResolvedValue(testDataSet);
+    apiDataSetVersionService.getLocationsMapping.mockResolvedValue({
+      levels: {
+        campus: {
+          candidates: {
+            'Main campus :: M0781701': {
+              label: 'Main campus',
+              code: 'M0781701',
+            },
+            'Unassigned students :: S0781700': {
+              label: 'Unassigned students',
+              code: 'S0781700',
+            },
+          },
+          mappings: {
+            'Main site :: M0781701': {
+              publicId: 'campus-1-public-id',
+              source: {
+                label: 'Main site',
+                code: 'M0781701',
+              },
+              type: 'AutoNone',
+            },
+            'Unassigned students :: S0781700': {
+              candidateKey: 'Unassigned students :: S0781700',
+              publicId: 'campus-2-public-id',
+              source: {
+                label: 'Unassigned students',
+                code: 'S0781700',
+              },
+              type: 'AutoMapped',
+            },
+          },
+        },
+      },
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Data set title')).toBeInTheDocument();
+
+    const mappableRows = within(
+      screen.getByRole('table', {
+        name: 'Campuses 1 unmapped location',
+      }),
+    ).getAllByRole('row');
+    const mappableRow1Cells = within(mappableRows[1]).getAllByRole('cell');
+    expect(mappableRow1Cells[0]).toHaveTextContent('Main site');
+    expect(mappableRow1Cells[0]).toHaveTextContent('Code: M0781701');
+
+    const newRows = within(
+      screen.getByTestId('new-items-table-campus'),
+    ).getAllByRole('row');
+    const newRow1Cells = within(newRows[1]).getAllByRole('cell');
+    expect(newRow1Cells[1]).toHaveTextContent('Main campus');
+    expect(newRow1Cells[1]).toHaveTextContent('M0781701');
+
+    const autoMappedRows = within(
+      screen.getByTestId('auto-mapped-table-campus'),
+    ).getAllByRole('row');
+    const autoMappedRow1Cells = within(autoMappedRows[1]).getAllByRole('cell');
+    expect(autoMappedRow1Cells[0]).toHaveTextContent('Unassigned students');
+    expect(autoMappedRow1Cells[0]).toHaveTextContent('Code: S0781700');
+  });
+
   test('sets the mappable type to major if the location code has changed', async () => {
     apiDataSetService.getDataSet.mockResolvedValue(testDataSet);
     apiDataSetVersionService.getLocationsMapping.mockResolvedValue(
