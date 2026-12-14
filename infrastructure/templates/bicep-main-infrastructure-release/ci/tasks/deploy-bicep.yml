@@ -62,6 +62,7 @@ steps:
       templateFile: $(templateFile)
       parametersFile: ${{ parameters.parameterFile }}
       parameters: |
+        subscription: $(subscription)
         tags: $(resourceTags)
         environmentPipelineVariables:
           maintenanceIpRanges: $(maintenanceFirewallRules)

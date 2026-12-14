@@ -7,7 +7,7 @@ with `deploySubnets` set to `Yes`.
 
 There are two layouts: the legacy one, in the current subscriptions, and the ELZ one, for the move to the DfE Enterprise
 Landing Zone. The `elz` flag in each environment's variable group chooses between them. See
-[`azure-resource-update-plan-for-elz.md`](../../../../../azure-resource-update-plan-for-elz.md) for the decisions behind the ELZ
+[`azure-resource-update-plan-for-elz.md`](../../../../azure-resource-update-plan-for-elz.md) for the decisions behind the ELZ
 layout.
 
 ## Sizing rules
