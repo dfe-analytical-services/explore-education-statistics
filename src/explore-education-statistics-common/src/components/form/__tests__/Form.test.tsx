@@ -5,7 +5,7 @@ import Form from '@common/components/form/Form';
 import SubmitError from '@common/components/form/util/SubmitError';
 import Yup from '@common/validation/yup';
 import render from '@common-test/render';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import FormFieldTextInput from '../FormFieldTextInput';
 
@@ -670,6 +670,83 @@ describe('Form', () => {
       expect(screen.queryByText('UnmappedCode')).not.toBeInTheDocument();
       expect(screen.queryByText('Invalid field 1')).not.toBeInTheDocument();
       expect(screen.queryByText('Invalid field 2')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('parseAxiosErrors', () => {
+    test('renders unmapped server validation errors with their paths in the summary', async () => {
+      const { user } = render(
+        <FormProvider
+          initialValues={{
+            firstName: 'Firstname',
+          }}
+          validationSchema={Yup.object({
+            firstName: Yup.string().defined(),
+          })}
+        >
+          <Form
+            id="test-form"
+            parseAxiosErrors
+            onSubmit={() => {
+              throw createServerValidationErrorMock([
+                { message: 'Global error' },
+                { path: 'field1', message: 'Invalid field 1' },
+                { path: 'nested.field2', message: 'Invalid field 2' },
+              ]);
+            }}
+          >
+            <button type="submit">Submit</button>
+          </Form>
+        </FormProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+      const summary = within(await screen.findByTestId('errorSummary'));
+
+      expect(
+        summary.getByRole('link', { name: 'Global error' }),
+      ).toHaveAttribute('href', '#test-form-submit');
+      expect(
+        summary.getByRole('link', { name: 'field1: Invalid field 1' }),
+      ).toHaveAttribute('href', '#test-form-submit');
+      expect(
+        summary.getByRole('link', { name: 'nested.field2: Invalid field 2' }),
+      ).toHaveAttribute('href', '#test-form-submit');
+
+      expect(
+        summary.queryByText(
+          'The form submission is invalid and could not be processed',
+        ),
+      ).not.toBeInTheDocument();
+    });
+
+    test('renders the fallback error if there are no server validation errors', async () => {
+      const { user } = render(
+        <FormProvider
+          initialValues={{
+            firstName: 'Firstname',
+          }}
+        >
+          <Form
+            id="test-form"
+            parseAxiosErrors
+            onSubmit={() => {
+              throw createServerValidationErrorMock([]);
+            }}
+          >
+            <button type="submit">Submit</button>
+          </Form>
+        </FormProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+      expect(
+        await screen.findByText(
+          'The form submission is invalid and could not be processed',
+        ),
+      ).toBeInTheDocument();
     });
   });
 

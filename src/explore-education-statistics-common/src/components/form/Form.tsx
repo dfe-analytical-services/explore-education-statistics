@@ -15,6 +15,8 @@ import React, {
   useMemo,
   useRef,
 } from 'react';
+import { ValidationProblemError } from '@common/services/types/problemDetails';
+import { isServerValidationError } from '@common/validation/serverValidations';
 import { FieldValues, Path, useFormContext, useWatch } from 'react-hook-form';
 import { AxiosError } from 'axios';
 
@@ -29,6 +31,14 @@ interface Props<TFormValues extends FieldValues> {
   parseAxiosErrors?: boolean;
   onChange?: (values: Partial<TFormValues>) => Promise<void> | void;
   onSubmit: (values: TFormValues) => Promise<void> | void;
+}
+
+/**
+ * Prefix a validation error's message with its path (if it has one), so
+ * the user can tell which part of the request it relates to.
+ */
+function formatValidationError({ path, message }: ValidationProblemError) {
+  return path ? `${path}: ${message}` : message;
 }
 
 /**
@@ -141,6 +151,23 @@ export default function Form<TFormValues extends FieldValues>({
           await onSubmit(data);
         } catch (e) {
           if (!parseAxiosErrors) throw e;
+
+          // Validation problem responses (e.g. passed through from the
+          // Public API) have error paths that don't correspond to form
+          // fields, so show each error in the summary with its path.
+          if (isServerValidationError(e)) {
+            const validationErrors = e.response?.data?.errors ?? [];
+
+            if (!validationErrors.length) throw e;
+
+            validationErrors.forEach((error, index) => {
+              setError(`root.axios${index}`, {
+                message: formatValidationError(error),
+              });
+            });
+            return;
+          }
+
           if (!(e instanceof AxiosError)) throw e;
 
           const status = e.response?.status ?? 0;
