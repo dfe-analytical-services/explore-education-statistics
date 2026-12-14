@@ -63,7 +63,8 @@ public class ReleaseChecklistPermissionServiceTests
         IFootnoteRepository? footnoteRepository = null,
         IDataBlockService? dataBlockService = null,
         IDataSetVersionService? dataSetVersionService = null,
-        IReleasePublishingValidator? releasePublishingValidator = null
+        IReleasePublishingValidator? releasePublishingValidator = null,
+        IRolloverReviewService? rolloverReviewService = null
     )
     {
         return new(
@@ -76,7 +77,8 @@ public class ReleaseChecklistPermissionServiceTests
             footnoteRepository ?? new Mock<IFootnoteRepository>().Object,
             dataBlockService ?? new Mock<IDataBlockService>().Object,
             dataSetVersionService ?? new Mock<IDataSetVersionService>().Object,
-            releasePublishingValidator ?? new Mock<IReleasePublishingValidator>().Object
+            releasePublishingValidator ?? new Mock<IReleasePublishingValidator>().Object,
+            rolloverReviewService ?? new Mock<IRolloverReviewService>().Object
         );
     }
 }

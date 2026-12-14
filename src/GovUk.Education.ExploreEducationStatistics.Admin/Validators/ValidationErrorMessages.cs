@@ -97,6 +97,9 @@ public enum ValidationErrorMessages
     PublicApiDataSetCancellationsMustBeResolved,
     PublicApiDataSetFailuresMustBeResolved,
     PublicApiDataSetMappingsMustBeCompleted,
+    RolloverDataFilesRequireReview,
+    RolloverDataBlocksRequireReview,
+    RolloverFootnotesRequireReview,
 
     // Data guidance
     DataGuidanceDataSetNotAttachedToRelease,

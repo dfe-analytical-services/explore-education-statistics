@@ -160,6 +160,54 @@ public class RolloverDependentsServiceTests
     }
 
     [Fact]
+    public async Task Footnotes_OnlyRolledOverDataFilesCount()
+    {
+        ReleaseVersion releaseVersion = _dataFixture.DefaultReleaseVersion().WithRelease(_dataFixture.DefaultRelease());
+
+        Subject rolledOverSubject = _dataFixture.DefaultSubject();
+        Subject newSubject = _dataFixture.DefaultSubject();
+
+        var rolledOverFile = DataFile(releaseVersion, rolledOverSubject.Id);
+        var newFile = DataFile(releaseVersion, newSubject.Id);
+
+        Footnote sharedWithNewFile = _dataFixture.DefaultFootnote().WithSubjects([rolledOverSubject, newSubject]);
+        Footnote onlyOnNewFile = _dataFixture.DefaultFootnote().WithSubjects([newSubject]);
+
+        RolloverReviewItem[] reviewItems =
+        [
+            ReviewItem(releaseVersion, RolloverReviewItemType.DataFile, rolledOverFile.FileId),
+            ReviewItem(releaseVersion, RolloverReviewItemType.Footnote, sharedWithNewFile.Id),
+            ReviewItem(releaseVersion, RolloverReviewItemType.Footnote, onlyOnNewFile.Id),
+        ];
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            contentDbContext.ReleaseVersions.Add(releaseVersion);
+            contentDbContext.ReleaseFiles.AddRange(rolledOverFile, newFile);
+            contentDbContext.RolloverReviewItems.AddRange(reviewItems);
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+        {
+            statisticsDbContext.Subject.AddRange(rolledOverSubject, newSubject);
+            statisticsDbContext.Footnote.AddRange(sharedWithNewFile, onlyOnNewFile);
+            await statisticsDbContext.SaveChangesAsync();
+        }
+
+        var statuses = await GetStatuses(contextId, releaseVersion.Id, RolloverReviewItemType.Footnote);
+
+        var sharedWithNewFileStatus = statuses[sharedWithNewFile.Id];
+        Assert.Equal(RolloverDependentStatus.DataFilePending, sharedWithNewFileStatus.Status);
+        Assert.Equal([rolledOverFile.FileId], sharedWithNewFileStatus.PendingDataFileIds);
+
+        var onlyOnNewFileStatus = statuses[onlyOnNewFile.Id];
+        Assert.Equal(RolloverDependentStatus.ValidationRequired, onlyOnNewFileStatus.Status);
+        Assert.Empty(onlyOnNewFileStatus.PendingDataFileIds);
+    }
+
+    [Fact]
     public async Task GivenNoReviewItems_ReturnsEmpty()
     {
         await using var contentDbContext = InMemoryApplicationDbContext();

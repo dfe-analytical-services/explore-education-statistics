@@ -2709,6 +2709,13 @@ describe('ReleaseDataUploadsSection', () => {
           dataFilesAwaited: 0,
           readyToValidate: 0,
         },
+        checklist: {
+          dataFilesNotUpdated: 1,
+          dataBlocksNeedingReview: 0,
+          footnotesNeedingReview: 0,
+          contentSectionsNeedingText: 0,
+          allResolved: false,
+        },
       });
       releaseDataFileService.getDataFileImportStatus.mockResolvedValue(
         testCompleteImportStatus,

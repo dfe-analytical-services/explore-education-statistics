@@ -13,6 +13,7 @@ using Microsoft.EntityFrameworkCore;
 namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 
 public class RolloverReviewSummaryService(
+    ContentDbContext contentDbContext,
     IPersistenceHelper<ContentDbContext> persistenceHelper,
     IRolloverReviewService rolloverReviewService,
     IRolloverDependentsService rolloverDependentsService,
@@ -41,11 +42,32 @@ public class RolloverReviewSummaryService(
                     RolloverReviewItemType.Footnote
                 );
 
+                var dataFilesNotUpdated = await rolloverReviewService.Count(
+                    releaseVersionId,
+                    RolloverReviewItemType.DataFile
+                );
+
+                // Rollover copies every text block with its text cleared, so a section still needs text while any
+                // of its text blocks is empty.
+                var contentSectionsNeedingText = await contentDbContext.ContentSections.CountAsync(section =>
+                    section.ReleaseVersionId == releaseVersionId
+                    && (
+                        section.Content.OfType<HtmlBlock>().Any(htmlBlock => string.IsNullOrEmpty(htmlBlock.Body))
+                        || (section.Type == ContentSectionType.Generic && section.Content.Count == 0)
+                    )
+                );
+
                 return new RolloverReviewSummaryViewModel
                 {
                     DataFilesNeedingReview = dataFilesNeedingReview,
                     DataBlocks = SummariseDependents(dataBlockStatuses.Values),
                     Footnotes = SummariseDependents(footnoteStatuses.Values),
+                    Checklist = SummariseChecklist(
+                        dataFilesNotUpdated,
+                        dataBlockStatuses.Values,
+                        footnoteStatuses.Values,
+                        contentSectionsNeedingText
+                    ),
                 };
             });
     }
@@ -65,4 +87,26 @@ public class RolloverReviewSummaryService(
             ReadyToValidate = statuses.Count(status => status.Status == RolloverDependentStatus.ValidationRequired),
         };
     }
+
+    private static RolloverChecklistSummaryViewModel SummariseChecklist(
+        int dataFilesNotUpdated,
+        ICollection<RolloverItemStatusViewModel> dataBlockStatuses,
+        ICollection<RolloverItemStatusViewModel> footnoteStatuses,
+        int contentSectionsNeedingText
+    ) =>
+        new()
+        {
+            DataFilesNotUpdated = dataFilesNotUpdated,
+            DataBlocksNeedingReview = dataBlockStatuses.Count(NeedsReview),
+            FootnotesNeedingReview = footnoteStatuses.Count(NeedsReview),
+            ContentSectionsNeedingText = contentSectionsNeedingText,
+            AllResolved =
+                dataFilesNotUpdated == 0
+                && dataBlockStatuses.Count == 0
+                && footnoteStatuses.Count == 0
+                && contentSectionsNeedingText == 0,
+        };
+
+    private static bool NeedsReview(RolloverItemStatusViewModel status) =>
+        status.Status is RolloverDependentStatus.DataFilePending or RolloverDependentStatus.ValidationRequired;
 }

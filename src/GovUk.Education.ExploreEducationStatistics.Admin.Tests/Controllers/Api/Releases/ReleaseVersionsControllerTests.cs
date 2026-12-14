@@ -305,6 +305,14 @@ public class ReleaseVersionsControllerUnitTests
                 DataFilesAwaited = 0,
                 ReadyToValidate = 4,
             },
+            Checklist = new RolloverChecklistSummaryViewModel
+            {
+                DataFilesNotUpdated = 2,
+                DataBlocksNeedingReview = 5,
+                FootnotesNeedingReview = 4,
+                ContentSectionsNeedingText = 1,
+                AllResolved = false,
+            },
         };
 
         var rolloverReviewSummaryService = new Mock<IRolloverReviewSummaryService>(Strict);

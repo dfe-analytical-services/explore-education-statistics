@@ -47,15 +47,12 @@ public class RolloverDependentsService(
                     .ToHashSet()
         );
 
-        var dataFilesNeedingReview = await rolloverReviewService.ListNeedingReview(
-            releaseVersionId,
-            RolloverReviewItemType.DataFile
-        );
-        var dataFileIdsNeedingReview = dataFilesNeedingReview.Select(item => item.ItemId).ToHashSet();
+        var dataFileReviewItems = await rolloverReviewService.List(releaseVersionId, RolloverReviewItemType.DataFile);
+        var dataFileStatuses = dataFileReviewItems.ToDictionary(item => item.ItemId, item => item.Status);
 
         return reviewItems.ToDictionary(
             item => item.ItemId,
-            item => BuildStatus(item, dataFileIdsByItemId, dataFileIdsNeedingReview)
+            item => BuildStatus(item, dataFileIdsByItemId, dataFileStatuses)
         );
     }
 
@@ -102,7 +99,7 @@ public class RolloverDependentsService(
     private static RolloverItemStatusViewModel BuildStatus(
         RolloverReviewItem reviewItem,
         Dictionary<Guid, HashSet<Guid>> dataFileIdsByItemId,
-        HashSet<Guid> dataFileIdsNeedingReview
+        Dictionary<Guid, RolloverReviewStatus> dataFileStatuses
     )
     {
         if (reviewItem.Status != RolloverReviewStatus.NeedsReview)
@@ -121,16 +118,23 @@ public class RolloverDependentsService(
             };
         }
 
-        var dataFileIds = dataFileIdsByItemId.GetValueOrDefault(reviewItem.ItemId, []);
+        // Only rolled-over data files (those with a review item) count. Newly uploaded ones have nothing to wait on.
+        var rolledOverDataFileIds = dataFileIdsByItemId
+            .GetValueOrDefault(reviewItem.ItemId, [])
+            .Where(dataFileStatuses.ContainsKey)
+            .ToList();
 
-        // Waiting on its data files only if every one of them still needs review. Once any one of them has had its
-        // replacement's mapping confirmed, the item can be validated against it.
-        if (dataFileIds.Count > 0 && dataFileIds.All(dataFileIdsNeedingReview.Contains))
+        // Waiting on its rolled-over data files only if every one of them still needs review. Once any one of them
+        // has had its replacement's mapping confirmed, the item can be validated against it.
+        if (
+            rolledOverDataFileIds.Count > 0
+            && rolledOverDataFileIds.All(id => dataFileStatuses[id] == RolloverReviewStatus.NeedsReview)
+        )
         {
             return new RolloverItemStatusViewModel
             {
                 Status = RolloverDependentStatus.DataFilePending,
-                PendingDataFileIds = dataFileIds.ToList(),
+                PendingDataFileIds = rolledOverDataFileIds,
             };
         }
 

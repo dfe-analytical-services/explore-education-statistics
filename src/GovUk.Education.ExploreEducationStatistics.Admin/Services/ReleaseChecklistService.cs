@@ -32,6 +32,7 @@ public class ReleaseChecklistService : IReleaseChecklistService
     private readonly IDataBlockService _dataBlockService;
     private readonly IDataSetVersionService _dataSetVersionService;
     private readonly IReleasePublishingValidator _releasePublishingValidator;
+    private readonly IRolloverReviewService _rolloverReviewService;
 
     public ReleaseChecklistService(
         ContentDbContext contentDbContext,
@@ -43,7 +44,8 @@ public class ReleaseChecklistService : IReleaseChecklistService
         IFootnoteRepository footnoteRepository,
         IDataBlockService dataBlockService,
         IDataSetVersionService dataSetVersionService,
-        IReleasePublishingValidator releasePublishingValidator
+        IReleasePublishingValidator releasePublishingValidator,
+        IRolloverReviewService rolloverReviewService
     )
     {
         _contentDbContext = contentDbContext;
@@ -56,6 +58,7 @@ public class ReleaseChecklistService : IReleaseChecklistService
         _dataBlockService = dataBlockService;
         _dataSetVersionService = dataSetVersionService;
         _releasePublishingValidator = releasePublishingValidator;
+        _rolloverReviewService = rolloverReviewService;
     }
 
     public async Task<Either<ActionResult, ReleaseChecklistViewModel>> GetChecklist(
@@ -173,6 +176,29 @@ public class ReleaseChecklistService : IReleaseChecklistService
         )
         {
             errors.Add(new ReleaseChecklistIssue(ValidationErrorMessages.PublicApiDataSetMappingsMustBeCompleted));
+        }
+
+        if (releaseVersion.Rollover)
+        {
+            // Counts every data file row, including those whose replacement's mapping is confirmed but not yet
+            // swapped in. Validated data blocks and footnotes keep their rows until their data file is swapped in,
+            // so this error is what still blocks publishing for them.
+            if (await _rolloverReviewService.Count(releaseVersion.Id, RolloverReviewItemType.DataFile) > 0)
+            {
+                errors.Add(new ReleaseChecklistIssue(ValidationErrorMessages.RolloverDataFilesRequireReview));
+            }
+
+            if (
+                await _rolloverReviewService.CountNeedingReview(releaseVersion.Id, RolloverReviewItemType.DataBlock) > 0
+            )
+            {
+                errors.Add(new ReleaseChecklistIssue(ValidationErrorMessages.RolloverDataBlocksRequireReview));
+            }
+
+            if (await _rolloverReviewService.CountNeedingReview(releaseVersion.Id, RolloverReviewItemType.Footnote) > 0)
+            {
+                errors.Add(new ReleaseChecklistIssue(ValidationErrorMessages.RolloverFootnotesRequireReview));
+            }
         }
 
         return errors;

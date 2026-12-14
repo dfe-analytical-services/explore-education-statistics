@@ -30,6 +30,13 @@ describe('RolloverReviewBanner', () => {
       readyToValidate: 0,
     },
     footnotes: { awaitingDataFile: 0, dataFilesAwaited: 0, readyToValidate: 0 },
+    checklist: {
+      dataFilesNotUpdated: 0,
+      dataBlocksNeedingReview: 0,
+      footnotesNeedingReview: 0,
+      contentSectionsNeedingText: 0,
+      allResolved: true,
+    },
   };
 
   test('renders nothing and does not fetch for a release that is not a rollover', () => {
