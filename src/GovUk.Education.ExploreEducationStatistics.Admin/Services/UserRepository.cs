@@ -98,7 +98,7 @@ public class UserRepository(
     public async Task<User> CreateOrUpdate(
         string email,
         Guid createdById,
-        GlobalRoles.Role role = GlobalRoles.Role.StandardUser,
+        GlobalRoles.Role? role = null,
         DateTimeOffset? createdDate = null,
         CancellationToken cancellationToken = default
     )
@@ -118,7 +118,7 @@ public class UserRepository(
         return existingUser is null
             ? await CreateNewUser(
                 email: normalizedEmail,
-                role: role,
+                role: role ?? DefaultRole,
                 createdById: createdById,
                 createdDate: createdDate,
                 cancellationToken: cancellationToken
@@ -179,7 +179,7 @@ public class UserRepository(
 
     private async Task<User> UpdateExistingUser(
         User existingUser,
-        GlobalRoles.Role role,
+        GlobalRoles.Role? role,
         Guid createdById,
         DateTimeOffset? createdDate,
         CancellationToken cancellationToken
@@ -192,15 +192,12 @@ public class UserRepository(
 
         return await contentDbContext.RequireTransaction(async () =>
         {
-            await userPreReleaseRoleRepository.RemoveForUser(existingUser.Id);
-            await userPublicationRoleRepository.RemoveForUser(existingUser.Id);
-
             return existingUser.SoftDeleted.HasValue
                     ? await ResetSoftDeletedUser(
                         user: existingUser,
                         createdById: createdById,
                         createdDate: createdDate,
-                        role: role,
+                        role: role ?? DefaultRole,
                         cancellationToken: cancellationToken
                     )
                 : existingUser.IsInviteExpired()
@@ -208,15 +205,10 @@ public class UserRepository(
                         user: existingUser,
                         createdById: createdById,
                         createdDate: createdDate,
-                        role: role,
+                        role: role ?? DefaultRole,
                         cancellationToken: cancellationToken
                     )
-                : await ResetPendingUserInvite(
-                    user: existingUser,
-                    role: role,
-                    createdDate: createdDate,
-                    cancellationToken: cancellationToken
-                );
+                : await ResetPendingUserInvite(user: existingUser, role: role, cancellationToken: cancellationToken);
         });
     }
 
@@ -228,6 +220,9 @@ public class UserRepository(
         CancellationToken cancellationToken
     )
     {
+        await userPreReleaseRoleRepository.RemoveForUser(user.Id, cancellationToken);
+        await userPublicationRoleRepository.RemoveForUser(user.Id, cancellationToken);
+
         user.SoftDeleted = null;
         user.DeletedById = null;
         user.FirstName = null;
@@ -248,6 +243,9 @@ public class UserRepository(
         CancellationToken cancellationToken
     )
     {
+        await userPreReleaseRoleRepository.RemoveForUser(user.Id, cancellationToken);
+        await userPublicationRoleRepository.RemoveForUser(user.Id, cancellationToken);
+
         user.CreatedById = createdById;
         user.Created = ToUniversalTime(createdDate);
         user.RoleId = role.GetEnumValue();
@@ -258,18 +256,25 @@ public class UserRepository(
 
     private async Task<User> ResetPendingUserInvite(
         User user,
-        GlobalRoles.Role role,
-        DateTimeOffset? createdDate,
+        GlobalRoles.Role? role,
         CancellationToken cancellationToken
     )
     {
-        user.RoleId = role.GetEnumValue();
-        // Always update the created date to the new one, to reset the invite expiry
-        user.Created = ToUniversalTime(createdDate);
+        // Only override the existing global role if one has been explicitly supplied. Callers that are just adding
+        // resource roles (e.g. pre-release or drafter access) don't supply one, and shouldn't downgrade the invite.
+        if (role.HasValue)
+        {
+            user.RoleId = role.Value.GetEnumValue();
+        }
+
+        // Don't reset the invite expiry. Re-sending an invite should not extend the expiry of the original invite,
+        // it should just append any new roles to it.
 
         await contentDbContext.SaveChangesAsync(cancellationToken);
         return user;
     }
+
+    private const GlobalRoles.Role DefaultRole = GlobalRoles.Role.StandardUser;
 
     private static string NormaliseEmail(string email) => email.Trim().ToLower();
 

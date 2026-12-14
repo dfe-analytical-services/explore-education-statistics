@@ -21,7 +21,10 @@ Check that the invite appears on the Invite Users page
     user waits until page contains    Invited users
     user checks page contains    %{EXPIRED_INVITE_USER_EMAIL}
 
-Update user invite with an expired created date via the API
+Replace user invite with an expired invite via the API
+    # Re-inviting a user with a pending invite keeps the invite's original created date, so the pending invite
+    # must be cancelled first for the backdated created date below to take effect.
+    delete user invite via api    %{EXPIRED_INVITE_USER_EMAIL}
     user adds user invite via api
     ...    %{EXPIRED_INVITE_USER_EMAIL}
     ...    Standard
