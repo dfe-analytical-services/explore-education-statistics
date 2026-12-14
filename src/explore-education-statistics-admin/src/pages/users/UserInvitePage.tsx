@@ -216,10 +216,10 @@ export default function UserInvitePage() {
           onExit={toggleDowngradeErrorModal.off}
         >
           <WarningMessage>
-            This user already has a pending invite with the Approver role on one
-            or more of the publications you have chosen to make them a Drafter
-            on. If you want to downgrade them to Drafter, you will need to
-            cancel their existing invite and invite them again.
+            This user already has a pending invite that gives them a more
+            powerful role on one or more of the publications you have chosen to
+            make them a Drafter on. If you want to downgrade them to Drafter,
+            you will need to cancel their existing invite and invite them again.
           </WarningMessage>
         </ModalConfirm>
       </Page>
