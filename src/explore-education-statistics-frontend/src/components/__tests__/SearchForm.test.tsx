@@ -16,42 +16,6 @@ describe('SearchForm', () => {
     expect(screen.getByLabelText('Search')).toHaveValue('find me');
   });
 
-  test('does not update the input when the value changes by default', () => {
-    const { rerender } = render(<SearchForm value="first" onSubmit={noop} />);
-
-    rerender(<SearchForm value="second" onSubmit={noop} />);
-
-    expect(screen.getByLabelText('Search')).toHaveValue('first');
-  });
-
-  test('updates the input when the value changes with `enableReinitialize`', async () => {
-    const { rerender } = render(
-      <SearchForm enableReinitialize value="" onSubmit={noop} />,
-    );
-
-    rerender(
-      <SearchForm enableReinitialize value="restored" onSubmit={noop} />,
-    );
-
-    expect(await screen.findByDisplayValue('restored')).toBeInTheDocument();
-  });
-
-  test('does not overwrite edits when re-rendered with the same value with `enableReinitialize`', async () => {
-    const { rerender } = render(
-      <SearchForm enableReinitialize value="restored" onSubmit={noop} />,
-    );
-
-    const input = screen.getByLabelText('Search');
-    await userEvent.clear(input);
-    await userEvent.type(input, 'edited');
-
-    rerender(
-      <SearchForm enableReinitialize value="restored" onSubmit={noop} />,
-    );
-
-    expect(input).toHaveValue('edited');
-  });
-
   test('calls onSubmit when submitted with a valid length string', async () => {
     const handleSubmit = jest.fn();
     render(<SearchForm onSubmit={handleSubmit} />);

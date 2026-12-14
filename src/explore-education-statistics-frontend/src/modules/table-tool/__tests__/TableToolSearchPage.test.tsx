@@ -373,17 +373,49 @@ describe('TableToolSearchPage', () => {
       JSON.parse(window.sessionStorage.getItem(cacheKey) ?? 'null')?.length ??
       0;
 
+    // Next keeps the browser's URL in step with the router, but
+    // next-router-mock doesn't. The page reads the browser's URL
+    // on popstate events, which jsdom fires for fragment changes.
+    const updateBrowserUrl = (url: string) => {
+      window.history.replaceState(null, '', url);
+    };
+
     beforeEach(() => {
       window.sessionStorage.clear();
-      window.location.hash = '';
+      mockRouter.events.on('routeChangeComplete', updateBrowserUrl);
+      mockRouter.events.on('hashChangeComplete', updateBrowserUrl);
       mockRouter.setCurrentUrl(baseUrl);
     });
 
     afterEach(() => {
       jest.useRealTimers();
-      window.location.hash = '';
+      mockRouter.events.off('routeChangeComplete', updateBrowserUrl);
+      mockRouter.events.off('hashChangeComplete', updateBrowserUrl);
+      window.history.replaceState(null, '', '/');
       jest.restoreAllMocks();
     });
+
+    /**
+     * Simulate the browser going Back or Forward to a history
+     * entry for this page, which Next handles without remounting.
+     */
+    const goToHistoryEntry = (url: string) => {
+      act(() => {
+        // Shallow, so only the popstate handling is tested.
+        mockRouter.replace(url, undefined, { shallow: true });
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+    };
+
+    const submitSearch = async (
+      user: ReturnType<typeof renderPage>['user'],
+      query: string,
+    ) => {
+      const input = screen.getByLabelText('Search these statistics');
+      await user.clear(input);
+      await user.type(input, query);
+      await user.click(screen.getByRole('button', { name: 'Search' }));
+    };
 
     test('caches a completed search and adds its ID to the URL, keeping existing parameters and fragments', async () => {
       const searches = captureSearches();
@@ -907,6 +939,172 @@ describe('TableToolSearchPage', () => {
       await user.click(screen.getByRole('button', { name: 'Search' }));
 
       expect(mockPostSearchStream).not.toHaveBeenCalled();
+    });
+
+    test('shows the search from the URL after going back to an earlier history entry', async () => {
+      const searchId = tableToolSearchCache.save(identity, {
+        query: 'earlier query',
+        outcome: { kind: 'noResults' },
+      });
+      const earlierUrl = `${baseUrl}&searchId=${searchId}`;
+      mockRouter.setCurrentUrl(earlierUrl);
+
+      const searches = captureSearches();
+      const { user } = renderPage();
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Search these statistics')).toHaveValue(
+          'earlier query',
+        ),
+      );
+
+      await submitSearch(user, 'later query');
+
+      act(() => {
+        searches[0].onMessage(completeMessage);
+      });
+
+      expect(
+        await screen.findByRole('heading', { name: 'Test dataset title' }),
+      ).toBeInTheDocument();
+
+      goToHistoryEntry(earlierUrl);
+
+      expect(screen.getByLabelText('Search these statistics')).toHaveValue(
+        'earlier query',
+      );
+      expect(
+        screen.getByText(/We couldn't find any results for your search/),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Test dataset title' }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('aborts an in-progress search after going back to an earlier history entry', async () => {
+      const searchId = tableToolSearchCache.save(identity, {
+        query: 'earlier query',
+        outcome: { kind: 'noResults' },
+      });
+      const earlierUrl = `${baseUrl}&searchId=${searchId}`;
+      mockRouter.setCurrentUrl(earlierUrl);
+
+      const searches = captureSearches();
+      const { user } = renderPage();
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Search these statistics')).toHaveValue(
+          'earlier query',
+        ),
+      );
+
+      await submitSearch(user, 'later query');
+
+      goToHistoryEntry(earlierUrl);
+
+      expect(searches[0].signal?.aborted).toBe(true);
+
+      act(() => {
+        searches[0].onMessage(completeMessage);
+      });
+
+      expect(mockRouter.query.searchId).toBe(searchId);
+      expect(getCachedSearchCount()).toBe(1);
+      expect(screen.getByLabelText('Search these statistics')).toHaveValue(
+        'earlier query',
+      );
+    });
+
+    test('shows an empty form after going to a history entry with no search ID', async () => {
+      const searchId = tableToolSearchCache.save(identity, {
+        query: 'cached query',
+        outcome: { kind: 'results', datasets: [testFinalResult] },
+      });
+      mockRouter.setCurrentUrl(`${baseUrl}&searchId=${searchId}`);
+
+      renderPage();
+
+      expect(
+        await screen.findByRole('heading', { name: 'Test dataset title' }),
+      ).toBeInTheDocument();
+
+      goToHistoryEntry(baseUrl);
+
+      expect(screen.getByLabelText('Search these statistics')).toHaveValue('');
+      expect(
+        screen.queryByRole('heading', { name: 'Test dataset title' }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('keeps the current search after going to a history entry with the same search ID', async () => {
+      const searchId = tableToolSearchCache.save(identity, {
+        query: 'cached query',
+        outcome: { kind: 'results', datasets: [testFinalResult] },
+      });
+      const url = `${baseUrl}&searchId=${searchId}`;
+      mockRouter.setCurrentUrl(url);
+
+      const { user } = renderPage();
+
+      await waitFor(() =>
+        expect(screen.getByLabelText('Search these statistics')).toHaveValue(
+          'cached query',
+        ),
+      );
+
+      await user.type(
+        screen.getByLabelText('Search these statistics'),
+        ' edited',
+      );
+
+      // e.g. going back after following an in-page link.
+      goToHistoryEntry(`${url}#searchResults`);
+
+      expect(screen.getByLabelText('Search these statistics')).toHaveValue(
+        'cached query edited',
+      );
+      expect(
+        screen.getByRole('heading', { name: 'Test dataset title' }),
+      ).toBeInTheDocument();
+    });
+
+    test('aborts an in-progress search when navigating to another page', async () => {
+      const searches = captureSearches();
+      const { user } = renderPage();
+
+      await submitSearch(user, 'test search term');
+
+      act(() => {
+        mockRouter.events.emit(
+          'routeChangeStart',
+          '/data-tables/publication-slug',
+          {
+            shallow: false,
+          },
+        );
+      });
+
+      expect(searches[0].signal?.aborted).toBe(true);
+
+      act(() => {
+        searches[0].onMessage(completeMessage);
+      });
+
+      expect(mockRouter.query.searchId).toBeUndefined();
+      expect(getCachedSearchCount()).toBe(0);
+    });
+
+    test('does not abort an in-progress search for shallow route changes', async () => {
+      const searches = captureSearches();
+      const { user } = renderPage();
+
+      await submitSearch(user, 'test search term');
+
+      act(() => {
+        mockRouter.events.emit('routeChangeStart', baseUrl, { shallow: true });
+      });
+
+      expect(searches[0].signal?.aborted).toBe(false);
     });
   });
 });

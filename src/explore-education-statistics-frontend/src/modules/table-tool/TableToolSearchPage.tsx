@@ -79,11 +79,13 @@ const TableToolSearchPage: NextPage<TableToolSearchPageProps> = ({
     useState<SearchPipelineData>(initialPipelineData);
   const [outcome, setOutcome] = useState<SearchOutcome | null>(null);
   const [isRestored, setIsRestored] = useState(false);
-  const [restoredQuery, setRestoredQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [searchFormKey, setSearchFormKey] = useState(0);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const hasReadSearchIdRef = useRef(false);
+  // The search ID in the URL, as last read or set by the page.
+  const urlSearchIdRef = useRef<string | undefined>(undefined);
 
   const cacheIdentity = {
     publicationId: publicationSummary.id,
@@ -95,6 +97,8 @@ const TableToolSearchPage: NextPage<TableToolSearchPageProps> = ({
    * parameters and the fragment, without reloading or scrolling.
    */
   const replaceSearchId = (searchId: string | undefined) => {
+    urlSearchIdRef.current = searchId;
+
     // Fragment-only navigation (e.g. skip links) doesn't go through
     // the Next router, so take the fragment from the current location.
     const [pathAndQuery] = router.asPath.split('#');
@@ -117,9 +121,31 @@ const TableToolSearchPage: NextPage<TableToolSearchPageProps> = ({
     );
   };
 
-  // Restore the search identified by the URL. The URL is only read once
-  // on mount: the page only ever replaces its own search ID, and Back
-  // navigation from a result always remounts the page.
+  /**
+   * Show the cached search with the given ID, replacing the current
+   * search, or show an empty form if it can't be restored.
+   *
+   * @returns whether the search was restored.
+   */
+  const showCachedSearch = (searchId: string | undefined): boolean => {
+    abortControllerRef.current?.abort();
+    urlSearchIdRef.current = searchId;
+
+    const cachedSearch = searchId
+      ? tableToolSearchCache.get(searchId, cacheIdentity)
+      : undefined;
+
+    setPipelineData(initialPipelineData);
+    setError(null);
+    setSearchedTerm(cachedSearch?.query ?? null);
+    setOutcome(cachedSearch?.outcome ?? null);
+    setIsRestored(!!cachedSearch);
+    setSearchFormKey(key => key + 1);
+
+    return !!cachedSearch;
+  };
+
+  // Restore the search identified by the URL on mount.
   useEffect(() => {
     if (!router.isReady || hasReadSearchIdRef.current) {
       return;
@@ -133,22 +159,59 @@ const TableToolSearchPage: NextPage<TableToolSearchPageProps> = ({
       return;
     }
 
-    const cachedSearch =
-      typeof searchId === 'string'
-        ? tableToolSearchCache.get(searchId, cacheIdentity)
-        : undefined;
-
-    if (!cachedSearch) {
+    if (typeof searchId !== 'string' || !showCachedSearch(searchId)) {
       replaceSearchId(undefined);
-      return;
     }
-
-    setSearchedTerm(cachedSearch.query);
-    setRestoredQuery(cachedSearch.query);
-    setOutcome(cachedSearch.outcome);
-    setIsRestored(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady]);
+
+  // Show the search identified by the URL after Back or Forward navigation.
+  // Next keeps the page mounted when the history entry is for the same page,
+  // e.g. one added by following an in-page link to a result.
+  useEffect(() => {
+    const handlePopState = () => {
+      const searchId =
+        new URLSearchParams(window.location.search).get(searchIdParam) ??
+        undefined;
+
+      // In-page links add history entries with the same search ID.
+      if (searchId === urlSearchIdRef.current) {
+        return;
+      }
+
+      // An ID that can't be restored is left in the URL rather than
+      // replacing it while Next is still handling the navigation.
+      showCachedSearch(searchId);
+    };
+
+    window.addEventListener('popstate', handlePopState);
+
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publicationSummary.id, latestReleaseVersion.id]);
+
+  // Abort any in-progress search when navigating away. The page stays
+  // mounted while the next page loads, and the search replacing the URL
+  // when it finishes would cancel that navigation. The page's own URL
+  // replacements are shallow, so they're ignored.
+  useEffect(() => {
+    const handleRouteChangeStart = (
+      _url: string,
+      { shallow }: { shallow: boolean },
+    ) => {
+      if (!shallow) {
+        abortControllerRef.current?.abort();
+      }
+    };
+
+    router.events.on('routeChangeStart', handleRouteChangeStart);
+
+    return () => {
+      router.events.off('routeChangeStart', handleRouteChangeStart);
+    };
+  }, [router.events]);
 
   // Abort any in-progress search on unmount.
   useEffect(() => {
@@ -346,10 +409,10 @@ const TableToolSearchPage: NextPage<TableToolSearchPageProps> = ({
       <div className="govuk-grid-row govuk-!-margin-bottom-4">
         <div className="govuk-grid-column-two-thirds">
           <SearchForm
-            enableReinitialize
+            key={searchFormKey}
             label="Search these statistics"
             hint={`Use natural language to search for statistics relating to ${publicationSummary.title}.`}
-            value={restoredQuery}
+            value={searchedTerm ?? ''}
             onSubmit={searchTerm => {
               handleSearchSubmit(searchTerm);
             }}
