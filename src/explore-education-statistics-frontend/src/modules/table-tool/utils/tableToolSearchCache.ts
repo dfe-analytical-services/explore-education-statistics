@@ -28,7 +28,7 @@ interface CacheEntry extends CachedSearch, CachedSearchIdentity {
 }
 
 export const cacheKey = 'ees_tableToolSearches';
-export const maxCachedSearches = 5;
+export const maxCachedSearches = 10;
 
 /**
  * @returns the stored entries, or an empty array if there's no

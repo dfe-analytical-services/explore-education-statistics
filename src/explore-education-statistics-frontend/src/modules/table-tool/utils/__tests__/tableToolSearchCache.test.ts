@@ -4,6 +4,7 @@ import tableToolSearchCache, {
   cacheKey,
   CachedSearch,
   CachedSearchIdentity,
+  maxCachedSearches,
 } from '@frontend/modules/table-tool/utils/tableToolSearchCache';
 
 jest.mock('@common/services/logger');
@@ -65,11 +66,11 @@ describe('tableToolSearchCache', () => {
       ).toEqual([id1, id2]);
     });
 
-    test('removes the oldest search when saving a sixth', () => {
-      const ids = [1, 2, 3, 4, 5].map(n =>
+    test('removes the oldest search when saving to a full cache', () => {
+      const ids = Array.from({ length: maxCachedSearches }, (_, i) =>
         tableToolSearchCache.save(identity, {
           ...noResultsSearch,
-          query: `query ${n}`,
+          query: `query ${i + 1}`,
         }),
       );
 
@@ -97,11 +98,11 @@ describe('tableToolSearchCache', () => {
     test('does not change unrelated session storage entries', () => {
       window.sessionStorage.setItem('unrelated', 'value');
 
-      for (let i = 0; i < 10; i += 1) {
+      for (let i = 0; i < maxCachedSearches + 5; i += 1) {
         tableToolSearchCache.save(identity, resultsSearch);
       }
 
-      expect(getStoredEntries()).toHaveLength(5);
+      expect(getStoredEntries()).toHaveLength(maxCachedSearches);
       expect(window.sessionStorage.getItem('unrelated')).toBe('value');
     });
 
