@@ -156,7 +156,9 @@ public abstract class ReleaseSearchableDocumentsServiceTests
                 // Assert
                 var result = outcome.AssertRight();
 
-                var expectedOrganisations = releaseVersion.PublishingOrganisations.OrderBy(o => o.Title).ToArray();
+                var expectedOrganisations = releaseVersion
+                    .PublishingOrganisations.OrderBy(o => o.Title, StringComparer.InvariantCulture)
+                    .ToArray();
 
                 Assert.Equal(expectedOrganisations.Length, result.PublishingOrganisations.Length);
                 Assert.All(

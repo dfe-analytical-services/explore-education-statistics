@@ -118,8 +118,8 @@ public class DataSetSearchableDocumentsService(ContentDbContext contentDbContext
         [
             .. results
                 .Select(DataSetSearchableDocumentDto.FromReleaseFile)
-                .OrderBy(document => document.ReleaseSlug)
-                .ThenBy(document => document.Title)
+                .OrderBy(document => document.ReleaseSlug, StringComparer.InvariantCulture)
+                .ThenBy(document => document.Title, StringComparer.InvariantCulture)
                 .ThenBy(document => document.FileId),
         ];
     }
