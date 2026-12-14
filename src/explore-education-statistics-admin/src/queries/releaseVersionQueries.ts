@@ -26,6 +26,12 @@ const releaseVersionQueries = createQueryKeys('releaseVersion', {
       queryFn: () => releaseVersionService.getReleaseVersionChecklist(id),
     };
   },
+  getRolloverReviewSummary(id: string) {
+    return {
+      queryKey: [id],
+      queryFn: () => releaseVersionService.getRolloverReviewSummary(id),
+    };
+  },
 });
 
 export default releaseVersionQueries;
