@@ -960,6 +960,13 @@ public class DataBlockServiceTests
 
         var file = new File { Id = fileId, Filename = "test-infographic.jpg" };
 
+        var otherDataBlockReviewItem = new RolloverReviewItem
+        {
+            ReleaseVersionId = releaseVersion.Id,
+            ItemType = RolloverReviewItemType.DataBlock,
+            ItemId = Guid.NewGuid(),
+        };
+
         var contextId = Guid.NewGuid().ToString();
 
         await using (var context = InMemoryContentDbContext(contextId))
@@ -967,6 +974,15 @@ public class DataBlockServiceTests
             await context.AddAsync(dataBlock);
             await context.AddAsync(file);
             context.DataBlockVersionLinks.Add(BuildDataBlockVersionLink(dataBlock.LatestDraftVersion!, releaseVersion));
+            context.RolloverReviewItems.AddRange(
+                new RolloverReviewItem
+                {
+                    ReleaseVersionId = releaseVersion.Id,
+                    ItemType = RolloverReviewItemType.DataBlock,
+                    ItemId = dataBlockVersion.Id,
+                },
+                otherDataBlockReviewItem
+            );
             await context.SaveChangesAsync();
         }
 
@@ -1020,6 +1036,9 @@ public class DataBlockServiceTests
             Assert.Empty(context.DataBlocks.ToList());
             Assert.Empty(context.FeaturedTables.ToList());
             Assert.Empty(context.KeyStatistics.ToList());
+
+            // Only the deleted data block's rollover review item is removed.
+            Assert.Equal(otherDataBlockReviewItem.Id, Assert.Single(context.RolloverReviewItems).Id);
         }
     }
 
@@ -2219,7 +2238,8 @@ public class DataBlockServiceTests
         IReleaseFileService? releaseFileService = null,
         IUserService? userService = null,
         IPrivateBlobCacheService? privateCacheService = null,
-        ICacheKeyService? cacheKeyService = null
+        ICacheKeyService? cacheKeyService = null,
+        IRolloverReviewService? rolloverReviewService = null
     )
     {
         var service = new DataBlockService(
@@ -2229,7 +2249,8 @@ public class DataBlockServiceTests
             userService ?? AlwaysTrueUserService().Object,
             AdminMapper(),
             privateCacheService ?? Mock.Of<IPrivateBlobCacheService>(Strict),
-            cacheKeyService ?? Mock.Of<ICacheKeyService>(Strict)
+            cacheKeyService ?? Mock.Of<ICacheKeyService>(Strict),
+            rolloverReviewService ?? new RolloverReviewService(contentDbContext)
         );
 
         return service;

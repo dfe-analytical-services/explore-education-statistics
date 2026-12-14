@@ -44,6 +44,7 @@ public class ReleaseDataFileService(
     IFootnoteRepository footnoteRepository,
     IDataSetScreenerService dataSetScreenerService,
     IReplacementPlanService replacementPlanService,
+    IRolloverReviewService rolloverReviewService,
     IMapper mapper
 ) : IReleaseDataFileService
 {
@@ -116,6 +117,12 @@ public class ReleaseDataFileService(
                         await fileRepository.Delete(metaFile.Id);
                     }
                 }
+
+                await rolloverReviewService.RemoveReviewItems(
+                    releaseVersionId: releaseVersionId,
+                    itemType: RolloverReviewItemType.DataFile,
+                    itemIds: files.Select(file => file.Id).ToList()
+                );
             });
     }
 

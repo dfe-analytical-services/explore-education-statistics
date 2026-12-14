@@ -108,6 +108,27 @@ public class ReleaseDataFileServiceTests
             await contentDbContext.SaveChangesAsync();
         }
 
+        var otherDataFileReviewItem = new RolloverReviewItem
+        {
+            ReleaseVersionId = releaseVersion.Id,
+            ItemType = RolloverReviewItemType.DataFile,
+            ItemId = releaseFile1.File.Id,
+        };
+
+        await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+        {
+            contentDbContext.RolloverReviewItems.AddRange(
+                new RolloverReviewItem
+                {
+                    ReleaseVersionId = releaseVersion.Id,
+                    ItemType = RolloverReviewItemType.DataFile,
+                    ItemId = releaseDataFile.File.Id,
+                },
+                otherDataFileReviewItem
+            );
+            await contentDbContext.SaveChangesAsync();
+        }
+
         var privateBlobStorageService = new Mock<IPrivateBlobStorageService>(Strict);
         var dataImportService = new Mock<IDataImportService>(Strict);
         var releaseFileService = new Mock<IReleaseFileService>(Strict);
@@ -173,6 +194,9 @@ public class ReleaseDataFileServiceTests
                 rf.Id == releaseFile4Replacement.Id
             );
             Assert.Equal(3, dbReleaseFile4Replacement.Order);
+
+            // Only the deleted data file's rollover review item is removed.
+            Assert.Equal(otherDataFileReviewItem.Id, Assert.Single(contentDbContext.RolloverReviewItems).Id);
         }
     }
 
@@ -370,6 +394,28 @@ public class ReleaseDataFileServiceTests
             .Setup(mock => mock.CheckFileExists(amendmentReleaseVersion.Id, dataFile.Id, FileType.Data))
             .ReturnsAsync(dataFile);
 
+        // Same File, but a different release version, so it must be left alone.
+        var otherReleaseVersionReviewItem = new RolloverReviewItem
+        {
+            ReleaseVersionId = releaseVersion.Id,
+            ItemType = RolloverReviewItemType.DataFile,
+            ItemId = dataFile.Id,
+        };
+
+        await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+        {
+            contentDbContext.RolloverReviewItems.AddRange(
+                new RolloverReviewItem
+                {
+                    ReleaseVersionId = amendmentReleaseVersion.Id,
+                    ItemType = RolloverReviewItemType.DataFile,
+                    ItemId = dataFile.Id,
+                },
+                otherReleaseVersionReviewItem
+            );
+            await contentDbContext.SaveChangesAsync();
+        }
+
         await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
         {
             var service = SetupReleaseDataFileService(
@@ -397,6 +443,8 @@ public class ReleaseDataFileServiceTests
 
             Assert.NotNull(await contentDbContext.ReleaseFiles.FindAsync(releaseMetaFile.Id));
             Assert.NotNull(await contentDbContext.Files.FindAsync(metaFile.Id));
+
+            Assert.Equal(otherReleaseVersionReviewItem.Id, Assert.Single(contentDbContext.RolloverReviewItems).Id);
         }
     }
 
@@ -2205,6 +2253,7 @@ public class ReleaseDataFileServiceTests
         IFootnoteRepository? footnoteRepository = null,
         IDataSetScreenerService? dataSetScreenerService = null,
         IReplacementPlanService? replacementPlanService = null,
+        IRolloverReviewService? rolloverReviewService = null,
         IMapper? mapper = null
     )
     {
@@ -2226,6 +2275,7 @@ public class ReleaseDataFileServiceTests
             footnoteRepository ?? Mock.Of<IFootnoteRepository>(Strict),
             dataSetScreenerService ?? Mock.Of<IDataSetScreenerService>(Strict),
             replacementPlanService ?? Mock.Of<IReplacementPlanService>(Strict),
+            rolloverReviewService ?? new RolloverReviewService(contentDbContext),
             mapper ?? Mock.Of<IMapper>(Strict)
         );
     }

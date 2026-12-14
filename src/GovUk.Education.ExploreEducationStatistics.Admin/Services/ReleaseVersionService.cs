@@ -62,6 +62,7 @@ public class ReleaseVersionService(
     IUserPreReleaseRoleRepository userPreReleaseRoleRepository,
     IUserPublicationRoleRepository userPublicationRoleRepository,
     IReleaseSlugValidator releaseSlugValidator,
+    IRolloverReviewService rolloverReviewService,
     ILogger<ReleaseVersionService> logger
 ) : IReleaseVersionService
 {
@@ -906,6 +907,18 @@ public class ReleaseVersionService(
                 await releaseDataSetService.Delete(releaseVersionId: releaseVersionId, subjectId: deletePlan.SubjectId);
                 await privateCacheService.DeleteItemAsync(
                     new PrivateSubjectMetaCacheKey(releaseVersionId: releaseVersionId, subjectId: deletePlan.SubjectId)
+                );
+
+                // Deleting the data set only deletes footnotes that aren't also linked to another subject.
+                var remainingFootnoteIds = await statisticsDbContext
+                    .Footnote.Where(footnote => deletePlan.FootnoteIds.Contains(footnote.Id))
+                    .Select(footnote => footnote.Id)
+                    .ToListAsync();
+
+                await rolloverReviewService.RemoveReviewItems(
+                    releaseVersionId: releaseVersionId,
+                    itemType: RolloverReviewItemType.Footnote,
+                    itemIds: deletePlan.FootnoteIds.Except(remainingFootnoteIds).ToList()
                 );
             })
             .OnSuccessDo(DeleteDraftApiDataSetVersion)
