@@ -2,7 +2,7 @@
 
 @keyframes flash-fade {
   from {
-    background-color: govuk-colour('yellow');
+    background-color: govuk-colour('yellow', $variant: 'tint-80');
   }
 
   to {
