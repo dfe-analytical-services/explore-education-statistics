@@ -1,5 +1,6 @@
 ﻿using Azure.Messaging.EventGrid;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Clients.ContentApi;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshReleaseDocument.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeUpdated.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
@@ -15,18 +16,17 @@ public class OnThemeUpdatedFunction(
 )
 {
     [Function(nameof(OnThemeUpdated))]
-    [QueueOutput("%RefreshReleaseDocumentQueueName%")]
-    public async Task<RefreshReleaseDocumentMessageDto[]> OnThemeUpdated(
+    public async Task<OnThemeUpdatedOutput> OnThemeUpdated(
         [QueueTrigger("%ThemeUpdatedQueueName%")] EventGridEvent eventDto,
         FunctionContext context
     ) =>
-        await eventGridEventHandler.Handle<ThemeUpdatedEventDto, RefreshReleaseDocumentMessageDto[]>(
+        await eventGridEventHandler.Handle<ThemeUpdatedEventDto, OnThemeUpdatedOutput>(
             context,
             eventDto,
             async (_, ct) =>
             {
                 // Look up Publications for this Theme
-                var themeId = Guid.Parse(eventDto.Subject);
+                var themeId = eventDto.GetSubjectAsGuid();
 
                 var publicationsForTheme = await contentApiClient.GetReleaseDocumentPublications(themeId, ct);
 
@@ -36,9 +36,16 @@ public class OnThemeUpdatedFunction(
                     publicationsForTheme
                 );
 
-                return publicationsForTheme
-                    .Select(p => new RefreshReleaseDocumentMessageDto { PublicationSlug = p.PublicationSlug })
-                    .ToArray();
+                return new OnThemeUpdatedOutput
+                {
+                    RefreshReleaseDocumentMessages =
+                    [
+                        .. publicationsForTheme.Select(p => new RefreshReleaseDocumentMessageDto
+                        {
+                            PublicationSlug = p.PublicationSlug,
+                        }),
+                    ],
+                };
             }
         );
 }
