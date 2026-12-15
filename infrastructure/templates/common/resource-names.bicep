@@ -243,6 +243,25 @@ type ResourceNames = {
       analyticsFunctionApp: string
       analyticsStoragePrivateEndpoints: string
     }
+
+    @description('The NSG for each subnet, in our own resource group rather than the VNet\'s. Only in the ELZ subscriptions, which reject a subnet without one. Every private endpoint role shares privateEndpoints.')
+    networkSecurityGroups: {
+      applicationGateway: string
+      admin: string
+      contentApi: string
+      dataApi: string
+      importer: string
+      notifier: string
+      publisher: string
+      privateEndpoints: string
+      publicSite: string
+      screenerFunctionApp: string
+      publicApiDataProcessor: string
+      containerAppEnvironment: string
+      nlSearchFunctionApp: string
+      searchDocsFunctionApp: string
+      analyticsFunctionApp: string
+    }?
   }
   keyVault: {
     keyVault: string
@@ -917,6 +936,25 @@ func getElzResourceNames(env string) ResourceNames => {
       // Analytics subnets.
       analyticsFunctionApp: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'analytics')
       analyticsStoragePrivateEndpoints: elzPrivateEndpointsSubnetName
+    }
+
+    // Each NSG is named after its subnet.
+    networkSecurityGroups: {
+      applicationGateway: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'agw')
+      admin: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'admin')
+      contentApi: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'contentapi')
+      dataApi: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'dataapi')
+      importer: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'importer')
+      notifier: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'notifier')
+      publisher: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'publisher')
+      privateEndpoints: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'pep')
+      publicSite: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'publicsite')
+      screenerFunctionApp: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'screener')
+      publicApiDataProcessor: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'papiprocessor')
+      containerAppEnvironment: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'cae')
+      nlSearchFunctionApp: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'nlsearch')
+      searchDocsFunctionApp: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'searchdocs')
+      analyticsFunctionApp: elzPurposeName(env, elzAbbreviations.networkNetworkSecurityGroups, 'analytics')
     }
   }
   keyVault: {

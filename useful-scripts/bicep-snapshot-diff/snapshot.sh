@@ -81,13 +81,24 @@ snapshot_param_file() {
   echo "  ${source#"$treeRoot"/}"
   # sed rather than "grep -v", which fails when it has no lines to print. With pipefail, a failed snapshot fails the
   # pipeline, so it's recorded and reported at the end rather than silently missing from the comparison.
-  if ! az bicep snapshot --file "$input" --only-show-errors 2>&1 | sed '/^WARNING/d' | cut -c1-300 | sed 's/^/    /'; then
+  if ! az bicep snapshot --file "$input" "${deploymentScope[@]}" --only-show-errors 2>&1 \
+    | sed '/^WARNING/d' | cut -c1-300 | sed 's/^/    /'; then
     echo "    SNAPSHOT FAILED"
     failedSnapshots+=("${source#"$outDir"/}")
   fi
 }
 
 failedSnapshots=()
+
+# Every template is deployed to a resource group, so give the snapshots a placeholder one, the same on both sides.
+# Without it, resourceGroup() and subscription() are unknown and stay as expressions, and values that a template works
+# out from them and passes to a module in another resource group show that module's resource group instead. See the
+# README.
+deploymentScope=(
+  --resource-group snapshot-rg
+  --subscription-id 00000000-0000-0000-0000-000000000000
+  --location uksouth
+)
 
 # Placeholders for parameters that the pipelines pass in rather than setting in the param files. If a snapshot fails
 # with a missing parameter, add a placeholder for it here.

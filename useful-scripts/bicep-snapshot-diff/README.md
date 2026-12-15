@@ -46,7 +46,28 @@ check the diff to be sure.
 The snapshots show what the templates would deploy, not what's already in Azure. They can't show the values of things
 that are only known at deploy time, such as `reference()` and `listKeys()` calls, so these appear as expressions.
 
+### Resource group and subscription
+
+Every template is deployed to a resource group, so the script snapshots each one as if it were deployed to a
+placeholder resource group, `snapshot-rg`, in subscription `00000000-0000-0000-0000-000000000000`, in `uksouth`. Both
+sides of a comparison use the same placeholders, so they never cause differences of their own. They make expressions
+such as `resourceGroup().name`, `resourceGroup().location` and `resourceId()` show as values, so a resource ID that
+names a different resource group, such as the ELZ VNet's, stands out.
+
+Without them, `az bicep snapshot` leaves `resourceGroup()` and `subscription()` as expressions, and it shows the wrong
+resource group in one case: a value that the calling template works out from `resourceGroup()`, passed to a module
+scoped to another resource group, that ends up in a resource's `properties`. It shows the module's resource group
+rather than the caller's, although a real deployment uses the caller's. For example, the core template creates the ELZ
+NSGs in its own resource group and passes their IDs to the subnet module, which is scoped to the VNet's resource group.
+
+The placeholders can't tell you whether a template is deployed to the right real resource group.
+
 ## Parameters that the pipelines supply
 
 Some parameters are passed in by the pipelines rather than set in the param files. `snapshot.sh` adds placeholder values
 for these. If a snapshot fails with a missing parameter, add a placeholder for it in `snapshot.sh`.
+
+The core template's `deploySubnets` parameter is one of these, and it defaults to `false`, so the core snapshots don't
+include the subnets. To check a change to the subnets, copy the core `snapshot-input.bicepparam` that the script
+leaves in the output directory, in the same folder, add `param deploySubnets = true` to the copy, and run
+`az bicep snapshot` on it with the same resource group, subscription and location options as `snapshot.sh`.
