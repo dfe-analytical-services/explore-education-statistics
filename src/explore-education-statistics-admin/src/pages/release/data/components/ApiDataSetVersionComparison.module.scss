@@ -1,0 +1,141 @@
+@use '~govuk-frontend/dist/govuk/base' as *;
+
+$label-width: 160px;
+
+.comparison {
+  margin-bottom: govuk-spacing(8);
+
+  // Line up each live row with the matching draft row. The columns and
+  // lists use `display: contents` so their rows become grid items, while
+  // the DOM keeps the live version first for screen readers and for
+  // narrow screens (where the columns are stacked).
+  @include govuk-media-query($from: desktop) {
+    column-gap: govuk-spacing(6);
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: repeat(var(--comparison-rows), auto);
+
+    .column,
+    .list {
+      display: contents;
+    }
+  }
+}
+
+.column {
+  margin-bottom: govuk-spacing(6);
+
+  @include govuk-media-query($from: desktop) {
+    margin-bottom: 0;
+  }
+}
+
+.list {
+  margin: 0;
+}
+
+.heading {
+  @include govuk-font($size: 19, $weight: bold);
+  border: 1px solid $govuk-border-colour;
+  margin: 0;
+  padding: govuk-spacing(3);
+}
+
+.headingLive {
+  background: govuk-colour('black', $variant: 'tint-95');
+}
+
+.headingDraft {
+  background: $govuk-brand-colour;
+  border-color: $govuk-brand-colour;
+  color: govuk-colour('white');
+}
+
+.subheading,
+.row {
+  border-left: 1px solid $govuk-border-colour;
+  border-right: 1px solid $govuk-border-colour;
+}
+
+.subheading {
+  @include govuk-font($size: 19, $weight: bold);
+  margin: 0;
+  padding: govuk-spacing(6) govuk-spacing(3) govuk-spacing(2);
+}
+
+.row {
+  border-bottom: 1px solid $govuk-border-colour;
+  display: flex;
+  flex-direction: column;
+  gap: govuk-spacing(1);
+  padding: govuk-spacing(2) govuk-spacing(3);
+  position: relative;
+
+  @include govuk-media-query($from: tablet) {
+    flex-direction: row;
+    gap: govuk-spacing(4);
+  }
+}
+
+.sectionRow {
+  padding-bottom: govuk-spacing(5);
+  padding-top: govuk-spacing(4);
+}
+
+// Red bar for sections that need action.
+.actionRequired::before {
+  background: govuk-colour('red');
+  bottom: govuk-spacing(2);
+  content: '';
+  left: 0;
+  position: absolute;
+  top: govuk-spacing(2);
+  width: 5px;
+}
+
+.key {
+  @include govuk-font($size: 19, $weight: bold);
+  margin: 0;
+
+  @include govuk-media-query($from: tablet) {
+    flex: none;
+    width: $label-width;
+  }
+}
+
+// Keep the section label (and mapping link) in view while
+// scrolling through a long, expanded section.
+.sectionRow .key {
+  @include govuk-media-query($from: tablet) {
+    align-self: flex-start;
+    background: govuk-colour('white');
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+
+.keyLink {
+  @include govuk-font($size: 19);
+  display: block;
+  margin-top: govuk-spacing(2);
+}
+
+.value {
+  @include govuk-font($size: 19);
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
+
+.statusTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: govuk-spacing(2);
+  margin-bottom: govuk-spacing(4);
+}
+
+.lastRow {
+  padding-bottom: govuk-spacing(6);
+}

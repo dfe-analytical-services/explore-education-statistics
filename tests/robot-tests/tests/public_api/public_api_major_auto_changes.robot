@@ -98,7 +98,7 @@ Create a different version of an API data set with major changes
     user waits until page finishes loading
     user waits until modal is not visible    Create a new API data set version
 
-Validate the summary contents inside the 'Latest live version details' table
+Validate the summary contents inside the 'Live version details' table
     user waits until h3 is visible    Draft version details
     user checks summary list contains    Version    v1.0    id:live-version-summary
     user checks summary list contains    Status    Published    id:live-version-summary
@@ -108,7 +108,7 @@ Validate the summary contents inside the 'Latest live version details' table
     ...    id:live-version-summary
     user checks summary list contains    Time periods    2020/21 to 2022/23    id:live-version-summary
     user checks summary list contains    Indicators    Enrolments    id:live-version-summary
-    user checks summary list contains    Indicators    more indicators    id:live-version-summary
+    user checks summary list contains    Indicators    Percentage of unauthorised sessions    id:live-version-summary
     user checks summary list contains    Filters    Academy type    id:live-version-summary
     user checks summary list contains    Filters    School type    id:live-version-summary
     user checks summary list contains    Actions    View live data set (opens in new tab)
@@ -125,9 +125,13 @@ Validate the summary contents inside the 'draft version details' table
     ...    id:draft-version-summary
     user checks summary list contains    Time periods    2020/21 to 2022/23    id:draft-version-summary
     user checks summary list contains    Indicators    Enrolments    id:draft-version-summary
-    user checks summary list contains    Indicators    more indicators    id:draft-version-summary
+    user checks summary list contains    Indicators    Percentage of unauthorised sessions    id:draft-version-summary
     user checks summary list contains    Filters    Academy type    id:draft-version-summary
-    user checks summary list does not contain    Filters    School type    id:draft-version-summary
+    # School type has been removed, so is listed under 'No mapping available' in the draft
+    # version and tagged as removed in the live version.
+    user checks summary list contains    Filters    No mapping available    id:draft-version-summary
+    user checks summary list contains    Filters    Major update    id:draft-version-summary
+    user checks summary list contains    Filters    Removed    id:live-version-summary
     user checks summary list contains    Actions    Remove draft version    id:draft-version-summary
 
 Validate that location, filter and indicator mappings are complete

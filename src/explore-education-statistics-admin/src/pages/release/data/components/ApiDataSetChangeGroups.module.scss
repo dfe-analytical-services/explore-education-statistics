@@ -1,0 +1,25 @@
+@use '~govuk-frontend/dist/govuk/base' as *;
+
+.group {
+  margin-bottom: govuk-spacing(1);
+}
+
+.toggle {
+  align-items: center;
+  display: flex;
+  margin: 0 0 govuk-spacing(1);
+  text-align: left;
+
+  :global(.govuk-accordion-nav__chevron) {
+    flex-shrink: 0;
+  }
+}
+
+.content {
+  @include govuk-font($size: 16);
+  padding: 0 0 govuk-spacing(3) govuk-spacing(5);
+
+  li + li {
+    margin-top: govuk-spacing(2);
+  }
+}
