@@ -375,6 +375,93 @@ describe('ReleaseDataUploadsSection', () => {
     );
   });
 
+  describe('highlighting data files', () => {
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = jest.fn();
+    });
+
+    test('highlights the data files named in the query param once they have loaded', async () => {
+      releaseDataFileService.getDataFiles.mockResolvedValue(testDataFiles);
+
+      renderWithTestConfig(
+        <MemoryRouter initialEntries={['/?highlightDataFile=data-2']}>
+          <ReleaseDataUploadsSection
+            publicationId="publication-1"
+            releaseVersionId="release-1"
+            canUpdateRelease
+          />
+        </MemoryRouter>,
+      );
+
+      expect(
+        await screen.findByText('Uploaded data files'),
+      ).toBeInTheDocument();
+
+      const fileTableRows = getAllFileTableRows('Data files');
+
+      await waitFor(() => {
+        expect(fileTableRows[2]).toHaveClass('highlight');
+      });
+      expect(fileTableRows[2]).toHaveAttribute('id', 'data-file-row-data-2');
+      expect(fileTableRows[1]).not.toHaveClass('highlight');
+      expect(
+        within(fileTableRows[2]).getByRole('button', {
+          name: /View details/,
+        }),
+      ).toHaveFocus();
+    });
+
+    test('highlights a data file whose imported replacement is in the replacements table', async () => {
+      const replacementDataFile = {
+        ...testDataFiles[0],
+        id: 'data-replacement-1',
+        hasValidReplacementPlan: true,
+      } as ReplacementDataFile;
+
+      releaseDataFileService.getDataFiles.mockResolvedValue([
+        {
+          ...testDataFiles[0],
+          replacedByDataFileId: replacementDataFile.id,
+          replacedByDataFile: replacementDataFile,
+        },
+        testDataFiles[1],
+      ]);
+      releaseDataFileService.getDataFileImportStatus.mockResolvedValue(
+        testCompleteImportStatus,
+      );
+      releaseDataFileService.getDataFile.mockResolvedValue(replacementDataFile);
+      dataReplacementService.getReplacementPlan.mockResolvedValue(
+        testValidReplacementPlan,
+      );
+
+      renderWithTestConfig(
+        <MemoryRouter initialEntries={['/?highlightDataFile=data-1']}>
+          <ReleaseDataUploadsSection
+            publicationId="publication-1"
+            releaseVersionId="release-1"
+            canUpdateRelease
+          />
+        </MemoryRouter>,
+      );
+
+      expect(
+        await screen.findByText('Uploaded data files'),
+      ).toBeInTheDocument();
+
+      const replacementRow = getAllFileTableRows('Data file replacements')[1];
+
+      await waitFor(() => {
+        expect(replacementRow).toHaveClass('highlight');
+      });
+      expect(replacementRow).toHaveAttribute('id', 'data-file-row-data-1');
+      expect(
+        within(replacementRow).getByRole('link', {
+          name: 'View details for Test data 1',
+        }),
+      ).toHaveFocus();
+    });
+  });
+
   describe('API upload status', () => {
     const linkedDataFile: DataFile = {
       ...testDataFiles[0],

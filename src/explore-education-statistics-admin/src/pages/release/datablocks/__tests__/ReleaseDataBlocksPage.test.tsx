@@ -538,6 +538,196 @@ describe('ReleaseDataBlocksPage', () => {
     });
   });
 
+  describe('rollover status', () => {
+    const rolloverDataBlocks: ReleaseDataBlockSummary[] = [
+      {
+        ...testDataBlocks[0],
+        rolloverStatus: {
+          status: 'ValidationRequired',
+          pendingDataFileIds: [],
+        },
+      },
+      testDataBlocks[2],
+      {
+        ...testDataBlocks[1],
+        rolloverStatus: {
+          status: 'DataFilePending',
+          pendingDataFileIds: ['file-1', 'file-2'],
+        },
+      },
+      {
+        ...testDataBlocks[3],
+        rolloverStatus: {
+          status: 'ValidationRequired',
+          pendingDataFileIds: [],
+        },
+      },
+    ];
+
+    test('shows each data block’s status, and only a link to its data files when they are pending', async () => {
+      dataBlockService.listDataBlocks.mockResolvedValue(rolloverDataBlocks);
+      featuredTableService.listFeaturedTables.mockResolvedValue([]);
+
+      renderPage();
+
+      const dataBlocksTable = await screen.findByTestId('dataBlocks');
+
+      expect(
+        within(dataBlocksTable).getByRole('columnheader', {
+          name: 'Rollover status',
+        }),
+      ).toBeInTheDocument();
+
+      const rows = within(dataBlocksTable).getAllByRole('row');
+      expect(rows).toHaveLength(5);
+
+      const pendingRow = rows[2];
+      const pendingCells = within(pendingRow).getAllByRole('cell');
+      expect(pendingCells[0]).toHaveTextContent('Block 2');
+      expect(pendingCells[5]).toHaveTextContent('Data file pending');
+      expect(
+        within(pendingCells[6]).getByRole('link', {
+          name: 'Validate data file',
+        }),
+      ).toHaveAttribute(
+        'href',
+        '/publication/publication-1/release/release-1/data?highlightDataFile=file-1,file-2#data-uploads',
+      );
+      expect(
+        within(pendingCells[6]).queryByRole('link', { name: 'Edit block' }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(pendingCells[6]).queryByRole('button', {
+          name: 'Delete block',
+        }),
+      ).not.toBeInTheDocument();
+      expect(pendingRow).not.toHaveClass('validationRequired');
+
+      const notRolledOverCells = within(rows[3]).getAllByRole('cell');
+      expect(notRolledOverCells[0]).toHaveTextContent('Block 3');
+      expect(notRolledOverCells[5]).toHaveTextContent('N/A');
+      expect(rows[3]).not.toHaveClass('validationRequired');
+
+      const validationRequiredRow = rows[4];
+      const validationRequiredCells = within(
+        validationRequiredRow,
+      ).getAllByRole('cell');
+      expect(validationRequiredCells[0]).toHaveTextContent('Block 4');
+      expect(validationRequiredCells[5]).toHaveTextContent(
+        'Validation required',
+      );
+      expect(
+        within(validationRequiredCells[6]).getByRole('link', {
+          name: 'Edit block',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(validationRequiredCells[6]).getByRole('button', {
+          name: 'Delete block',
+        }),
+      ).toBeInTheDocument();
+      expect(validationRequiredRow).toHaveClass('validationRequired');
+    });
+
+    test('a validated data block shows its validated status and keeps its normal actions', async () => {
+      dataBlockService.listDataBlocks.mockResolvedValue([
+        {
+          ...testDataBlocks[0],
+          rolloverStatus: {
+            status: 'ValidatedWithChanges',
+            pendingDataFileIds: [],
+          },
+        },
+      ]);
+      featuredTableService.listFeaturedTables.mockResolvedValue([]);
+
+      renderPage();
+
+      const dataBlocksTable = await screen.findByTestId('dataBlocks');
+
+      const validatedRow = within(dataBlocksTable).getAllByRole('row')[1];
+      const validatedCells = within(validatedRow).getAllByRole('cell');
+      expect(validatedCells[0]).toHaveTextContent('Block 1');
+      expect(validatedCells[5]).toHaveTextContent('Validated: with changes');
+      expect(
+        within(validatedCells[6]).getByRole('link', { name: 'Edit block' }),
+      ).toBeInTheDocument();
+      expect(
+        within(validatedCells[6]).getByRole('button', {
+          name: 'Delete block',
+        }),
+      ).toBeInTheDocument();
+      expect(validatedRow).not.toHaveClass('validationRequired');
+    });
+
+    test('shows the status column on each table only if that table has a status to show', async () => {
+      dataBlockService.listDataBlocks.mockResolvedValue(rolloverDataBlocks);
+      // Featured: Block 3, which has no status. Unfeatured: Blocks 1, 2 and 4.
+      featuredTableService.listFeaturedTables.mockResolvedValue([
+        testFeaturedTables[1],
+      ]);
+
+      renderPage();
+
+      const featuredTablesTable = await screen.findByTestId('featuredTables');
+
+      expect(
+        within(featuredTablesTable).queryByRole('columnheader', {
+          name: 'Rollover status',
+        }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(screen.getByTestId('dataBlocks')).getByRole('columnheader', {
+          name: 'Rollover status',
+        }),
+      ).toBeInTheDocument();
+    });
+
+    test('shows each featured table’s status', async () => {
+      dataBlockService.listDataBlocks.mockResolvedValue(rolloverDataBlocks);
+      featuredTableService.listFeaturedTables.mockResolvedValue(
+        testFeaturedTables,
+      );
+
+      renderPage();
+
+      const featuredTablesTable = await screen.findByTestId('featuredTables');
+
+      expect(
+        within(featuredTablesTable).getByRole('columnheader', {
+          name: 'Rollover status',
+        }),
+      ).toBeInTheDocument();
+
+      const rows = within(featuredTablesTable).getAllByRole('row');
+
+      const block1Cells = within(rows[1]).getAllByRole('cell');
+      expect(block1Cells[0]).toHaveTextContent('Block 1');
+      expect(block1Cells[6]).toHaveTextContent('Validation required');
+      expect(rows[1]).toHaveClass('validationRequired');
+
+      const block3Cells = within(rows[2]).getAllByRole('cell');
+      expect(block3Cells[0]).toHaveTextContent('Block 3');
+      expect(block3Cells[6]).toHaveTextContent('N/A');
+      expect(rows[2]).not.toHaveClass('validationRequired');
+    });
+
+    test('does not show the status column when no data block has a status', async () => {
+      dataBlockService.listDataBlocks.mockResolvedValue(testDataBlocks);
+      featuredTableService.listFeaturedTables.mockResolvedValue(
+        testFeaturedTables,
+      );
+
+      renderPage();
+
+      await screen.findByTestId('dataBlocks');
+
+      expect(
+        screen.queryByRole('columnheader', { name: 'Rollover status' }),
+      ).not.toBeInTheDocument();
+    });
+  });
+
   describe('sorting data blocks', () => {
     const getDataBlockNames = () =>
       within(screen.getByTestId('dataBlocks'))

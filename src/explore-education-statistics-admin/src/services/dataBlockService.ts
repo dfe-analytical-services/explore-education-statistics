@@ -1,3 +1,4 @@
+import { RolloverItemStatus } from '@admin/services/types/rolloverItemStatus';
 import client from '@admin/services/utils/service';
 import { DataBlock } from '@common/services/types/blocks';
 import { OmitStrict } from '@common/types';
@@ -16,6 +17,7 @@ export interface ReleaseDataBlockSummary {
   dataSetTitle: string;
   chartsCount: number;
   inContent: boolean;
+  rolloverStatus?: RolloverItemStatus;
 }
 
 export type UpdateReleaseDataBlock = ReleaseDataBlock;
