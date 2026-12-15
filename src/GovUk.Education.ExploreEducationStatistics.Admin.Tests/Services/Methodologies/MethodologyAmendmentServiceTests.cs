@@ -2,6 +2,7 @@
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Methodologies;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Methodologies;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels.Methodology;
+using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
@@ -486,14 +487,14 @@ public class MethodologyAmendmentServiceTests
         {
             Id = Guid.NewGuid(),
             MethodologyVersionId = originalVersion.Id,
-            File = new File { Id = Guid.NewGuid() },
+            File = new File { Id = Guid.NewGuid(), Type = FileType.Image },
         };
 
         var originalMethodologyFile2 = new MethodologyFile
         {
             Id = Guid.NewGuid(),
             MethodologyVersionId = originalVersion.Id,
-            File = new File { Id = Guid.NewGuid() },
+            File = new File { Id = Guid.NewGuid(), Type = FileType.Image },
         };
 
         var contextId = Guid.NewGuid().ToString();
@@ -537,14 +538,12 @@ public class MethodologyAmendmentServiceTests
 
             Assert.Equal(2, amendmentMethodologyFiles.Count());
 
-            var methodologyFile1ForAmendment = Assert.Single(
-                amendmentMethodologyFiles,
-                f => f.FileId == originalMethodologyFile1.FileId
+            var methodologyFile1ForAmendment = Assert.Single(amendmentMethodologyFiles, f =>
+                f.FileId == originalMethodologyFile1.FileId
             );
 
-            var methodologyFile2ForAmendment = Assert.Single(
-                amendmentMethodologyFiles,
-                f => f.FileId == originalMethodologyFile2.FileId
+            var methodologyFile2ForAmendment = Assert.Single(amendmentMethodologyFiles, f =>
+                f.FileId == originalMethodologyFile2.FileId
             );
 
             Assert.NotEqual(originalMethodologyFile1.Id, methodologyFile1ForAmendment.Id);

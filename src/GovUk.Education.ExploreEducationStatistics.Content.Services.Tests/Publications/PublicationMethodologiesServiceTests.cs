@@ -52,16 +52,13 @@ public abstract class PublicationMethodologiesServiceTests
                 var result = outcome.AssertRight();
 
                 Assert.Equal(methodologies.Count, result.Methodologies.Length);
-                Assert.All(
-                    methodologies,
-                    (expected, index) =>
-                    {
-                        var actual = result.Methodologies[index];
-                        Assert.Equal(expected.Id, actual.MethodologyId);
-                        Assert.Equal(expected.LatestPublishedVersion!.Slug, actual.Slug);
-                        Assert.Equal(expected.LatestPublishedVersion!.Title, actual.Title);
-                    }
-                );
+                Assert.All(methodologies, (expected, index) =>
+                {
+                    var actual = result.Methodologies[index];
+                    Assert.Equal(expected.Id, actual.MethodologyId);
+                    Assert.Equal(expected.LatestPublishedVersion!.Slug, actual.Slug);
+                    Assert.Equal(expected.LatestPublishedVersion!.Title, actual.Title);
+                });
                 Assert.Null(result.ExternalMethodology);
             }
         }
@@ -114,31 +111,25 @@ public abstract class PublicationMethodologiesServiceTests
 
             var methodologies = _dataFixture
                 .DefaultMethodology()
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetOwningPublication(publication)
-                            .SetMethodologyVersions(_ =>
-                                [_dataFixture.DefaultMethodologyVersion().WithAlternativeTitle("Methodology C")]
-                            )
+                .ForIndex(0, s =>
+                    s.SetOwningPublication(publication)
+                        .SetMethodologyVersions(_ =>
+                            [_dataFixture.DefaultMethodologyVersion().WithAlternativeTitle("Methodology C")]
+                        )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetOwningPublication(otherPublication1)
-                            .SetAdoptingPublications([publication])
-                            .SetMethodologyVersions(_ =>
-                                [_dataFixture.DefaultMethodologyVersion().WithAlternativeTitle("Methodology A")]
-                            )
+                .ForIndex(1, s =>
+                    s.SetOwningPublication(otherPublication1)
+                        .SetAdoptingPublications([publication])
+                        .SetMethodologyVersions(_ =>
+                            [_dataFixture.DefaultMethodologyVersion().WithAlternativeTitle("Methodology A")]
+                        )
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetOwningPublication(otherPublication2)
-                            .SetAdoptingPublications([publication])
-                            .SetMethodologyVersions(_ =>
-                                [_dataFixture.DefaultMethodologyVersion().WithAlternativeTitle("Methodology B")]
-                            )
+                .ForIndex(2, s =>
+                    s.SetOwningPublication(otherPublication2)
+                        .SetAdoptingPublications([publication])
+                        .SetMethodologyVersions(_ =>
+                            [_dataFixture.DefaultMethodologyVersion().WithAlternativeTitle("Methodology B")]
+                        )
                 )
                 .WithMethodologyVersions(_ => [_dataFixture.DefaultMethodologyVersion()])
                 .FinishWith(m => m.LatestPublishedVersion = m.Versions[0])
@@ -165,10 +156,8 @@ public abstract class PublicationMethodologiesServiceTests
                 var expectedMethodologies = methodologies.OrderBy(m => m.LatestPublishedVersion!.Title).ToArray();
 
                 Assert.Equal(expectedMethodologies.Length, result.Methodologies.Length);
-                Assert.All(
-                    expectedMethodologies,
-                    (expectedMethodology, index) =>
-                        Assert.Equal(expectedMethodology.Id, result.Methodologies[index].MethodologyId)
+                Assert.All(expectedMethodologies, (expectedMethodology, index) =>
+                    Assert.Equal(expectedMethodology.Id, result.Methodologies[index].MethodologyId)
                 );
             }
         }

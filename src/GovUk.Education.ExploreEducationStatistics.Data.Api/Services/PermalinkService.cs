@@ -121,10 +121,7 @@ public class PermalinkService : IPermalinkService
 
                     // To avoid the frontend processing and returning the footnotes unnecessarily,
                     // create a new view model with the footnotes added directly
-                    var tableWithFootnotes = table with
-                    {
-                        Footnotes = subjectMeta.Footnotes,
-                    };
+                    var tableWithFootnotes = table with { Footnotes = subjectMeta.Footnotes };
 
                     var permalink = new Permalink
                     {

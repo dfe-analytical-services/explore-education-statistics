@@ -44,15 +44,13 @@ public abstract class DbContextTransactionExtensionsTests
         _testApp = new TestApplicationFactory<TestStartup>().ConfigureServices(services =>
             services
                 .AddDbContext<TestDbContext1>(options =>
-                    options.UseNpgsql(
-                        fixture.PostgreSqlContainers[0].GetConnectionString(),
-                        psqlOptions => psqlOptions.EnableRetryOnFailure()
+                    options.UseNpgsql(fixture.PostgreSqlContainers[0].GetConnectionString(), psqlOptions =>
+                        psqlOptions.EnableRetryOnFailure()
                     )
                 )
                 .AddDbContext<TestDbContext2>(options =>
-                    options.UseNpgsql(
-                        fixture.PostgreSqlContainers[1].GetConnectionString(),
-                        psqlOptions => psqlOptions.EnableRetryOnFailure()
+                    options.UseNpgsql(fixture.PostgreSqlContainers[1].GetConnectionString(), psqlOptions =>
+                        psqlOptions.EnableRetryOnFailure()
                     )
                 )
                 .AddDbContext<TestDbContext3WithoutRetry>(options =>

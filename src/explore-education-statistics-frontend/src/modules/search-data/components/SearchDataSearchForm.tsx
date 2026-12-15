@@ -49,9 +49,13 @@ export default function SearchForm({
   const autocompleteRef = useRef<Autocomplete>(null);
   const activeSearchModeRef = useRef(isSearchDataSets);
 
+  const analyticsCategory = isSearchDataSets
+    ? 'Data catalogue'
+    : 'Find statistics and data';
+
   // The accessible-autocomplete component generates a text input element.
   // We need to access the created elements to:
-  // 1) change input type to 'search'
+  // 1) show a 'search' key on mobile keyboards
   // 2) add form submission when user presses 'Enter'
   useEffect(() => {
     const autocompleteInput = wrapper.current?.querySelector(
@@ -62,17 +66,7 @@ export default function SearchForm({
     }
 
     // 1
-    autocompleteInput.setAttribute('type', 'search');
-    // also create a MutationObserver to prevent re-renders resetting input type
-    const observer = new MutationObserver(() => {
-      if (autocompleteInput.getAttribute('type') !== 'search') {
-        autocompleteInput.setAttribute('type', 'search');
-      }
-    });
-    observer.observe(autocompleteInput, {
-      attributes: true,
-      attributeFilter: ['type'],
-    });
+    autocompleteInput.setAttribute('enterkeyhint', 'search');
 
     function handleEnter(evt: KeyboardEvent) {
       if (evt.key !== 'Enter') {
@@ -108,7 +102,6 @@ export default function SearchForm({
     autocompleteInput.addEventListener('keyup', handleEnter);
 
     return () => {
-      observer.disconnect();
       autocompleteInput.removeEventListener('keyup', handleEnter);
     };
   }, [onSubmit]);
@@ -281,7 +274,7 @@ export default function SearchForm({
 
             if (isDataSetResult(result)) {
               logEvent({
-                category: 'Find statistics and data',
+                category: analyticsCategory,
                 action: `Autocomplete dataset suggestion accepted`,
                 label: result.title,
               });
@@ -291,7 +284,7 @@ export default function SearchForm({
             }
 
             logEvent({
-              category: 'Find statistics and data',
+              category: analyticsCategory,
               action: `Autocomplete suggestion accepted`,
               label: result.title,
             });

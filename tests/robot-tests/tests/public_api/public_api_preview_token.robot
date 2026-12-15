@@ -402,24 +402,12 @@ Get public release link
 Verify newly published release is public
     user navigates to public release page    ${PUBLIC_RELEASE_LINK}    ${PUBLICATION_NAME}    ${RELEASE_NAME}
 
-User navigates to data catalogue page
-    user navigates to data catalogue page on public frontend
+User navigates to API data set page from the release page
+    user goes to explore and download data and navigates to data set details page    ${SUBJECT_NAME}
 
-Search for API data set
-    user clicks element    id:searchForm-search
-    user presses keys    ${PUBLICATION_NAME}
-    user clicks radio    API data sets only
-
-    user waits until page finishes loading
-    user clicks radio    Newest
-    user checks page contains link    ${SUBJECT_NAME}
-    user checks list item contains    testid:data-set-file-list    1    ${SUBJECT_NAME}
-
-User clicks on API data set link
-    user clicks link containing text    ${SUBJECT_NAME}
-    user waits until page finishes loading
-
-    user waits until h1 is visible    ${SUBJECT_NAME}
+User verifies data set is the latest data and available by API
+    user checks element contains    testid:data-set-file-info-row    Latest data    exact_match=${True}
+    user checks data set page shows API data set version    1.0
 
 User checks relevant headings exist on API data set details page
     user waits until h2 is visible    Data set details

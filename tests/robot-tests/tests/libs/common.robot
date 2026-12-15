@@ -1049,6 +1049,18 @@ user clicks checkbox
     user scrolls to element    xpath://label[${text_matcher} or strong[${text_matcher}]]/../input[@type="checkbox"]
     user clicks element    xpath://label[${text_matcher} or strong[${text_matcher}]]/../input[@type="checkbox"]
 
+user selects checkbox
+    [Arguments]    ${label}    ${exact_match}=${True}
+    ${text_matcher}=    get xpath text matcher    ${label}    ${exact_match}
+    user scrolls to element    xpath://label[${text_matcher} or strong[${text_matcher}]]/../input[@type="checkbox"]
+    select checkbox    xpath://label[${text_matcher} or strong[${text_matcher}]]/../input[@type="checkbox"]
+
+user unselects checkbox
+    [Arguments]    ${label}    ${exact_match}=${True}
+    ${text_matcher}=    get xpath text matcher    ${label}    ${exact_match}
+    user scrolls to element    xpath://label[${text_matcher} or strong[${text_matcher}]]/../input[@type="checkbox"]
+    unselect checkbox    xpath://label[${text_matcher} or strong[${text_matcher}]]/../input[@type="checkbox"]
+
 user clicks all checkboxes in parent
     [Arguments]    ${testid}
     @{checkboxes}=    Get WebElements    css:[data-testid="${testid}"] input[type=checkbox]

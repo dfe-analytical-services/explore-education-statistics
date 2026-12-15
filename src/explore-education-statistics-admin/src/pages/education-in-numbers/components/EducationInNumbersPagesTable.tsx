@@ -10,7 +10,7 @@ import ModalConfirm from '@common/components/ModalConfirm';
 import ReorderableList from '@common/components/ReorderableList';
 import reorder from '@common/utils/reorder';
 import { formatInTimeZone } from 'date-fns-tz';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { generatePath, Link, useNavigate } from 'react-router';
 
 interface Props {
@@ -21,6 +21,97 @@ interface Props {
   onDelete: (id: string) => Promise<void> | void;
 }
 
+const TableRow = ({
+  page,
+  onDelete,
+}: {
+  page: EinSummaryWithPrevVersion;
+  onDelete: (id: string) => Promise<void> | void;
+}) => {
+  const navigate = useNavigate();
+
+  return (
+    <tr>
+      <td data-testid="Title" className={styles.title}>
+        {page.title}
+      </td>
+      <td data-testid="Slug">{page.slug ?? 'N/A'}</td>
+      <td data-testid="Status">{GetEducationInNumbersPageStatus(page)}</td>
+      <td data-testid="Published">
+        {page.published
+          ? formatInTimeZone(
+              page.published,
+              'Europe/London',
+              'HH:mm:ss - d MMMM yyyy',
+            )
+          : 'Not yet published'}
+      </td>
+      <td data-testid="Version">{page.version}</td>
+      <td data-testid="Actions">
+        <ButtonGroup className={styles.actions}>
+          {page.published === undefined && page.version > 0 && (
+            <Link
+              to={generatePath(educationInNumbersSummaryRoute.fullPath, {
+                educationInNumbersPageId: page.previousVersionId,
+              })}
+            >
+              View currently published page
+            </Link>
+          )}
+          <Link
+            to={generatePath(educationInNumbersSummaryRoute.fullPath, {
+              educationInNumbersPageId: page.id,
+            })}
+          >
+            {page.published === undefined ? 'Edit' : 'View'}
+          </Link>
+          {page.published !== undefined && (
+            <ButtonText
+              onClick={async () => {
+                const newPage =
+                  await educationInNumbersService.createEducationInNumbersPageAmendment(
+                    page.id,
+                  );
+                navigate(
+                  generatePath(educationInNumbersSummaryRoute.fullPath, {
+                    educationInNumbersPageId: newPage.id,
+                  }),
+                );
+              }}
+            >
+              Create amendment
+            </ButtonText>
+          )}
+          {page.published === undefined &&
+            page.slug !== undefined && ( // prevent removal of root Education in numbers page
+              <ModalConfirm
+                title={
+                  page.version === 0
+                    ? `Are you sure you want to delete ${page.title}?`
+                    : `Are you sure you want to cancel the amendment to ${page.title}?`
+                }
+                triggerButton={
+                  <ButtonText>
+                    {page.version === 0 ? 'Delete' : 'Cancel amendment'}
+                  </ButtonText>
+                }
+                onConfirm={async () => {
+                  await onDelete(page.id);
+                }}
+              >
+                <p>
+                  {page.version === 0
+                    ? "This will remove updates you've made to this page."
+                    : "By cancelling this amendment, you will lose all changes you've made to the amendment. The latest published version of this page will remain live and be unaffected."}
+                </p>
+              </ModalConfirm>
+            )}
+        </ButtonGroup>
+      </td>
+    </tr>
+  );
+};
+
 const EducationInNumbersPagesTable = ({
   pages: initialPage,
   isReordering,
@@ -28,19 +119,28 @@ const EducationInNumbersPagesTable = ({
   onConfirmReordering,
   onDelete,
 }: Props) => {
-  const navigate = useNavigate();
   const [pages, setPages] = useState(initialPage);
 
   useEffect(() => {
     setPages(initialPage);
   }, [initialPage]);
 
+  const rootPage = useMemo(
+    () => pages.find(p => p.slug === undefined),
+    [pages],
+  );
+
+  const reorderablePages = useMemo(
+    () => pages.filter(p => p.slug !== undefined),
+    [pages],
+  );
+
   if (isReordering) {
     return (
       <ReorderableList
         heading="Reorder pages"
         id="pages"
-        list={pages.map(page => ({
+        list={reorderablePages.map(page => ({
           id: page.id,
           label: page.title,
         }))}
@@ -50,8 +150,8 @@ const EducationInNumbersPagesTable = ({
         }}
         onConfirm={() => onConfirmReordering(pages.map(p => p.id))}
         onMoveItem={({ prevIndex, nextIndex }) => {
-          const reordered = reorder(pages, prevIndex, nextIndex);
-          setPages(reordered);
+          const reordered = reorder(reorderablePages, prevIndex, nextIndex);
+          setPages(rootPage ? [rootPage, ...reordered] : reordered);
         }}
       />
     );
@@ -71,91 +171,9 @@ const EducationInNumbersPagesTable = ({
         </thead>
 
         <tbody>
-          {pages.map(page => (
-            <tr key={page.title}>
-              <td data-testid="Title" className={styles.title}>
-                {page.title}
-              </td>
-              <td data-testid="Slug">{page.slug ?? 'N/A'}</td>
-              <td data-testid="Status">
-                {GetEducationInNumbersPageStatus(page)}
-              </td>
-              <td data-testid="Published">
-                {page.published
-                  ? formatInTimeZone(
-                      page.published,
-                      'Europe/London',
-                      'HH:mm:ss - d MMMM yyyy',
-                    )
-                  : 'Not yet published'}
-              </td>
-              <td data-testid="Version">{page.version}</td>
-              <td data-testid="Actions">
-                <ButtonGroup className={styles.actions}>
-                  {page.published === undefined && page.version > 0 && (
-                    <Link
-                      to={generatePath(
-                        educationInNumbersSummaryRoute.fullPath,
-                        { educationInNumbersPageId: page.previousVersionId },
-                      )}
-                    >
-                      View currently published page
-                    </Link>
-                  )}
-                  <Link
-                    to={generatePath(educationInNumbersSummaryRoute.fullPath, {
-                      educationInNumbersPageId: page.id,
-                    })}
-                  >
-                    {page.published === undefined ? 'Edit' : 'View'}
-                  </Link>
-                  {page.published !== undefined && (
-                    <ButtonText
-                      onClick={async () => {
-                        const newPage =
-                          await educationInNumbersService.createEducationInNumbersPageAmendment(
-                            page.id,
-                          );
-                        navigate(
-                          generatePath(
-                            educationInNumbersSummaryRoute.fullPath,
-                            {
-                              educationInNumbersPageId: newPage.id,
-                            },
-                          ),
-                        );
-                      }}
-                    >
-                      Create amendment
-                    </ButtonText>
-                  )}
-                  {page.published === undefined &&
-                    page.slug !== undefined && ( // prevent removal of root Education in numbers page
-                      <ModalConfirm
-                        title={
-                          page.version === 0
-                            ? `Are you sure you want to delete ${page.title}?`
-                            : `Are you sure you want to cancel the amendment to ${page.title}?`
-                        }
-                        triggerButton={
-                          <ButtonText>
-                            {page.version === 0 ? 'Delete' : 'Cancel amendment'}
-                          </ButtonText>
-                        }
-                        onConfirm={async () => {
-                          await onDelete(page.id);
-                        }}
-                      >
-                        <p>
-                          {page.version === 0
-                            ? "This will remove updates you've made to this page."
-                            : "By cancelling this amendment, you will lose all changes you've made to the amendment. The latest published version of this page will remain live and be unaffected."}
-                        </p>
-                      </ModalConfirm>
-                    )}
-                </ButtonGroup>
-              </td>
-            </tr>
+          {rootPage && <TableRow page={rootPage} onDelete={onDelete} />}
+          {reorderablePages.map(page => (
+            <TableRow key={page.title} page={page} onDelete={onDelete} />
           ))}
         </tbody>
       </table>

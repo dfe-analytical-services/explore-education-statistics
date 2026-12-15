@@ -140,7 +140,9 @@ public class DataBlockServicePermissionTests
             userService ?? Mock.Of<IUserService>(Strict),
             AdminMapper(),
             privateCacheService ?? Mock.Of<IPrivateBlobCacheService>(Strict),
-            cacheKeyService ?? Mock.Of<ICacheKeyService>(Strict)
+            cacheKeyService ?? Mock.Of<ICacheKeyService>(Strict),
+            Mock.Of<IRolloverReviewService>(),
+            Mock.Of<IRolloverDependentsService>()
         );
 
         return service;

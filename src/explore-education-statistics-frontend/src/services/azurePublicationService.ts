@@ -40,7 +40,10 @@ export interface PaginatedListWithAzureFacets<T> extends PaginatedList<T> {
 }
 
 export type AzureOrderByParam =
-  'published asc' | 'published desc' | 'title asc' | undefined;
+  | 'published asc, title asc'
+  | 'published desc, title asc'
+  | 'title asc, published desc'
+  | undefined;
 
 export interface AzurePublicationListRequest {
   filter?: string;
@@ -66,7 +69,7 @@ const azurePublicationService = {
   },
   // Used for the 'search data' prototype
   async listStatisticalReleases(
-    params: AzurePublicationListRequest,
+    params: AzurePublicationListRequest & { latestReleases?: boolean },
   ): Promise<PaginatedList<PublicationListSummary>> {
     return frontendApi.post(`/search-statistical-releases`, {
       searchOptions: params,

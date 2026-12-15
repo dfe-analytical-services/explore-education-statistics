@@ -1,3 +1,4 @@
+import { RolloverItemStatus } from '@admin/services/types/rolloverItemStatus';
 import client from '@admin/services/utils/service';
 import footnoteToFlatFootnote from './utils/footnote/footnoteToFlatFootnote';
 
@@ -34,6 +35,7 @@ export interface BaseFootnote {
 
 export interface Footnote extends BaseFootnote {
   id: string;
+  rolloverStatus?: RolloverItemStatus;
 }
 
 export interface FootnoteSubjectMeta {

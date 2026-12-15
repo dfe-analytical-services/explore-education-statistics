@@ -35,9 +35,6 @@ public class DataSetDocumentCheckerTests
     private static string[] BlobNamesOf(params DataSetDocumentKey[] keys) => keys.Select(key => key.BlobName).ToArray();
 
     [Fact]
-    public void Can_instantiate_Sut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task WhenChecked_ThenBlobsAreListedForDataSetDocumentsContainer()
     {
         // Arrange

@@ -53,6 +53,7 @@ export default function EditableApiQueryStatTileForm({
                   ? `editableApiQueryStatTileForm-${apiQueryStatTile.id}`
                   : 'editableApiQueryStatTileForm-create'
               }
+              parseAxiosErrors
               onSubmit={onSubmit}
             >
               <div className={styles.textTile}>

@@ -38,6 +38,7 @@ using GovUk.Education.ExploreEducationStatistics.Data.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Services.Options;
 using GovUk.Education.ExploreEducationStatistics.Data.Services.Security;
 using GovUk.Education.ExploreEducationStatistics.Data.Services.Security.AuthorizationHandlers;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -115,13 +116,11 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
 
         services.AddDbContext<StatisticsDbContext>(options =>
             options
-                .UseSqlServer(
-                    Configuration.GetConnectionString("StatisticsDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly("GovUk.Education.ExploreEducationStatistics.Data.Model")
-                            .AddBulkOperationSupport()
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(Configuration.GetConnectionString("StatisticsDb"), providerOptions =>
+                    providerOptions
+                        .MigrationsAssembly("GovUk.Education.ExploreEducationStatistics.Data.Model")
+                        .AddBulkOperationSupport()
+                        .EnableCustomRetryOnFailure()
                 )
                 .EnableSqlServerQueryOptionsInterceptor()
                 .EnableSensitiveDataLogging(HostEnvironment.IsDevelopment())
@@ -129,12 +128,8 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
 
         services.AddDbContext<ContentDbContext>(options =>
             options
-                .UseSqlServer(
-                    Configuration.GetConnectionString("ContentDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly(typeof(Startup).Assembly.FullName)
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(Configuration.GetConnectionString("ContentDb"), providerOptions =>
+                    providerOptions.MigrationsAssembly(typeof(Startup).Assembly.FullName).EnableCustomRetryOnFailure()
                 )
                 .EnableSensitiveDataLogging(HostEnvironment.IsDevelopment())
         );
@@ -160,9 +155,6 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
         services.Configure<LocationsOptions>(Configuration.GetSection(LocationsOptions.Section));
         services.Configure<TableBuilderOptions>(Configuration.GetSection(TableBuilderOptions.Section));
 
-        services.AddTransient<ISqlStatementsHelper, SqlStatementsHelper>();
-        services.AddTransient<IRawSqlExecutor, RawSqlExecutor>();
-        services.AddTransient<ITemporaryTableCreator, TemporaryTableCreator>();
         services.AddSingleton<IBlobSasService, BlobSasService>();
         services.AddSingleton<IPublicBlobStorageService, PublicBlobStorageService>(
             provider => new PublicBlobStorageService(
@@ -186,25 +178,10 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
         services.AddTransient<ISubjectCsvMetaService, SubjectCsvMetaService>();
         services.AddTransient<ISubjectMetaService, SubjectMetaService>();
         services.AddTransient<IReleaseFileBlobService, PublicReleaseFileBlobService>();
-        services.AddTransient<IFilterItemRepository, FilterItemRepository>();
-        services.AddTransient<
-            ISparseObservationsMatchedFilterItemsStrategy,
-            SparseObservationsMatchedFilterItemsStrategy
-        >();
-        services.AddTransient<
-            IDenseObservationsMatchedFilterItemsStrategy,
-            DenseObservationsMatchedFilterItemsStrategy
-        >();
-        services.AddTransient<IAllObservationsMatchedFilterItemsStrategy, AllObservationsMatchedFilterItemsStrategy>();
-        services.AddTransient<IFilterRepository, FilterRepository>();
+        services.AddStorageDataSets();
         services.AddTransient<IFootnoteRepository, FootnoteRepository>();
         services.AddTransient<IFrontendService, FrontendService>();
         services.AddTransient<IBoundaryDataRepository, BoundaryDataRepository>();
-        services.AddTransient<IIndicatorGroupRepository, IndicatorGroupRepository>();
-        services.AddTransient<IIndicatorRepository, IndicatorRepository>();
-        services.AddTransient<ILocationRepository, LocationRepository>();
-        services.AddTransient<IObservationService, ObservationService>();
-        services.AddTransient<IMatchingObservationsQueryGenerator, MatchingObservationsQueryGenerator>();
         services.AddTransient<IReleaseVersionRepository, ReleaseVersionRepository>();
         services.AddTransient<IReleaseDataFileRepository, ReleaseDataFileRepository>();
         services.AddTransient<IReleaseSubjectRepository, ReleaseSubjectRepository>();
@@ -232,42 +209,37 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
         services.AddAuthorization(options =>
         {
             // does this use have permission to view a specific Release?
-            options.AddPolicy(
-                ContentSecurityPolicies.CanViewSpecificReleaseVersion.ToString(),
-                policy => policy.Requirements.Add(new ViewReleaseVersionRequirement())
+            options.AddPolicy(ContentSecurityPolicies.CanViewSpecificReleaseVersion.ToString(), policy =>
+                policy.Requirements.Add(new ViewReleaseVersionRequirement())
             );
 
             // does this user have permission to view the subject data of a specific Release?
-            options.AddPolicy(
-                DataSecurityPolicies.CanViewSubjectData.ToString(),
-                policy => policy.Requirements.Add(new ViewSubjectDataRequirement())
+            options.AddPolicy(DataSecurityPolicies.CanViewSubjectData.ToString(), policy =>
+                policy.Requirements.Add(new ViewSubjectDataRequirement())
             );
         });
 
-        services.AddHttpClient(
-            "PublicApp",
-            httpClient =>
+        services.AddHttpClient("PublicApp", httpClient =>
+        {
+            var publicAppOptions = new PublicAppOptions();
+            Configuration.GetSection("PublicApp").Bind(publicAppOptions);
+
+            httpClient.BaseAddress = new Uri(publicAppOptions.Url);
+
+            if (publicAppOptions.BasicAuth)
             {
-                var publicAppOptions = new PublicAppOptions();
-                Configuration.GetSection("PublicApp").Bind(publicAppOptions);
-
-                httpClient.BaseAddress = new Uri(publicAppOptions.Url);
-
-                if (publicAppOptions.BasicAuth)
-                {
-                    httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-                        "Basic",
-                        Convert.ToBase64String(
-                            Encoding.UTF8.GetBytes(
-                                $"{publicAppOptions.BasicAuthUsername}:{publicAppOptions.BasicAuthPassword}"
-                            )
+                httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+                    "Basic",
+                    Convert.ToBase64String(
+                        Encoding.UTF8.GetBytes(
+                            $"{publicAppOptions.BasicAuthUsername}:{publicAppOptions.BasicAuthPassword}"
                         )
-                    );
-                }
-
-                httpClient.DefaultRequestHeaders.Add(HeaderNames.UserAgent, "DataApi");
+                    )
+                );
             }
-        );
+
+            httpClient.DefaultRequestHeaders.Add(HeaderNames.UserAgent, "DataApi");
+        });
 
         services.AddTransient<IAuthorizationHandler, ViewReleaseVersionAuthorizationHandler>();
         services.AddTransient<IAuthorizationHandler, ViewSubjectDataForPublishedReleasesAuthorizationHandler>();

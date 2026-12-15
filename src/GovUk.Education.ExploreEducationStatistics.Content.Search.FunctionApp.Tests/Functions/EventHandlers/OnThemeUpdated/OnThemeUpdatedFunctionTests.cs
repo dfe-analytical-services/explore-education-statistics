@@ -17,9 +17,6 @@ public class OnThemeUpdatedFunctionTests
             new NullLogger<OnThemeUpdatedFunction>()
         );
 
-    [Fact]
-    public void Can_instantiate_SUT() => Assert.NotNull(GetSut());
-
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

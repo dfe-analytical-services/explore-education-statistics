@@ -9,7 +9,12 @@ public interface IEmailTemplateService
 {
     Either<ActionResult, Unit> SendInviteEmail(
         string email,
-        HashSet<(string PublicationTitle, string ReleaseTitle)> preReleaseRolesInfo,
+        HashSet<(
+            string PublicationTitle,
+            string ReleaseTitle,
+            Guid PublicationId,
+            Guid ReleaseVersionId
+        )> preReleaseRolesInfo,
         HashSet<(string PublicationTitle, PublicationRole Role)> publicationRolesInfo
     );
 

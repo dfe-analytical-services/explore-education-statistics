@@ -18,34 +18,30 @@ public class OnPublicationLatestPublishedReleaseReorderedFunction(IEventGridEven
         await eventGridEventHandler.Handle<
             PublicationLatestPublishedReleaseReorderedEventDto,
             OnPublicationLatestPublishedReleaseReorderedOutput
-        >(
-            context,
-            eventDto,
-            (payload, _) =>
+        >(context, eventDto, (payload, _) =>
+        {
+            if (string.IsNullOrEmpty(payload.Slug) || payload.IsPublicationArchived == true)
             {
-                if (string.IsNullOrEmpty(payload.Slug) || payload.IsPublicationArchived == true)
-                {
-                    return Task.FromResult(OnPublicationLatestPublishedReleaseReorderedOutput.Empty);
-                }
-
-                // Create release document for the release version that has become the latest version
-                RefreshReleaseDocumentMessageDto[] refreshReleaseDocumentMessages =
-                [
-                    new() { PublicationSlug = payload.Slug },
-                ];
-
-                // Remove the previous "latest" release version's release document
-                RemoveReleaseDocumentMessageDto[] removeReleaseDocumentMessages = !payload.PreviousReleaseId.IsBlank()
-                    ? [new RemoveReleaseDocumentMessageDto { ReleaseId = payload.PreviousReleaseId.Value }]
-                    : [];
-
-                return Task.FromResult(
-                    new OnPublicationLatestPublishedReleaseReorderedOutput
-                    {
-                        RefreshReleaseDocumentMessages = refreshReleaseDocumentMessages,
-                        RemoveReleaseDocumentMessages = removeReleaseDocumentMessages,
-                    }
-                );
+                return Task.FromResult(OnPublicationLatestPublishedReleaseReorderedOutput.Empty);
             }
-        );
+
+            // Create release document for the release version that has become the latest version
+            RefreshReleaseDocumentMessageDto[] refreshReleaseDocumentMessages =
+            [
+                new() { PublicationSlug = payload.Slug },
+            ];
+
+            // Remove the previous "latest" release version's release document
+            RemoveReleaseDocumentMessageDto[] removeReleaseDocumentMessages = !payload.PreviousReleaseId.IsBlank()
+                ? [new RemoveReleaseDocumentMessageDto { ReleaseId = payload.PreviousReleaseId.Value }]
+                : [];
+
+            return Task.FromResult(
+                new OnPublicationLatestPublishedReleaseReorderedOutput
+                {
+                    RefreshReleaseDocumentMessages = refreshReleaseDocumentMessages,
+                    RemoveReleaseDocumentMessages = removeReleaseDocumentMessages,
+                }
+            );
+        });
 }

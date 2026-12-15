@@ -52,8 +52,7 @@ public class SeparatedQueryModelBinderProvider : IModelBinderProvider
             provider = new CollectionModelBinderProvider();
         }
 
-        var binder =
-            provider.GetBinder(context)
+        var binder = provider.GetBinder(context)
             ?? throw new NullReferenceException($"Could not get binder for {provider.GetType().Name}");
 
         return new SeparatedQueryModelBinder(binder, separatorAttribute?.Separator ?? _separator);

@@ -74,6 +74,7 @@ public class ContentDbContext : DbContext
     public virtual DbSet<EmbedBlock> EmbedBlocks { get; set; }
     public virtual DbSet<EmbedBlockLink> EmbedBlockLinks { get; set; }
     public virtual DbSet<FeaturedTable> FeaturedTables { get; set; }
+    public virtual DbSet<RolloverReviewItem> RolloverReviewItems { get; set; } = null!;
     public virtual DbSet<MethodologyNote> MethodologyNotes { get; set; }
     public virtual DbSet<Organisation> Organisations { get; set; } = null!;
     public virtual DbSet<Permalink> Permalinks { get; set; } = null!;
@@ -464,6 +465,10 @@ public class ContentDbContext : DbContext
             entity.Property(f => f.ContentType).HasMaxLength(255);
             entity.Property(f => f.Type).HasConversion(new EnumToStringConverter<FileType>()).HasMaxLength(25);
             entity.HasIndex(f => f.Type);
+            entity
+                .Property(f => f.DataStorageVersion)
+                .HasConversion(new EnumToStringConverter<DataStorageVersion>())
+                .HasMaxLength(25);
             entity.HasOne(f => f.Replacing).WithOne().HasForeignKey<File>(f => f.ReplacingId).IsRequired(false);
             entity.HasOne(f => f.ReplacedBy).WithOne().HasForeignKey<File>(f => f.ReplacedById).IsRequired(false);
             entity

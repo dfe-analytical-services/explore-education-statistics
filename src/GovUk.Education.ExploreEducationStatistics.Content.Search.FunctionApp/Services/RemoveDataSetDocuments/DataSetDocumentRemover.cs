@@ -44,6 +44,18 @@ internal class DataSetDocumentRemover(IAzureBlobStorageClient azureBlobStorageCl
         return new RemoveDataSetDocumentsResponse(successfullyRemovedBlobNames);
     }
 
+    public async Task<RemoveDataSetDocumentsResponse> RemoveAllDataSetDocuments(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var removedBlobNames = await azureBlobStorageClient.DeleteAllBlobsFromContainer(
+            appOptions.Value.DataSetDocumentsContainerName,
+            cancellationToken
+        );
+
+        return new RemoveDataSetDocumentsResponse(removedBlobNames);
+    }
+
     private async Task<IList<string>> GetBlobNames(
         RemoveDataSetDocumentsRequest request,
         CancellationToken cancellationToken
@@ -52,8 +64,7 @@ internal class DataSetDocumentRemover(IAzureBlobStorageClient azureBlobStorageCl
         // If a file id is specified, construct the blob name directly, rather than listing all blobs in the container.
         if (request.FileId.HasValue)
         {
-            var releaseId =
-                request.ReleaseId
+            var releaseId = request.ReleaseId
                 ?? throw new ArgumentException(
                     "A release id is required to remove the data set document of a data file",
                     nameof(request)

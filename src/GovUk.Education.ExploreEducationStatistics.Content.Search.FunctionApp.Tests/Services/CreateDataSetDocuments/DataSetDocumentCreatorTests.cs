@@ -44,12 +44,6 @@ public class DataSetDocumentCreatorTests
             .WithFileId(Guid.NewGuid())
             .Build();
 
-    public class BasicTests : DataSetDocumentCreatorTests
-    {
-        [Fact]
-        public void CanInstantiateSut() => Assert.NotNull(GetSut());
-    }
-
     public class CreateReleaseDataSetDocumentsTests : DataSetDocumentCreatorTests
     {
         private readonly CreateReleaseDataSetDocumentsRequest _request = new()

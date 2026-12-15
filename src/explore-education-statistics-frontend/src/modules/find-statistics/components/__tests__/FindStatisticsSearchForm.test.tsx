@@ -21,7 +21,10 @@ describe('FindStatisticsSearchForm', () => {
   test('renders correctly', () => {
     render(<FindStatisticsSearchForm onSubmit={noop} />);
     expect(screen.getByRole('combobox')).toBeInTheDocument();
-    expect(screen.getByRole('combobox')).toHaveAttribute('type', 'search');
+    expect(screen.getByRole('combobox')).toHaveAttribute(
+      'enterkeyhint',
+      'search',
+    );
     expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument();
     // N.b checking by 'not.toBeVisible' doesn't work as Jest isn't loading the global CSS
     expect(screen.getByRole('listbox')).toHaveClass(

@@ -201,13 +201,11 @@ public class ReleaseVersionServicePermissionTests
     {
         var (releaseVersion, otherReleaseVersion) = _dataFixture
             .DefaultReleaseVersion()
-            .ForIndex(
-                0,
-                s => s.SetRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
+            .ForIndex(0, s =>
+                s.SetRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
             )
-            .ForIndex(
-                1,
-                s => s.SetRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
+            .ForIndex(1, s =>
+                s.SetRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
             )
             .WithApprovalStatus(ReleaseApprovalStatus.Approved)
             .GenerateTuple2();
@@ -391,7 +389,7 @@ public class ReleaseVersionServicePermissionTests
             Mock.Of<IFootnoteRepository>(),
             Mock.Of<IDataBlockService>(),
             Mock.Of<IReleasePublishingStatusRepository>(),
-            Mock.Of<IReleaseSubjectRepository>(),
+            Mock.Of<IReleaseDataSetService>(),
             Mock.Of<IDataSetVersionService>(),
             Mock.Of<IProcessorClient>(),
             Mock.Of<IPrivateBlobCacheService>(),
@@ -400,6 +398,7 @@ public class ReleaseVersionServicePermissionTests
             userPreReleaseRoleRepository,
             userPublicationRoleRepository,
             Mock.Of<IReleaseSlugValidator>(),
+            Mock.Of<IRolloverReviewService>(),
             Mock.Of<ILogger<ReleaseVersionService>>()
         );
     }

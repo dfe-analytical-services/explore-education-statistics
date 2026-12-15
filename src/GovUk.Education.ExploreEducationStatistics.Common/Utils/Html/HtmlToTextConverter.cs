@@ -229,28 +229,25 @@ internal class HtmlToTextConverter
         var isOrdered = element.LocalName == "ol";
         var listItems = element.ChildNodes.Where(node => node is IElement { LocalName: "li" });
 
-        ParseNodes(
-            listItems,
-            (item, index) =>
-            {
-                var lineItemStart = isOrdered ? $"{index + 1}. " : "- ";
+        ParseNodes(listItems, (item, index) =>
+        {
+            var lineItemStart = isOrdered ? $"{index + 1}. " : "- ";
 
-                _builder.Append(lineItemStart);
+            _builder.Append(lineItemStart);
 
-                var indent = string.Empty.PadRight(lineItemStart.Length);
+            var indent = string.Empty.PadRight(lineItemStart.Length);
 
-                var converter = new HtmlToTextConverter();
-                var text = converter.Convert(item);
+            var converter = new HtmlToTextConverter();
+            var text = converter.Convert(item);
 
-                text.ToLines()
-                    .ForEach(
-                        (line, lineIndex) =>
-                        {
-                            _builder.AppendLine(lineIndex == 0 ? line : indent + line);
-                        }
-                    );
-            }
-        );
+            text.ToLines()
+                .ForEach(
+                    (line, lineIndex) =>
+                    {
+                        _builder.AppendLine(lineIndex == 0 ? line : indent + line);
+                    }
+                );
+        });
     }
 
     private void ParseDescriptionListElement(IElement element)
@@ -261,26 +258,23 @@ internal class HtmlToTextConverter
             node is IElement { LocalName: "dt" } or IElement { LocalName: "dd" }
         );
 
-        ParseNodes(
-            listItems,
-            (item, _) =>
+        ParseNodes(listItems, (item, _) =>
+        {
+            switch (item.LocalName)
             {
-                switch (item.LocalName)
-                {
-                    case "dt":
-                        _builder.AppendLine(item.TextContent.CollapseAndStrip());
-                        break;
+                case "dt":
+                    _builder.AppendLine(item.TextContent.CollapseAndStrip());
+                    break;
 
-                    case "dd":
-                        var converter = new HtmlToTextConverter();
-                        var text = converter.Convert(item);
+                case "dd":
+                    var converter = new HtmlToTextConverter();
+                    var text = converter.Convert(item);
 
-                        text.ToLines().ForEach(line => _builder.AppendLine(indentation + line));
+                    text.ToLines().ForEach(line => _builder.AppendLine(indentation + line));
 
-                        break;
-                }
+                    break;
             }
-        );
+        });
     }
 
     private void ParseTableElement(IElement element)

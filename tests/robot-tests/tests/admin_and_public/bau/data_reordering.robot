@@ -428,9 +428,11 @@ Select "Test Theme" publication
     user checks previous table tool step contains    1    Publication    ${PUBLICATION_NAME}
 
 Check page meta again
+    ${PUBLICATION_NAME_LOWERCASE}    Convert To Lower Case    ${PUBLICATION_NAME}
+    ${PUBLICATION_SLUG}    Replace String    ${PUBLICATION_NAME_LOWERCASE}    ${SPACE}    -
+    user waits until url contains    /data-tables/${PUBLICATION_SLUG}
     user reloads page
     user waits until table tool wizard step is available    2    Select a data set
-    ${PUBLICATION_NAME_LOWERCASE}    Convert To Lower Case    ${PUBLICATION_NAME}
     user checks meta title should be    Create your own tables on ${PUBLICATION_NAME_LOWERCASE}
     user checks meta description should be
     ...    Create and download your own custom data tables by choosing your areas of interest using filters to build your table from ${PUBLICATION_NAME_LOWERCASE}

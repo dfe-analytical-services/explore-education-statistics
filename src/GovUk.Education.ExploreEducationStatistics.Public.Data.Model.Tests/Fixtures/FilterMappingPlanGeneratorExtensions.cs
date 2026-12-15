@@ -36,8 +36,10 @@ public static class FilterMappingPlanGeneratorExtensions
                 var sourceKey = MappingKeyGenerators.FilterOptionMeta(option);
                 var sourceLink = sourceFilter.OptionLinks.SingleOrDefault(l => l.OptionId == option.Id);
 
-                var autoMappedOption =
-                    autoMappedFilter?.Options.Any(o => MappingKeyGenerators.FilterOptionMeta(o) == sourceKey) ?? false;
+                var autoMappedOption = autoMappedFilter?.Options.Any(o =>
+                    MappingKeyGenerators.FilterOptionMeta(o) == sourceKey
+                )
+                    ?? false;
 
                 filterMappingGenerator.AddOptionMapping(
                     sourceKey: sourceKey,

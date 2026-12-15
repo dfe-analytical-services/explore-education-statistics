@@ -13,9 +13,6 @@ public class OnPublicationDeletedFunctionTests
         new(new EventGridEventHandler(new NullLogger<EventGridEventHandler>()));
 
     [Fact]
-    public void CanInstantiateSut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task GivenEvent_WhenPayloadContainsReleaseIds_ReturnsExpectedDtos()
     {
         Guid[] releaseIds = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];

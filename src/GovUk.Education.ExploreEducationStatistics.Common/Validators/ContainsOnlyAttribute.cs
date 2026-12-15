@@ -49,13 +49,12 @@ public class ContainsOnlyAttribute(params object[] allowedValues) : ValidationAt
 
         var instance = validationContext.ObjectInstance;
         var type = instance.GetType();
-        var member =
-            type.GetMember(
-                    AllowedValuesProvider,
-                    MemberTypes.Field | MemberTypes.Property | MemberTypes.Method,
-                    BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static
-                )
-                .FirstOrDefault()
+        var member = type.GetMember(
+                AllowedValuesProvider,
+                MemberTypes.Field | MemberTypes.Property | MemberTypes.Method,
+                BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Static
+            )
+            .FirstOrDefault()
             ?? throw new ArgumentException(
                 $"{nameof(AllowedValuesProvider)} must reference a field or method in {type.FullName}",
                 AllowedValuesProvider

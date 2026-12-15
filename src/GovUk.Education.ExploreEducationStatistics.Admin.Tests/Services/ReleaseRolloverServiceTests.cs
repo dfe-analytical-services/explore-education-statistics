@@ -13,13 +13,19 @@ using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Fixtures;
+using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
+using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository;
+using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Fixtures;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.DbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationErrorMessages;
 using static GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils.MockUtils;
+using static GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Utils.StatisticsDbUtils;
 using static Moq.MockBehavior;
+using File = GovUk.Education.ExploreEducationStatistics.Content.Model.File;
 
 namespace GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services;
 
@@ -107,8 +113,18 @@ public abstract class ReleaseRolloverServiceTests
 
                 Assert.Equal(publication.Id, actualReleaseVersion.PublicationId);
 
-                Assert.Equal(sourceRelease.Id, actualRelease.RolloverSourceReleaseId);
-                Assert.NotEqual(sourceReleaseVersion.Id, actualRelease.RolloverSourceReleaseId);
+                switch (mode)
+                {
+                    case RolloverMode.WithData:
+                        Assert.Equal(sourceRelease.Id, actualRelease.RolloverSourceReleaseId);
+                        Assert.NotEqual(sourceReleaseVersion.Id, actualRelease.RolloverSourceReleaseId);
+                        Assert.True(actualReleaseVersion.Rollover);
+                        break;
+                    case RolloverMode.StructureOnly:
+                        Assert.Null(actualRelease.RolloverSourceReleaseId);
+                        Assert.False(actualReleaseVersion.Rollover);
+                        break;
+                }
 
                 Assert.Equal(2024, actualRelease.Year);
                 Assert.Equal(TimeIdentifier.AcademicYear, actualRelease.TimePeriodCoverage);
@@ -120,17 +136,11 @@ public abstract class ReleaseRolloverServiceTests
                 Assert.Equal(ReleaseType.OfficialStatistics, actualReleaseVersion.Type);
                 Assert.Equal(ReleaseApprovalStatus.Draft, actualReleaseVersion.ApprovalStatus);
                 Assert.Equal(0, actualReleaseVersion.Version);
-                Assert.True(actualReleaseVersion.Rollover);
                 Assert.Equal(UserId, actualReleaseVersion.CreatedById);
 
                 Assert.Equal(2, actualReleaseVersion.PublishingOrganisations.Count);
-                Assert.All(
-                    publishingOrganisations,
-                    expected =>
-                        Assert.Contains(
-                            actualReleaseVersion.PublishingOrganisations,
-                            actual => actual.Id == expected.Id
-                        )
+                Assert.All(publishingOrganisations, expected =>
+                    Assert.Contains(actualReleaseVersion.PublishingOrganisations, actual => actual.Id == expected.Id)
                 );
 
                 Assert.NotNull(actualReleaseVersion.HeadlinesSection);
@@ -139,9 +149,8 @@ public abstract class ReleaseRolloverServiceTests
                 Assert.NotNull(actualReleaseVersion.SummarySection);
                 Assert.NotNull(actualReleaseVersion.WarningSection);
 
-                var releaseSeriesItem = Assert.Single(
-                    actualRelease.Publication.ReleaseSeries,
-                    item => item.ReleaseId == actualRelease.Id
+                var releaseSeriesItem = Assert.Single(actualRelease.Publication.ReleaseSeries, item =>
+                    item.ReleaseId == actualRelease.Id
                 );
                 Assert.NotEqual(Guid.Empty, releaseSeriesItem.Id);
             }
@@ -425,6 +434,13 @@ public abstract class ReleaseRolloverServiceTests
 
                 // The new DataBlock's LatestDraftVersion points at the new DataBlockVersion, not the template's.
                 Assert.Equal(newDataBlockVersion.Id, newDataBlockVersion.DataBlock.LatestDraftVersionId);
+
+                var reviewItem = await context.RolloverReviewItems.SingleAsync();
+                Assert.Equal(newReleaseVersionId, reviewItem.ReleaseVersionId);
+                Assert.Equal(RolloverReviewItemType.DataBlock, reviewItem.ItemType);
+                Assert.Equal(newDataBlockVersion.Id, reviewItem.ItemId);
+                Assert.Equal(templateDataBlockVersion.Id, reviewItem.SourceItemId);
+                Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
             }
         }
 
@@ -1282,6 +1298,671 @@ public abstract class ReleaseRolloverServiceTests
         }
 
         [Fact]
+        public async Task GivenWithDataMode_CopiesDataFilesAndSubjectsPointingAtTheSameUnderlyingFiles()
+        {
+            Publication publication = _dataFixture.DefaultPublication();
+
+            Release sourceRelease = _dataFixture
+                .DefaultRelease()
+                .WithPublication(publication)
+                .WithSlug("2023-24")
+                .Generate();
+
+            ReleaseVersion sourceReleaseVersion = _dataFixture
+                .DefaultReleaseVersion()
+                .WithRelease(sourceRelease)
+                .WithApprovalStatus(ReleaseApprovalStatus.Approved)
+                .WithPublished(DateTimeOffset.UtcNow.AddDays(-30))
+                .Generate();
+
+            var subject1Id = Guid.NewGuid();
+            var subject2Id = Guid.NewGuid();
+
+            File templateDataFile1 = _dataFixture.DefaultFile(FileType.Data).WithSubjectId(subject1Id).Generate();
+            File templateMetaFile1 = _dataFixture.DefaultFile(FileType.Metadata).WithSubjectId(subject1Id).Generate();
+            File templateDataFile2 = _dataFixture.DefaultFile(FileType.Data).WithSubjectId(subject2Id).Generate();
+            File templateMetaFile2 = _dataFixture.DefaultFile(FileType.Metadata).WithSubjectId(subject2Id).Generate();
+
+            // Mid-replacement - excluded from the copy entirely, per the ticket's "excluding replacements" gotcha.
+            File replacementDataFile = _dataFixture
+                .DefaultFile(FileType.Data)
+                .WithSubjectId(Guid.NewGuid())
+                .WithReplacingId(Guid.NewGuid())
+                .Generate();
+
+            ReleaseFile templateDataReleaseFile1 = _dataFixture
+                .DefaultReleaseFile()
+                .WithReleaseVersion(sourceReleaseVersion)
+                .WithFile(templateDataFile1)
+                .WithName("Subject one")
+                .WithSummary("Summary one")
+                .WithOrder(1)
+                .WithFilterSequence([new FilterSequenceEntry(Guid.NewGuid(), [])])
+                .WithIndicatorSequence([new IndicatorGroupSequenceEntry(Guid.NewGuid(), [])])
+                .WithPublicApiDataSetId(Guid.NewGuid())
+                .WithPublicApiDataSetVersion(1, 2)
+                .Generate();
+
+            ReleaseFile templateMetaReleaseFile1 = _dataFixture
+                .DefaultReleaseFile()
+                .WithReleaseVersion(sourceReleaseVersion)
+                .WithFile(templateMetaFile1)
+                .WithName("Subject one metadata")
+                .Generate();
+
+            ReleaseFile templateDataReleaseFile2 = _dataFixture
+                .DefaultReleaseFile()
+                .WithReleaseVersion(sourceReleaseVersion)
+                .WithFile(templateDataFile2)
+                .WithName("Subject two")
+                .Generate();
+
+            ReleaseFile templateMetaReleaseFile2 = _dataFixture
+                .DefaultReleaseFile()
+                .WithReleaseVersion(sourceReleaseVersion)
+                .WithFile(templateMetaFile2)
+                .WithName("Subject two metadata")
+                .Generate();
+
+            ReleaseFile templateReplacementReleaseFile = _dataFixture
+                .DefaultReleaseFile()
+                .WithReleaseVersion(sourceReleaseVersion)
+                .WithFile(replacementDataFile)
+                .Generate();
+
+            var templateSubject1 = _dataFixture.DefaultSubject().Generate();
+            var templateSubject2 = _dataFixture.DefaultSubject().Generate();
+            templateSubject1.Id = subject1Id;
+            templateSubject2.Id = subject2Id;
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+            var statisticsDbContextId = Guid.NewGuid().ToString();
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                context.Publications.Add(publication);
+                context.Releases.Add(sourceRelease);
+                context.ReleaseVersions.Add(sourceReleaseVersion);
+                context.ReleaseFiles.AddRange(
+                    templateDataReleaseFile1,
+                    templateMetaReleaseFile1,
+                    templateDataReleaseFile2,
+                    templateMetaReleaseFile2,
+                    templateReplacementReleaseFile
+                );
+                await context.SaveChangesAsync();
+            }
+
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                statisticsDbContext.ReleaseVersion.Add(
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseVersion
+                    {
+                        Id = sourceReleaseVersion.Id,
+                        PublicationId = publication.Id,
+                    }
+                );
+                statisticsDbContext.Subject.AddRange(templateSubject1, templateSubject2);
+                statisticsDbContext.ReleaseSubject.AddRange(
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseSubject
+                    {
+                        ReleaseVersionId = sourceReleaseVersion.Id,
+                        SubjectId = subject1Id,
+                    },
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseSubject
+                    {
+                        ReleaseVersionId = sourceReleaseVersion.Id,
+                        SubjectId = subject2Id,
+                    }
+                );
+                await statisticsDbContext.SaveChangesAsync();
+            }
+
+            Guid? newReleaseVersionId = null;
+
+            var releaseVersionViewModel = new ReleaseVersionViewModel();
+            var releaseVersionServiceMock = new Mock<IReleaseVersionService>(Strict);
+            releaseVersionServiceMock
+                .Setup(rvs => rvs.GetRelease(It.IsAny<Guid>()))
+                .ReturnsAsync(releaseVersionViewModel)
+                .Callback((Guid releaseVersionId) => newReleaseVersionId = releaseVersionId);
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                var sut = BuildService(
+                    contentDbContext: context,
+                    statisticsDbContext: statisticsDbContext,
+                    releaseVersionService: releaseVersionServiceMock.Object
+                );
+
+                var result = await sut.CreateReleaseRollover(
+                    ValidRequest(publication.Id, sourceRelease.Id) with
+                    {
+                        Mode = RolloverMode.WithData,
+                    }
+                );
+
+                result.AssertRight();
+            }
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                var newReleaseFiles = await context
+                    .ReleaseFiles.Include(releaseFile => releaseFile.File)
+                    .Where(releaseFile => releaseFile.ReleaseVersionId == newReleaseVersionId)
+                    .ToListAsync();
+
+                // The in-progress replacement is never copied.
+                Assert.Equal(4, newReleaseFiles.Count);
+                Assert.DoesNotContain(newReleaseFiles, releaseFile => releaseFile.FileId == replacementDataFile.Id);
+
+                var newDataReleaseFile1 = Assert.Single(newReleaseFiles, releaseFile =>
+                    releaseFile.FileId == templateDataFile1.Id
+                );
+                Assert.NotEqual(templateDataReleaseFile1.Id, newDataReleaseFile1.Id);
+                Assert.Equal(templateDataReleaseFile1.Name, newDataReleaseFile1.Name);
+                Assert.Equal(templateDataReleaseFile1.Summary, newDataReleaseFile1.Summary);
+                Assert.Equal(templateDataReleaseFile1.Order, newDataReleaseFile1.Order);
+                newDataReleaseFile1.FilterSequence.AssertDeepEqualTo(templateDataReleaseFile1.FilterSequence);
+                newDataReleaseFile1.IndicatorSequence.AssertDeepEqualTo(templateDataReleaseFile1.IndicatorSequence);
+                Assert.Equal(templateDataReleaseFile1.PublicApiDataSetId, newDataReleaseFile1.PublicApiDataSetId);
+                Assert.Equal(
+                    templateDataReleaseFile1.PublicApiDataSetVersion,
+                    newDataReleaseFile1.PublicApiDataSetVersion
+                );
+
+                var newMetaReleaseFile1 = Assert.Single(newReleaseFiles, releaseFile =>
+                    releaseFile.FileId == templateMetaFile1.Id
+                );
+                Assert.NotEqual(templateMetaReleaseFile1.Id, newMetaReleaseFile1.Id);
+                Assert.Equal(templateMetaReleaseFile1.Name, newMetaReleaseFile1.Name);
+
+                Assert.Single(newReleaseFiles, releaseFile => releaseFile.FileId == templateDataFile2.Id);
+                Assert.Single(newReleaseFiles, releaseFile => releaseFile.FileId == templateMetaFile2.Id);
+
+                // Only the Data files get a review item, not their Metadata files.
+                var reviewItems = await context.RolloverReviewItems.ToListAsync();
+                Assert.Equal(2, reviewItems.Count);
+                Assert.All(reviewItems, reviewItem =>
+                {
+                    Assert.Equal(newReleaseVersionId, reviewItem.ReleaseVersionId);
+                    Assert.Equal(RolloverReviewItemType.DataFile, reviewItem.ItemType);
+                    Assert.Null(reviewItem.SourceItemId);
+                    Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
+                });
+                Assert.Equal(
+                    new[] { templateDataFile1.Id, templateDataFile2.Id }.Order(),
+                    reviewItems.Select(reviewItem => reviewItem.ItemId).Order()
+                );
+            }
+
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                var newStatsReleaseVersion = await statisticsDbContext.ReleaseVersion.SingleAsync(releaseVersion =>
+                    releaseVersion.Id == newReleaseVersionId
+                );
+                Assert.Equal(publication.Id, newStatsReleaseVersion.PublicationId);
+
+                var newReleaseSubjects = await statisticsDbContext
+                    .ReleaseSubject.Where(releaseSubject => releaseSubject.ReleaseVersionId == newReleaseVersionId)
+                    .ToListAsync();
+
+                Assert.Equal(2, newReleaseSubjects.Count);
+                Assert.Contains(newReleaseSubjects, releaseSubject => releaseSubject.SubjectId == subject1Id);
+                Assert.Contains(newReleaseSubjects, releaseSubject => releaseSubject.SubjectId == subject2Id);
+            }
+        }
+
+        [Fact]
+        public async Task GivenStructureOnlyMode_DoesNotCopyDataFilesOrSubjects()
+        {
+            Publication publication = _dataFixture.DefaultPublication();
+
+            Release sourceRelease = _dataFixture
+                .DefaultRelease()
+                .WithPublication(publication)
+                .WithSlug("2023-24")
+                .Generate();
+
+            ReleaseVersion sourceReleaseVersion = _dataFixture
+                .DefaultReleaseVersion()
+                .WithRelease(sourceRelease)
+                .WithApprovalStatus(ReleaseApprovalStatus.Approved)
+                .WithPublished(DateTimeOffset.UtcNow.AddDays(-30))
+                .Generate();
+
+            var subjectId = Guid.NewGuid();
+
+            File templateDataFile = _dataFixture.DefaultFile(FileType.Data).WithSubjectId(subjectId).Generate();
+            File templateMetaFile = _dataFixture.DefaultFile(FileType.Metadata).WithSubjectId(subjectId).Generate();
+
+            ReleaseFile templateDataReleaseFile = _dataFixture
+                .DefaultReleaseFile()
+                .WithReleaseVersion(sourceReleaseVersion)
+                .WithFile(templateDataFile)
+                .Generate();
+
+            ReleaseFile templateMetaReleaseFile = _dataFixture
+                .DefaultReleaseFile()
+                .WithReleaseVersion(sourceReleaseVersion)
+                .WithFile(templateMetaFile)
+                .Generate();
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+            var statisticsDbContextId = Guid.NewGuid().ToString();
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                context.Publications.Add(publication);
+                context.Releases.Add(sourceRelease);
+                context.ReleaseVersions.Add(sourceReleaseVersion);
+                context.ReleaseFiles.AddRange(templateDataReleaseFile, templateMetaReleaseFile);
+                await context.SaveChangesAsync();
+            }
+
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                statisticsDbContext.ReleaseVersion.Add(
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseVersion
+                    {
+                        Id = sourceReleaseVersion.Id,
+                        PublicationId = publication.Id,
+                    }
+                );
+                statisticsDbContext.ReleaseSubject.Add(
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseSubject
+                    {
+                        ReleaseVersionId = sourceReleaseVersion.Id,
+                        SubjectId = subjectId,
+                    }
+                );
+                await statisticsDbContext.SaveChangesAsync();
+            }
+
+            Guid? newReleaseVersionId = null;
+
+            var releaseVersionViewModel = new ReleaseVersionViewModel();
+            var releaseVersionServiceMock = new Mock<IReleaseVersionService>(Strict);
+            releaseVersionServiceMock
+                .Setup(rvs => rvs.GetRelease(It.IsAny<Guid>()))
+                .ReturnsAsync(releaseVersionViewModel)
+                .Callback((Guid releaseVersionId) => newReleaseVersionId = releaseVersionId);
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                var sut = BuildService(
+                    contentDbContext: context,
+                    statisticsDbContext: statisticsDbContext,
+                    releaseVersionService: releaseVersionServiceMock.Object
+                );
+
+                var result = await sut.CreateReleaseRollover(
+                    ValidRequest(publication.Id, sourceRelease.Id) with
+                    {
+                        Mode = RolloverMode.StructureOnly,
+                    }
+                );
+
+                result.AssertRight();
+            }
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                Assert.False(
+                    await context.ReleaseFiles.AnyAsync(releaseFile =>
+                        releaseFile.ReleaseVersionId == newReleaseVersionId
+                    )
+                );
+                Assert.Empty(context.RolloverReviewItems);
+            }
+
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                Assert.False(
+                    await statisticsDbContext.ReleaseVersion.AnyAsync(releaseVersion =>
+                        releaseVersion.Id == newReleaseVersionId
+                    )
+                );
+            }
+        }
+
+        [Fact]
+        public async Task GivenWithDataMode_CopiesFootnotesLinkedToRolledOverSubjects()
+        {
+            Publication publication = _dataFixture.DefaultPublication();
+
+            Release sourceRelease = _dataFixture
+                .DefaultRelease()
+                .WithPublication(publication)
+                .WithSlug("2023-24")
+                .Generate();
+
+            ReleaseVersion sourceReleaseVersion = _dataFixture
+                .DefaultReleaseVersion()
+                .WithRelease(sourceRelease)
+                .WithApprovalStatus(ReleaseApprovalStatus.Approved)
+                .WithPublished(DateTimeOffset.UtcNow.AddDays(-30))
+                .Generate();
+
+            var subject1 = _dataFixture.DefaultSubject().Generate();
+
+            var subject2 = _dataFixture
+                .DefaultSubject()
+                .WithFilters(_dataFixture.DefaultFilter(filterGroupCount: 1, filterItemCount: 1).Generate(1))
+                .WithIndicatorGroups(
+                    _dataFixture
+                        .DefaultIndicatorGroup()
+                        .WithIndicators(_dataFixture.DefaultIndicator().Generate(1))
+                        .Generate(1)
+                )
+                .Generate();
+
+            // Linked directly to just one subject - no filters/indicators at all.
+            var footnoteOnSubjectOnly = _dataFixture
+                .DefaultFootnote()
+                .WithReleaseVersionId(sourceReleaseVersion.Id)
+                .WithContent("Subject-level footnote")
+                .WithOrder(0)
+                .WithSubjects([subject1])
+                .Generate();
+
+            // Linked via a filter/filter group/filter item/indicator, not directly via Subjects at all.
+            var footnoteOnFilterAndIndicator = _dataFixture
+                .DefaultFootnote()
+                .WithReleaseVersionId(sourceReleaseVersion.Id)
+                .WithContent("Filter and indicator footnote")
+                .WithOrder(1)
+                .WithFilters(subject2.Filters)
+                .WithFilterGroups(subject2.Filters[0].FilterGroups)
+                .WithFilterItems(subject2.Filters[0].FilterGroups[0].FilterItems)
+                .WithIndicators(subject2.IndicatorGroups[0].Indicators)
+                .Generate();
+
+            // Shared across both rolled-over subjects - must be copied once only, carrying BOTH subject links.
+            var footnoteSharedAcrossSubjects = _dataFixture
+                .DefaultFootnote()
+                .WithReleaseVersionId(sourceReleaseVersion.Id)
+                .WithContent("Shared footnote")
+                .WithOrder(2)
+                .WithSubjects([subject1, subject2])
+                .Generate();
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+            var statisticsDbContextId = Guid.NewGuid().ToString();
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                context.Publications.Add(publication);
+                context.Releases.Add(sourceRelease);
+                context.ReleaseVersions.Add(sourceReleaseVersion);
+                await context.SaveChangesAsync();
+            }
+
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                statisticsDbContext.ReleaseVersion.Add(
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseVersion
+                    {
+                        Id = sourceReleaseVersion.Id,
+                        PublicationId = publication.Id,
+                    }
+                );
+                statisticsDbContext.Subject.AddRange(subject1, subject2);
+                statisticsDbContext.ReleaseSubject.AddRange(
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseSubject
+                    {
+                        ReleaseVersionId = sourceReleaseVersion.Id,
+                        SubjectId = subject1.Id,
+                    },
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseSubject
+                    {
+                        ReleaseVersionId = sourceReleaseVersion.Id,
+                        SubjectId = subject2.Id,
+                    }
+                );
+                statisticsDbContext.Footnote.AddRange(
+                    footnoteOnSubjectOnly,
+                    footnoteOnFilterAndIndicator,
+                    footnoteSharedAcrossSubjects
+                );
+                await statisticsDbContext.SaveChangesAsync();
+            }
+
+            Guid? newReleaseVersionId = null;
+
+            var releaseVersionViewModel = new ReleaseVersionViewModel();
+            var releaseVersionServiceMock = new Mock<IReleaseVersionService>(Strict);
+            releaseVersionServiceMock
+                .Setup(rvs => rvs.GetRelease(It.IsAny<Guid>()))
+                .ReturnsAsync(releaseVersionViewModel)
+                .Callback((Guid releaseVersionId) => newReleaseVersionId = releaseVersionId);
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                var sut = BuildService(
+                    contentDbContext: context,
+                    statisticsDbContext: statisticsDbContext,
+                    releaseVersionService: releaseVersionServiceMock.Object
+                );
+
+                var result = await sut.CreateReleaseRollover(
+                    ValidRequest(publication.Id, sourceRelease.Id) with
+                    {
+                        Mode = RolloverMode.WithData,
+                    }
+                );
+
+                result.AssertRight();
+            }
+
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                var newFootnotes = await statisticsDbContext
+                    .Footnote.Include(footnote => footnote.Filters)
+                    .Include(footnote => footnote.FilterGroups)
+                    .Include(footnote => footnote.FilterItems)
+                    .Include(footnote => footnote.Indicators)
+                    .Include(footnote => footnote.Subjects)
+                    .Where(footnote => footnote.ReleaseVersionId == newReleaseVersionId)
+                    .ToListAsync();
+
+                // Exactly 3, not 4 - confirms the shared footnote was only copied once.
+                Assert.Equal(3, newFootnotes.Count);
+
+                var newSubjectOnlyFootnote = Assert.Single(newFootnotes, footnote =>
+                    footnote.Content == footnoteOnSubjectOnly.Content
+                );
+                Assert.NotEqual(footnoteOnSubjectOnly.Id, newSubjectOnlyFootnote.Id);
+                Assert.Equal(footnoteOnSubjectOnly.Order, newSubjectOnlyFootnote.Order);
+                Assert.Equal([subject1.Id], newSubjectOnlyFootnote.Subjects.Select(s => s.SubjectId));
+                Assert.Empty(newSubjectOnlyFootnote.Filters);
+                Assert.Empty(newSubjectOnlyFootnote.FilterGroups);
+                Assert.Empty(newSubjectOnlyFootnote.FilterItems);
+                Assert.Empty(newSubjectOnlyFootnote.Indicators);
+
+                var newFilterAndIndicatorFootnote = Assert.Single(newFootnotes, footnote =>
+                    footnote.Content == footnoteOnFilterAndIndicator.Content
+                );
+                Assert.NotEqual(footnoteOnFilterAndIndicator.Id, newFilterAndIndicatorFootnote.Id);
+                Assert.Equal(footnoteOnFilterAndIndicator.Order, newFilterAndIndicatorFootnote.Order);
+                Assert.Empty(newFilterAndIndicatorFootnote.Subjects);
+                Assert.Equal(
+                    subject2.Filters.Select(filter => (filter.Id, subject2.Id)),
+                    newFilterAndIndicatorFootnote.Filters.Select(filterFootnote =>
+                        (filterFootnote.FilterId, filterFootnote.SubjectId)
+                    )
+                );
+                Assert.Equal(
+                    subject2
+                        .Filters[0]
+                        .FilterGroups.Select(filterGroup => (filterGroup.Id, filterGroup.FilterId, subject2.Id)),
+                    newFilterAndIndicatorFootnote.FilterGroups.Select(filterGroupFootnote =>
+                        (filterGroupFootnote.FilterGroupId, filterGroupFootnote.FilterId, filterGroupFootnote.SubjectId)
+                    )
+                );
+                Assert.Equal(
+                    subject2
+                        .Filters[0]
+                        .FilterGroups[0]
+                        .FilterItems.Select(filterItem =>
+                            (filterItem.Id, filterItem.FilterGroupId, subject2.Filters[0].Id, subject2.Id)
+                        ),
+                    newFilterAndIndicatorFootnote.FilterItems.Select(filterItemFootnote =>
+                        (
+                            filterItemFootnote.FilterItemId,
+                            filterItemFootnote.FilterGroupId,
+                            filterItemFootnote.FilterId,
+                            filterItemFootnote.SubjectId
+                        )
+                    )
+                );
+                Assert.Equal(
+                    subject2
+                        .IndicatorGroups[0]
+                        .Indicators.Select(indicator => (indicator.Id, indicator.IndicatorGroupId, subject2.Id)),
+                    newFilterAndIndicatorFootnote.Indicators.Select(indicatorFootnote =>
+                        (indicatorFootnote.IndicatorId, indicatorFootnote.IndicatorGroupId, indicatorFootnote.SubjectId)
+                    )
+                );
+
+                var newSharedFootnote = Assert.Single(newFootnotes, footnote =>
+                    footnote.Content == footnoteSharedAcrossSubjects.Content
+                );
+                Assert.NotEqual(footnoteSharedAcrossSubjects.Id, newSharedFootnote.Id);
+                Assert.Equal(footnoteSharedAcrossSubjects.Order, newSharedFootnote.Order);
+                Assert.Equal(
+                    new[] { subject1.Id, subject2.Id }.OrderBy(id => id),
+                    newSharedFootnote.Subjects.Select(subjectFootnote => subjectFootnote.SubjectId).OrderBy(id => id)
+                );
+
+                await using var context = InMemoryApplicationDbContext(contentDbContextId);
+                var reviewItems = await context.RolloverReviewItems.ToListAsync();
+                Assert.Equal(3, reviewItems.Count);
+                Assert.All(reviewItems, reviewItem =>
+                {
+                    Assert.Equal(newReleaseVersionId, reviewItem.ReleaseVersionId);
+                    Assert.Equal(RolloverReviewItemType.Footnote, reviewItem.ItemType);
+                    Assert.Equal(RolloverReviewStatus.NeedsReview, reviewItem.Status);
+                });
+                Assert.Equal(
+                    footnoteOnSubjectOnly.Id,
+                    Assert
+                        .Single(reviewItems, reviewItem => reviewItem.ItemId == newSubjectOnlyFootnote.Id)
+                        .SourceItemId
+                );
+                Assert.Equal(
+                    footnoteOnFilterAndIndicator.Id,
+                    Assert
+                        .Single(reviewItems, reviewItem => reviewItem.ItemId == newFilterAndIndicatorFootnote.Id)
+                        .SourceItemId
+                );
+                Assert.Equal(
+                    footnoteSharedAcrossSubjects.Id,
+                    Assert.Single(reviewItems, reviewItem => reviewItem.ItemId == newSharedFootnote.Id).SourceItemId
+                );
+            }
+        }
+
+        [Fact]
+        public async Task GivenStructureOnlyMode_DoesNotCopyFootnotes()
+        {
+            Publication publication = _dataFixture.DefaultPublication();
+
+            Release sourceRelease = _dataFixture
+                .DefaultRelease()
+                .WithPublication(publication)
+                .WithSlug("2023-24")
+                .Generate();
+
+            ReleaseVersion sourceReleaseVersion = _dataFixture
+                .DefaultReleaseVersion()
+                .WithRelease(sourceRelease)
+                .WithApprovalStatus(ReleaseApprovalStatus.Approved)
+                .WithPublished(DateTimeOffset.UtcNow.AddDays(-30))
+                .Generate();
+
+            var subject = _dataFixture.DefaultSubject().Generate();
+
+            var footnote = _dataFixture
+                .DefaultFootnote()
+                .WithReleaseVersionId(sourceReleaseVersion.Id)
+                .WithSubjects([subject])
+                .Generate();
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+            var statisticsDbContextId = Guid.NewGuid().ToString();
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                context.Publications.Add(publication);
+                context.Releases.Add(sourceRelease);
+                context.ReleaseVersions.Add(sourceReleaseVersion);
+                await context.SaveChangesAsync();
+            }
+
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                statisticsDbContext.ReleaseVersion.Add(
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseVersion
+                    {
+                        Id = sourceReleaseVersion.Id,
+                        PublicationId = publication.Id,
+                    }
+                );
+                statisticsDbContext.Subject.Add(subject);
+                statisticsDbContext.ReleaseSubject.Add(
+                    new GovUk.Education.ExploreEducationStatistics.Data.Model.ReleaseSubject
+                    {
+                        ReleaseVersionId = sourceReleaseVersion.Id,
+                        SubjectId = subject.Id,
+                    }
+                );
+                statisticsDbContext.Footnote.Add(footnote);
+                await statisticsDbContext.SaveChangesAsync();
+            }
+
+            Guid? newReleaseVersionId = null;
+
+            var releaseVersionViewModel = new ReleaseVersionViewModel();
+            var releaseVersionServiceMock = new Mock<IReleaseVersionService>(Strict);
+            releaseVersionServiceMock
+                .Setup(rvs => rvs.GetRelease(It.IsAny<Guid>()))
+                .ReturnsAsync(releaseVersionViewModel)
+                .Callback((Guid releaseVersionId) => newReleaseVersionId = releaseVersionId);
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                var sut = BuildService(
+                    contentDbContext: context,
+                    statisticsDbContext: statisticsDbContext,
+                    releaseVersionService: releaseVersionServiceMock.Object
+                );
+
+                var result = await sut.CreateReleaseRollover(
+                    ValidRequest(publication.Id, sourceRelease.Id) with
+                    {
+                        Mode = RolloverMode.StructureOnly,
+                    }
+                );
+
+                result.AssertRight();
+            }
+
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(statisticsDbContextId))
+            {
+                Assert.False(
+                    await statisticsDbContext.Footnote.AnyAsync(footnote =>
+                        footnote.ReleaseVersionId == newReleaseVersionId
+                    )
+                );
+            }
+        }
+
+        [Fact]
         public async Task GivenReleaseRolloverDisabled_ReturnsForbid()
         {
             Publication publication = _dataFixture.DefaultPublication();
@@ -1320,6 +2001,8 @@ public abstract class ReleaseRolloverServiceTests
 
     private ReleaseRolloverService BuildService(
         ContentDbContext contentDbContext,
+        StatisticsDbContext? statisticsDbContext = null,
+        IFootnoteRepository? footnoteRepository = null,
         IReleaseVersionService? releaseVersionService = null,
         IReleaseSlugValidator? releaseSlugValidator = null,
         bool enableReleaseRollover = true
@@ -1329,9 +2012,14 @@ public abstract class ReleaseRolloverServiceTests
 
         userService.Setup(s => s.GetUserId()).Returns(UserId);
 
+        var effectiveStatisticsDbContext = statisticsDbContext ?? InMemoryStatisticsDbContext();
+
         return new ReleaseRolloverService(
             appOptions: new AppOptions { EnableReleaseRollover = enableReleaseRollover }.ToOptionsWrapper(),
             context: contentDbContext,
+            statisticsDbContext: effectiveStatisticsDbContext,
+            footnoteRepository: footnoteRepository ?? new FootnoteRepository(effectiveStatisticsDbContext),
+            rolloverReviewService: new RolloverReviewService(contentDbContext),
             userService: userService.Object,
             releaseVersionService: releaseVersionService ?? Mock.Of<IReleaseVersionService>(Strict),
             guidGenerator: new SequentialGuidGenerator(),

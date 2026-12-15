@@ -179,20 +179,17 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
                 .ToListAsync();
 
             Assert.Equal(testData.ExpectedTimePeriods.Count, actualTimePeriods.Count);
-            Assert.All(
-                testData.ExpectedTimePeriods,
-                (expectedTimePeriod, index) =>
-                {
-                    var actualTimePeriod = actualTimePeriods[index];
-                    actualTimePeriod.AssertDeepEqualTo(
-                        expectedTimePeriod,
-                        ignoreProperties: [tpm => tpm.Id, tpm => tpm.DataSetVersionId, tpm => tpm.Created]
-                    );
+            Assert.All(testData.ExpectedTimePeriods, (expectedTimePeriod, index) =>
+            {
+                var actualTimePeriod = actualTimePeriods[index];
+                actualTimePeriod.AssertDeepEqualTo(
+                    expectedTimePeriod,
+                    ignoreProperties: [tpm => tpm.Id, tpm => tpm.DataSetVersionId, tpm => tpm.Created]
+                );
 
-                    Assert.Equal(dataSetVersion.Id, actualTimePeriod.DataSetVersionId);
-                    Assert.NotEqual(expectedTimePeriod.Created, actualTimePeriod.Created);
-                }
-            );
+                Assert.Equal(dataSetVersion.Id, actualTimePeriod.DataSetVersionId);
+                Assert.NotEqual(expectedTimePeriod.Created, actualTimePeriod.Created);
+            });
         }
 
         [Theory]
@@ -237,23 +234,20 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
             var actualLocationLevels = await GetDbLocationMetas(targetDataSetVersion.Id);
 
             Assert.Equal(testData.ExpectedLocations.Count, actualLocationLevels.Count);
-            Assert.All(
-                testData.ExpectedLocations,
-                (expectedLocationLevel, levelIndex) =>
+            Assert.All(testData.ExpectedLocations, (expectedLocationLevel, levelIndex) =>
+            {
+                var actualLocationLevel = actualLocationLevels[levelIndex];
+
+                AssertLocationLevelsEqual(expectedLocationLevel, actualLocationLevel);
+
+                // Location options re-use original public IDs as they were mapped.
+                foreach (var expectedOptionLink in expectedLocationLevel.OptionLinks)
                 {
-                    var actualLocationLevel = actualLocationLevels[levelIndex];
-
-                    AssertLocationLevelsEqual(expectedLocationLevel, actualLocationLevel);
-
-                    // Location options re-use original public IDs as they were mapped.
-                    foreach (var expectedOptionLink in expectedLocationLevel.OptionLinks)
-                    {
-                        expectedOptionLink.PublicId = $"{expectedOptionLink.PublicId}-orig";
-                    }
-
-                    AssertAllLocationOptionLabelsAndPublicIdsEqual(expectedLocationLevel, actualLocationLevel);
+                    expectedOptionLink.PublicId = $"{expectedOptionLink.PublicId}-orig";
                 }
-            );
+
+                AssertAllLocationOptionLabelsAndPublicIdsEqual(expectedLocationLevel, actualLocationLevel);
+            });
         }
 
         [Theory]
@@ -296,19 +290,16 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
             var actualLocationLevels = await GetDbLocationMetas(targetDataSetVersion.Id);
 
             Assert.Equal(testData.ExpectedLocations.Count, actualLocationLevels.Count);
-            Assert.All(
-                testData.ExpectedLocations,
-                (expectedLocationLevel, levelIndex) =>
-                {
-                    var actualLocationLevel = actualLocationLevels[levelIndex];
+            Assert.All(testData.ExpectedLocations, (expectedLocationLevel, levelIndex) =>
+            {
+                var actualLocationLevel = actualLocationLevels[levelIndex];
 
-                    // Location level gets a new public ID as it had no mapping.
-                    AssertLocationLevelsEqual(expectedLocationLevel, actualLocationLevel);
+                // Location level gets a new public ID as it had no mapping.
+                AssertLocationLevelsEqual(expectedLocationLevel, actualLocationLevel);
 
-                    // Location options get new public IDs as they had no mappings.
-                    AssertAllLocationOptionLabelsAndPublicIdsEqual(expectedLocationLevel, actualLocationLevel);
-                }
-            );
+                // Location options get new public IDs as they had no mappings.
+                AssertAllLocationOptionLabelsAndPublicIdsEqual(expectedLocationLevel, actualLocationLevel);
+            });
         }
 
         [Theory]
@@ -368,26 +359,23 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
             var actualFilters = await GetDbFilterMetas(targetDataSetVersion.Id);
 
             Assert.Equal(originalData.ExpectedFilters.Count, actualFilters.Count);
-            Assert.All(
-                nextData.ExpectedFilters,
-                (expectedFilter, filterIndex) =>
+            Assert.All(nextData.ExpectedFilters, (expectedFilter, filterIndex) =>
+            {
+                var actualFilter = actualFilters[filterIndex];
+
+                // Filter gets original public ID as it was mapped
+                expectedFilter.PublicId = $"{expectedFilter.PublicId}-orig";
+
+                AssertFiltersEqual(expectedFilter, actualFilter);
+
+                // Filter options re-use original public IDs as they were mapped
+                foreach (var expectedOptionLink in expectedFilter.OptionLinks)
                 {
-                    var actualFilter = actualFilters[filterIndex];
-
-                    // Filter gets original public ID as it was mapped
-                    expectedFilter.PublicId = $"{expectedFilter.PublicId}-orig";
-
-                    AssertFiltersEqual(expectedFilter, actualFilter);
-
-                    // Filter options re-use original public IDs as they were mapped
-                    foreach (var expectedOptionLink in expectedFilter.OptionLinks)
-                    {
-                        expectedOptionLink.PublicId = $"{expectedOptionLink.PublicId}-orig";
-                    }
-
-                    AssertAllFilterOptionLabelsAndPublicIdsEqual(expectedFilter, actualFilter);
+                    expectedOptionLink.PublicId = $"{expectedOptionLink.PublicId}-orig";
                 }
-            );
+
+                AssertAllFilterOptionLabelsAndPublicIdsEqual(expectedFilter, actualFilter);
+            });
         }
 
         [Theory]
@@ -438,19 +426,16 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
             var actualFilters = await GetDbFilterMetas(targetDataSetVersion.Id);
 
             Assert.Equal(testData.ExpectedFilters.Count, actualFilters.Count);
-            Assert.All(
-                testData.ExpectedFilters,
-                (expectedFilter, filterIndex) =>
-                {
-                    var actualFilter = actualFilters[filterIndex];
+            Assert.All(testData.ExpectedFilters, (expectedFilter, filterIndex) =>
+            {
+                var actualFilter = actualFilters[filterIndex];
 
-                    // Filter gets new public ID as it had no mapping
-                    AssertFiltersEqual(expectedFilter, actualFilter);
+                // Filter gets new public ID as it had no mapping
+                AssertFiltersEqual(expectedFilter, actualFilter);
 
-                    // Filter options get new public IDs as they had no mapping
-                    AssertAllFilterOptionLabelsAndPublicIdsEqual(expectedFilter, actualFilter);
-                }
-            );
+                // Filter options get new public IDs as they had no mapping
+                AssertAllFilterOptionLabelsAndPublicIdsEqual(expectedFilter, actualFilter);
+            });
         }
 
         [Fact]
@@ -468,21 +453,18 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
             var actualIndicators = await GetDbIndicatorMetas(dataSetVersion.Id);
 
             Assert.Equal(testData.ExpectedIndicators.Count, actualIndicators.Count);
-            Assert.All(
-                testData.ExpectedIndicators,
-                (expectedIndicator, index) =>
-                {
-                    var actualIndicator = actualIndicators[index];
+            Assert.All(testData.ExpectedIndicators, (expectedIndicator, index) =>
+            {
+                var actualIndicator = actualIndicators[index];
 
-                    actualIndicator.AssertDeepEqualTo(
-                        expectedIndicator,
-                        ignoreProperties: [m => m.DataSetVersionId, m => m.Created]
-                    );
+                actualIndicator.AssertDeepEqualTo(
+                    expectedIndicator,
+                    ignoreProperties: [m => m.DataSetVersionId, m => m.Created]
+                );
 
-                    Assert.Equal(dataSetVersion.Id, actualIndicator.DataSetVersionId);
-                    Assert.NotEqual(expectedIndicator.Created, actualIndicator.Created);
-                }
-            );
+                Assert.Equal(dataSetVersion.Id, actualIndicator.DataSetVersionId);
+                Assert.NotEqual(expectedIndicator.Created, actualIndicator.Created);
+            });
         }
 
         [Theory]
@@ -539,23 +521,20 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
             var actualIndicators = await GetDbIndicatorMetas(targetDataSetVersion.Id);
 
             Assert.Equal(originalData.ExpectedIndicators.Count, actualIndicators.Count);
-            Assert.All(
-                nextData.ExpectedIndicators,
-                (expectedIndicator, index) =>
-                {
-                    var actualIndicator = actualIndicators[index];
+            Assert.All(nextData.ExpectedIndicators, (expectedIndicator, index) =>
+            {
+                var actualIndicator = actualIndicators[index];
 
-                    actualIndicator.AssertDeepEqualTo(
-                        expectedIndicator,
-                        ignoreProperties: [m => m.Id, m => m.PublicId, m => m.DataSetVersionId, m => m.Created]
-                    );
+                actualIndicator.AssertDeepEqualTo(
+                    expectedIndicator,
+                    ignoreProperties: [m => m.Id, m => m.PublicId, m => m.DataSetVersionId, m => m.Created]
+                );
 
-                    // Indicators re-use original public IDs of original indicators.
-                    Assert.Equal($"{expectedIndicator.PublicId}-orig", actualIndicator.PublicId);
-                    Assert.Equal(targetDataSetVersion.Id, actualIndicator.DataSetVersionId);
-                    Assert.NotEqual(expectedIndicator.Created, actualIndicator.Created);
-                }
-            );
+                // Indicators re-use original public IDs of original indicators.
+                Assert.Equal($"{expectedIndicator.PublicId}-orig", actualIndicator.PublicId);
+                Assert.Equal(targetDataSetVersion.Id, actualIndicator.DataSetVersionId);
+                Assert.NotEqual(expectedIndicator.Created, actualIndicator.Created);
+            });
         }
 
         [Theory]
@@ -651,18 +630,14 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
                 .ToDictionary(g => EnumUtil.GetFromEnumValue<GeographicLevel>(g.Key), g => g.ToList());
 
             Assert.Equal(testData.ExpectedLocations.Count, actualOptionsByLevel.Count);
-            Assert.All(
-                testData.ExpectedLocations,
-                expectedLocation =>
-                {
-                    Assert.True(actualOptionsByLevel.TryGetValue(expectedLocation.Level, out var actualOptions));
-                    Assert.Equal(expectedLocation.Options.Count, actualOptions.Count);
-                    Assert.All(
-                        expectedLocation.Options.OrderBy(o => o.Label),
-                        (expectedOption, index) => expectedOption.AssertEqual(actualOptions[index])
-                    );
-                }
-            );
+            Assert.All(testData.ExpectedLocations, expectedLocation =>
+            {
+                Assert.True(actualOptionsByLevel.TryGetValue(expectedLocation.Level, out var actualOptions));
+                Assert.Equal(expectedLocation.Options.Count, actualOptions.Count);
+                Assert.All(expectedLocation.Options.OrderBy(o => o.Label), (expectedOption, index) =>
+                    expectedOption.AssertEqual(actualOptions[index])
+                );
+            });
         }
 
         [Theory]
@@ -691,18 +666,15 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
             ).AsList();
 
             Assert.Equal(testData.ExpectedTimePeriods.Count, actualTimePeriods.Count);
-            Assert.All(
-                testData.ExpectedTimePeriods,
-                (expectedTimePeriod, index) =>
-                {
-                    var actualTimePeriod = actualTimePeriods[index];
-                    Assert.Equal(
-                        expectedTimePeriod.Code,
-                        EnumUtil.GetFromEnumLabel<TimeIdentifier>(actualTimePeriod.Identifier)
-                    );
-                    Assert.Equal(expectedTimePeriod.Period, TimePeriodFormatter.FormatFromCsv(actualTimePeriod.Period));
-                }
-            );
+            Assert.All(testData.ExpectedTimePeriods, (expectedTimePeriod, index) =>
+            {
+                var actualTimePeriod = actualTimePeriods[index];
+                Assert.Equal(
+                    expectedTimePeriod.Code,
+                    EnumUtil.GetFromEnumLabel<TimeIdentifier>(actualTimePeriod.Identifier)
+                );
+                Assert.Equal(expectedTimePeriod.Period, TimePeriodFormatter.FormatFromCsv(actualTimePeriod.Period));
+            });
         }
 
         [Theory]
@@ -737,27 +709,21 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
             var globalOptionIndex = 0;
 
             Assert.Equal(testData.ExpectedFilters.Count, actualOptionsByFilterId.Count);
-            Assert.All(
-                testData.ExpectedFilters,
-                expectedFilter =>
+            Assert.All(testData.ExpectedFilters, expectedFilter =>
+            {
+                Assert.True(actualOptionsByFilterId.TryGetValue(expectedFilter.PublicId, out var actualOptions));
+                Assert.Equal(expectedFilter.Options.Count, actualOptions.Count);
+                Assert.All(expectedFilter.Options, (expectedOption, index) =>
                 {
-                    Assert.True(actualOptionsByFilterId.TryGetValue(expectedFilter.PublicId, out var actualOptions));
-                    Assert.Equal(expectedFilter.Options.Count, actualOptions.Count);
-                    Assert.All(
-                        expectedFilter.Options,
-                        (expectedOption, index) =>
-                        {
-                            var actualOption = actualOptions[index];
-                            Assert.Equal(expectedOption.Label, actualOption.Label);
-                            Assert.Equal(expectedFilter.PublicId, actualOption.FilterId);
+                    var actualOption = actualOptions[index];
+                    Assert.Equal(expectedOption.Label, actualOption.Label);
+                    Assert.Equal(expectedFilter.PublicId, actualOption.FilterId);
 
-                            // Expect the PublicId to be that of the option link which in turn is expected to be encoded
-                            // based on the sequence of option links inserted across all filters
-                            Assert.Equal(SqidEncoder.Encode(++globalOptionIndex), actualOption.PublicId);
-                        }
-                    );
-                }
-            );
+                    // Expect the PublicId to be that of the option link which in turn is expected to be encoded
+                    // based on the sequence of option links inserted across all filters
+                    Assert.Equal(SqidEncoder.Encode(++globalOptionIndex), actualOption.PublicId);
+                });
+            });
         }
 
         [Theory]
@@ -786,28 +752,25 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
             ).AsList();
 
             Assert.Equal(testData.ExpectedIndicators.Count, actualIndicators.Count);
-            Assert.All(
-                testData.ExpectedIndicators,
-                (expectedIndicator, index) =>
-                {
-                    var actualIndicator = actualIndicators[index];
-                    Assert.Equal(expectedIndicator.PublicId, actualIndicator.Id);
-                    Assert.Equal(expectedIndicator.Label, actualIndicator.Label);
-                    Assert.Equal(expectedIndicator.DecimalPlaces, actualIndicator.DecimalPlaces);
+            Assert.All(testData.ExpectedIndicators, (expectedIndicator, index) =>
+            {
+                var actualIndicator = actualIndicators[index];
+                Assert.Equal(expectedIndicator.PublicId, actualIndicator.Id);
+                Assert.Equal(expectedIndicator.Label, actualIndicator.Label);
+                Assert.Equal(expectedIndicator.DecimalPlaces, actualIndicator.DecimalPlaces);
 
-                    if (expectedIndicator.Unit != null)
-                    {
-                        Assert.Equal(
-                            expectedIndicator.Unit,
-                            EnumUtil.GetFromEnumValue<IndicatorUnit>(actualIndicator.Unit)
-                        );
-                    }
-                    else
-                    {
-                        Assert.Empty(actualIndicator.Unit);
-                    }
+                if (expectedIndicator.Unit != null)
+                {
+                    Assert.Equal(
+                        expectedIndicator.Unit,
+                        EnumUtil.GetFromEnumValue<IndicatorUnit>(actualIndicator.Unit)
+                    );
                 }
-            );
+                else
+                {
+                    Assert.Empty(actualIndicator.Unit);
+                }
+            });
         }
     }
 
@@ -865,19 +828,16 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
         Assert.Equal(expectedLocationLevel.Options.Count, actualLocationLevel.Options.Count);
         Assert.Equal(expectedLocationLevel.OptionLinks.Count, actualLocationLevel.OptionLinks.Count);
 
-        Assert.All(
-            expectedLocationLevel.OptionLinks,
-            (expectedOptionLink, linkIndex) =>
-            {
-                var actualOptionLink = actualLocationLevel.OptionLinks[linkIndex];
+        Assert.All(expectedLocationLevel.OptionLinks, (expectedOptionLink, linkIndex) =>
+        {
+            var actualOptionLink = actualLocationLevel.OptionLinks[linkIndex];
 
-                Assert.Equal(expectedOptionLink.PublicId, actualOptionLink.PublicId);
+            Assert.Equal(expectedOptionLink.PublicId, actualOptionLink.PublicId);
 
-                var expectedOption = expectedLocationLevel.Options[linkIndex];
+            var expectedOption = expectedLocationLevel.Options[linkIndex];
 
-                Assert.Equal(expectedOption.Label, actualOptionLink.Option.Label);
-            }
-        );
+            Assert.Equal(expectedOption.Label, actualOptionLink.Option.Label);
+        });
     }
 
     private static void AssertAllFilterOptionLabelsAndPublicIdsEqual(FilterMeta expectedFilter, FilterMeta actualFilter)
@@ -885,19 +845,16 @@ public abstract class ImportMetadataFunctionTests(ImportMetadataFunctionTestsFix
         Assert.Equal(expectedFilter.Options.Count, actualFilter.Options.Count);
         Assert.Equal(expectedFilter.OptionLinks.Count, actualFilter.OptionLinks.Count);
 
-        Assert.All(
-            expectedFilter.OptionLinks,
-            (expectedOptionLink, linkIndex) =>
-            {
-                var actualOptionLink = actualFilter.OptionLinks[linkIndex];
+        Assert.All(expectedFilter.OptionLinks, (expectedOptionLink, linkIndex) =>
+        {
+            var actualOptionLink = actualFilter.OptionLinks[linkIndex];
 
-                Assert.Equal(expectedOptionLink.PublicId, actualOptionLink.PublicId);
+            Assert.Equal(expectedOptionLink.PublicId, actualOptionLink.PublicId);
 
-                var expectedOption = expectedFilter.Options[linkIndex];
+            var expectedOption = expectedFilter.Options[linkIndex];
 
-                Assert.Equal(expectedOption.Label, actualOptionLink.Option.Label);
-            }
-        );
+            Assert.Equal(expectedOption.Label, actualOptionLink.Option.Label);
+        });
     }
 
     private static void AssertFiltersEqual(FilterMeta expectedFilter, FilterMeta actualFilter)

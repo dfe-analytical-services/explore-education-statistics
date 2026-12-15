@@ -14,9 +14,6 @@ public class OnPublicationRestoredFunctionTests
         new(new EventGridEventHandler(new NullLogger<EventGridEventHandler>()));
 
     [Fact]
-    public void CanInstantiateSut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task GivenEvent_WhenPayloadContainsPublicationSlug_ReturnsExpectedDto()
     {
         var payload = new PublicationRestoredEventDto { PublicationSlug = "publication-slug" };

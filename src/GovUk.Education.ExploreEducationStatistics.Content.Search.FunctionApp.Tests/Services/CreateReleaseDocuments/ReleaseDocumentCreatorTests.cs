@@ -20,12 +20,6 @@ public class ReleaseDocumentCreatorTests
             Microsoft.Extensions.Options.Options.Create(_appOptions)
         );
 
-    public class BasicTests : ReleaseDocumentCreatorTests
-    {
-        [Fact]
-        public void Can_instantiate_Sut() => Assert.NotNull(GetSut());
-    }
-
     public class CreatingReleaseDocument : ReleaseDocumentCreatorTests
     {
         [Fact]

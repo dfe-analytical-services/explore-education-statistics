@@ -42,9 +42,6 @@ public class RefreshPublicationDataSetDocumentsFunctionTests
         );
 
     [Fact]
-    public void CanInstantiateSut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task WhenMessageIdentifiesPublication_ThenDataSetDocumentsOfPublicationCreated()
     {
         await GetSut().RefreshPublicationDataSetDocuments(Message, new FunctionContextMockBuilder().Build());

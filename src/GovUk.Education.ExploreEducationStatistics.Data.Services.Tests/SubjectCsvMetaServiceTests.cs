@@ -10,8 +10,6 @@ using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
-using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository;
-using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Utils;
 using GovUk.Education.ExploreEducationStatistics.Data.ViewModels.Meta;
@@ -23,6 +21,7 @@ using static GovUk.Education.ExploreEducationStatistics.Common.Services.Collecti
 using static GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils.MockUtils;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Utils.ContentDbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Utils.StatisticsDbUtils;
+using static GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils.StorageDataSetTestUtils;
 using static Moq.MockBehavior;
 using File = GovUk.Education.ExploreEducationStatistics.Content.Model.File;
 using ReleaseVersion = GovUk.Education.ExploreEducationStatistics.Content.Model.ReleaseVersion;
@@ -38,31 +37,27 @@ public class SubjectCsvMetaServiceTests
     {
         var filters = _fixture
             .DefaultFilter()
-            .ForIndex(
-                0,
-                s =>
-                    s.SetGroupCsvColumn("filter_0_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(s =>
-                                    s.Set(fg => fg.Label, (_, _, context) => $"Filter group {context.FixtureTypeIndex}")
-                                )
-                                .Generate(2)
-                        )
+            .ForIndex(0, s =>
+                s.SetGroupCsvColumn("filter_0_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(s =>
+                                s.Set(fg => fg.Label, (_, _, context) => $"Filter group {context.FixtureTypeIndex}")
+                            )
+                            .Generate(2)
+                    )
             )
-            .ForIndex(
-                1,
-                s =>
-                    s.SetGroupCsvColumn("filter_1_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(s =>
-                                    s.Set(fg => fg.Label, (_, _, context) => $"Filter group {context.FixtureTypeIndex}")
-                                )
-                                .Generate(2)
-                        )
+            .ForIndex(1, s =>
+                s.SetGroupCsvColumn("filter_1_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(s =>
+                                s.Set(fg => fg.Label, (_, _, context) => $"Filter group {context.FixtureTypeIndex}")
+                            )
+                            .Generate(2)
+                    )
             )
             .ForIndex(2, s => s.SetFilterGroups(_fixture.DefaultFilterGroup(filterItemCount: 2).Generate(1)))
             .GenerateList();
@@ -84,42 +79,33 @@ public class SubjectCsvMetaServiceTests
         var locations = _fixture
             .DefaultLocation()
             .ForRange(..2, l => l.SetPresetRegion().SetGeographicLevel(GeographicLevel.Region))
-            .ForRange(
-                2..4,
-                l => l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
+            .ForRange(2..4, l =>
+                l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
             )
             .GenerateList();
 
         var observations = _fixture
             .DefaultObservation()
             .WithMeasures(indicators)
-            .ForRange(
-                ..2,
-                o =>
-                    o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
-                        .SetLocation(locations[0])
-                        .SetTimePeriod(2022, AcademicYear)
+            .ForRange(..2, o =>
+                o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
+                    .SetLocation(locations[0])
+                    .SetTimePeriod(2022, AcademicYear)
             )
-            .ForRange(
-                2..4,
-                o =>
-                    o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
-                        .SetLocation(locations[1])
-                        .SetTimePeriod(2022, AcademicYear)
+            .ForRange(2..4, o =>
+                o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
+                    .SetLocation(locations[1])
+                    .SetTimePeriod(2022, AcademicYear)
             )
-            .ForRange(
-                4..6,
-                o =>
-                    o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
-                        .SetLocation(locations[2])
-                        .SetTimePeriod(2023, AcademicYear)
+            .ForRange(4..6, o =>
+                o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
+                    .SetLocation(locations[2])
+                    .SetTimePeriod(2023, AcademicYear)
             )
-            .ForRange(
-                6..8,
-                o =>
-                    o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
-                        .SetLocation(locations[3])
-                        .SetTimePeriod(2023, AcademicYear)
+            .ForRange(6..8, o =>
+                o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
+                    .SetLocation(locations[3])
+                    .SetTimePeriod(2023, AcademicYear)
             )
             .GenerateList();
 
@@ -162,7 +148,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync("csv_header".ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -175,7 +160,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = [.. indicators.Select(i => i.Id)],
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -291,7 +280,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync("csv_header".ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -313,7 +301,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = indicators.Select(i => i.Id),
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -405,7 +397,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync("csv_header".ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -417,7 +408,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = indicators[1..2].Concat(indicators[4..6]).Select(i => i.Id),
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -487,7 +482,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync("csv_header".ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -499,7 +493,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = ListOf(Guid.NewGuid(), Guid.NewGuid()),
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -524,9 +522,8 @@ public class SubjectCsvMetaServiceTests
         var locations = _fixture
             .DefaultLocation()
             .ForRange(..2, l => l.SetPresetRegion().SetGeographicLevel(GeographicLevel.Region))
-            .ForRange(
-                2..4,
-                l => l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
+            .ForRange(2..4, l =>
+                l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
             )
             .GenerateList();
 
@@ -577,7 +574,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync("csv_header".ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -589,7 +585,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = indicators.Select(i => i.Id),
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -611,9 +611,8 @@ public class SubjectCsvMetaServiceTests
         var locations = _fixture
             .DefaultLocation()
             .ForRange(..2, l => l.SetPresetRegion().SetGeographicLevel(GeographicLevel.Region))
-            .ForRange(
-                2..4,
-                l => l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
+            .ForRange(2..4, l =>
+                l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
             )
             .GenerateList();
 
@@ -653,14 +652,17 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync("csv_header".ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
 
             var query = new FullTableQuery { SubjectId = releaseSubject.SubjectId };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -769,7 +771,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync(csv.ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -781,7 +782,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = [.. indicators.Select(i => i.Id)],
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -816,31 +821,27 @@ public class SubjectCsvMetaServiceTests
     {
         var filters = _fixture
             .DefaultFilter()
-            .ForIndex(
-                0,
-                s =>
-                    s.SetGroupCsvColumn("filter_0_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(s =>
-                                    s.Set(fg => fg.Label, (_, _, context) => $"Filter group {context.FixtureTypeIndex}")
-                                )
-                                .Generate(2)
-                        )
+            .ForIndex(0, s =>
+                s.SetGroupCsvColumn("filter_0_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(s =>
+                                s.Set(fg => fg.Label, (_, _, context) => $"Filter group {context.FixtureTypeIndex}")
+                            )
+                            .Generate(2)
+                    )
             )
-            .ForIndex(
-                1,
-                s =>
-                    s.SetGroupCsvColumn("filter_1_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(s =>
-                                    s.Set(fg => fg.Label, (_, _, context) => $"Filter group {context.FixtureTypeIndex}")
-                                )
-                                .Generate(2)
-                        )
+            .ForIndex(1, s =>
+                s.SetGroupCsvColumn("filter_1_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(s =>
+                                s.Set(fg => fg.Label, (_, _, context) => $"Filter group {context.FixtureTypeIndex}")
+                            )
+                            .Generate(2)
+                    )
             )
             .ForIndex(2, s => s.SetFilterGroups(_fixture.DefaultFilterGroup(filterItemCount: 1).Generate(1)))
             .GenerateList();
@@ -869,12 +870,10 @@ public class SubjectCsvMetaServiceTests
             .DefaultObservation()
             .WithMeasures(indicators)
             .ForIndex(0, o => o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0]).SetLocation(location))
-            .ForIndex(
-                1,
-                o =>
-                    o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[0])
-                        .SetLocation(location)
-                        .SetTimePeriod(2022, AcademicYear)
+            .ForIndex(1, o =>
+                o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[0])
+                    .SetLocation(location)
+                    .SetTimePeriod(2022, AcademicYear)
             )
             .GenerateList();
 
@@ -948,7 +947,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync(csv.ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -960,7 +958,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = [.. indicators.Select(i => i.Id)],
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -1073,7 +1075,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync(csv.ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -1085,7 +1086,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = [.. ListOf(indicators[1].Id, indicators[3].Id)],
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -1186,7 +1191,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync(csv.ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -1199,7 +1203,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = [.. ListOf(Guid.NewGuid(), Guid.NewGuid())],
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -1300,7 +1308,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync(csv.ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -1312,7 +1319,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = [.. indicators.Select(i => i.Id)],
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -1449,7 +1460,6 @@ public class SubjectCsvMetaServiceTests
                 .ReturnsAsync(csv.ToStream());
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -1461,7 +1471,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = [.. indicators.Select(i => i.Id)],
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -1542,7 +1556,7 @@ public class SubjectCsvMetaServiceTests
         await using (var contentDbContext = InMemoryContentDbContext(contextId))
         await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
         {
-            var service = BuildService(statisticsDbContext: statisticsDbContext, contentDbContext: contentDbContext);
+            var service = BuildService(contentDbContext: contentDbContext);
 
             var query = new FullTableQuery
             {
@@ -1552,7 +1566,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = [.. indicators.Select(i => i.Id)],
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             var viewModel = result.AssertRight();
 
@@ -1657,7 +1675,6 @@ public class SubjectCsvMetaServiceTests
                 .ThrowsAsync(new FileNotFoundException("File not found"));
 
             var service = BuildService(
-                statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
                 releaseFileBlobService: releaseFileBlobService.Object
             );
@@ -1670,7 +1687,11 @@ public class SubjectCsvMetaServiceTests
                 Indicators = [.. indicators.Select(i => i.Id)],
             };
 
-            var result = await service.GetSubjectCsvMeta(releaseSubject, query);
+            var result = await service.GetSubjectCsvMeta(
+                releaseSubject,
+                BuildStatisticsDbDataSetFactory(statisticsDbContext).Create(releaseSubject.SubjectId),
+                query
+            );
 
             VerifyAllMocks(releaseFileBlobService);
 
@@ -1724,23 +1745,14 @@ public class SubjectCsvMetaServiceTests
     }
 
     private static SubjectCsvMetaService BuildService(
-        StatisticsDbContext statisticsDbContext,
         ContentDbContext contentDbContext,
         IReleaseFileBlobService? releaseFileBlobService = null
     )
     {
         return new SubjectCsvMetaService(
             logger: Mock.Of<ILogger<SubjectCsvMetaService>>(),
-            statisticsDbContext: statisticsDbContext,
             contentDbContext: contentDbContext,
             userService: AlwaysTrueUserService().Object,
-            filterItemRepository: new FilterItemRepository(
-                statisticsDbContext,
-                Mock.Of<IAllObservationsMatchedFilterItemsStrategy>(),
-                Mock.Of<ISparseObservationsMatchedFilterItemsStrategy>(),
-                Mock.Of<IDenseObservationsMatchedFilterItemsStrategy>(),
-                Mock.Of<ILogger<FilterItemRepository>>()
-            ),
             releaseFileBlobService: releaseFileBlobService ?? Mock.Of<IReleaseFileBlobService>(Strict)
         );
     }

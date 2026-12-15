@@ -36,38 +36,31 @@ public class ReleaseVersionRepositoryTests
                 .DefaultReleaseVersion()
                 .WithApprovalStatus(releaseApprovalStatus)
                 // All unique publications to avoid them all just being pulled in via one publication role
-                .ForIndex(
-                    0,
-                    s => s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                .ForIndex(0, s =>
+                    s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
                 )
-                .ForIndex(
-                    1,
-                    s => s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                .ForIndex(1, s =>
+                    s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
                 )
-                .ForIndex(
-                    2,
-                    s => s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                .ForIndex(2, s =>
+                    s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
                 )
-                .ForIndex(
-                    3,
-                    s => s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                .ForIndex(3, s =>
+                    s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
                 )
                 .GenerateTuple4();
 
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 .WithUser(user)
-                .ForIndex(
-                    0,
-                    s => s.SetPublication(releaseVersion1.Release.Publication).SetRole(PublicationRole.Drafter)
+                .ForIndex(0, s =>
+                    s.SetPublication(releaseVersion1.Release.Publication).SetRole(PublicationRole.Drafter)
                 )
-                .ForIndex(
-                    1,
-                    s => s.SetPublication(releaseVersion2.Release.Publication).SetRole(PublicationRole.Approver)
+                .ForIndex(1, s =>
+                    s.SetPublication(releaseVersion2.Release.Publication).SetRole(PublicationRole.Approver)
                 )
-                .ForIndex(
-                    2,
-                    s => s.SetPublication(releaseVersion3.Release.Publication).SetRole(PublicationRole.Approver)
+                .ForIndex(2, s =>
+                    s.SetPublication(releaseVersion3.Release.Publication).SetRole(PublicationRole.Approver)
                 )
                 .GenerateList(3);
 

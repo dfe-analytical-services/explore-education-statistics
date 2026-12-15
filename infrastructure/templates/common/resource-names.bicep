@@ -277,6 +277,7 @@ type ResourceNames = {
       publicApi: {
         apiAppRegistrationClientId: string
         dataProcessorAppRegistrationClientId: string
+        appGatewayFauapiHeaders: string
       }
       publicSite: {
         basicAuthUsername: string
@@ -608,6 +609,7 @@ func getResourceNames(
       publicApi: {
         apiAppRegistrationClientId: 'ees-public-api-app-registration-client-id'
         dataProcessorAppRegistrationClientId: 'ees-public-api-data-processor-app-registration-client-id'
+        appGatewayFauapiHeaders: 'ees-publicapi-app-gateway-fauapi-headers'
       }
       publicSite: {
         basicAuthUsername: 'ees-public-site-basic-auth-username'
@@ -854,7 +856,8 @@ func getElzResourceNames(env string) ResourceNames => {
     logging: elzStorageAccountName(env, 'logging')
   }
   // TODO EES-7502 - these keep the existing one-to-one set of subnets for now. See "Subnet migration" in
-  // azure-resource-update-plan-for-elz.md for the proposed consolidation into shared private endpoint subnets.
+  // infrastructure/azure-resource-update-plan-for-elz.md for the proposed consolidation into shared private endpoint
+  // subnets.
   vnet: {
     vnet: elzName(env, elzAbbreviations.networkVirtualNetworks, 'ees')
     subnets: {
@@ -944,6 +947,7 @@ func getElzResourceNames(env string) ResourceNames => {
       publicApi: {
         apiAppRegistrationClientId: 'papi-app-registration-client-id'
         dataProcessorAppRegistrationClientId: 'papiprocessor-app-registration-client-id'
+        appGatewayFauapiHeaders: 'papi-agw-fauapi-headers'
       }
       publicSite: {
         basicAuthUsername: 'publicsite-basic-auth-username'

@@ -43,9 +43,8 @@ public class ReleaseFileController(
     public async Task<ActionResult> StreamFilesToZip(Guid releaseVersionId, [FromQuery] IList<Guid>? fileIds = null)
     {
         return await persistenceHelper
-            .CheckEntityExists<ReleaseVersion>(
-                releaseVersionId,
-                q => q.Include(rv => rv.Release).ThenInclude(r => r.Publication)
+            .CheckEntityExists<ReleaseVersion>(releaseVersionId, q =>
+                q.Include(rv => rv.Release).ThenInclude(r => r.Publication)
             )
             .OnSuccess(async releaseVersion =>
             {

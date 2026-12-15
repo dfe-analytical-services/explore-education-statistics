@@ -18,9 +18,6 @@ public class RemoveReleaseDocumentFunctionTests
         );
 
     [Fact]
-    public void CanInstantiateSut() => Assert.NotNull(GetSut());
-
-    [Fact]
     public async Task WhenMessageContainsReleaseId_ThenDocumentRemoverCalled()
     {
         var command = new RemoveReleaseDocumentMessageDto { ReleaseId = Guid.NewGuid() };

@@ -56,12 +56,11 @@ internal static class FilterItemMappingExtensions
             return (itemMapping, null); // it is already mapped
         }
 
-        var replacementFilterItems =
-            replacementFilters
-                .SelectMany(f => f.FilterGroups)
-                .Where(g => g.Id == groupMapping.ReplacementId)
-                .Select(g => g.FilterItems)
-                .SingleOrDefault()
+        var replacementFilterItems = replacementFilters
+            .SelectMany(f => f.FilterGroups)
+            .Where(g => g.Id == groupMapping.ReplacementId)
+            .Select(g => g.FilterItems)
+            .SingleOrDefault()
             ?? [];
 
         if (

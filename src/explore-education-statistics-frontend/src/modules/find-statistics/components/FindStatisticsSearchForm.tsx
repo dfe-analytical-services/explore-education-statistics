@@ -29,7 +29,7 @@ export default function SearchForm({ label = 'Search', onSubmit }: Props) {
 
   // The accessible-autocomplete component generates a text input element.
   // We need to access the created elements to:
-  // 1) change input type to 'search'
+  // 1) show a 'search' key on mobile keyboards
   // 2) add form submission when user presses 'Enter'
   useEffect(() => {
     const autocompleteInput = wrapper.current?.querySelector(
@@ -40,7 +40,7 @@ export default function SearchForm({ label = 'Search', onSubmit }: Props) {
     }
 
     // 1
-    autocompleteInput.setAttribute('type', 'search');
+    autocompleteInput.setAttribute('enterkeyhint', 'search');
 
     function handleEnter(evt: KeyboardEvent) {
       const dropdownVisible =

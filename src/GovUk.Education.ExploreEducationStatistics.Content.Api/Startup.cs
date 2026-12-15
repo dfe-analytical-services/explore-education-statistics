@@ -32,7 +32,9 @@ using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Services;
+using GovUk.Education.ExploreEducationStatistics.Data.Services.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Data.Services.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.Extensions;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Hosting.Server.Features;
@@ -106,24 +108,18 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
 
         services.AddDbContext<StatisticsDbContext>(options =>
             options
-                .UseSqlServer(
-                    configuration.GetConnectionString("StatisticsDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly("GovUk.Education.ExploreEducationStatistics.Data.Model")
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(configuration.GetConnectionString("StatisticsDb"), providerOptions =>
+                    providerOptions
+                        .MigrationsAssembly("GovUk.Education.ExploreEducationStatistics.Data.Model")
+                        .EnableCustomRetryOnFailure()
                 )
                 .EnableSensitiveDataLogging(hostEnvironment.IsDevelopment())
         );
 
         services.AddDbContext<ContentDbContext>(options =>
             options
-                .UseSqlServer(
-                    configuration.GetConnectionString("ContentDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly(typeof(Startup).Assembly.FullName)
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(configuration.GetConnectionString("ContentDb"), providerOptions =>
+                    providerOptions.MigrationsAssembly(typeof(Startup).Assembly.FullName).EnableCustomRetryOnFailure()
                 )
                 .EnableSensitiveDataLogging(hostEnvironment.IsDevelopment())
         );
@@ -179,8 +175,7 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
                 provider.GetRequiredService<ILogger<MemoryCacheService>>()
             );
         });
-        services.AddTransient<IFilterRepository, FilterRepository>();
-        services.AddTransient<IIndicatorRepository, IndicatorRepository>();
+        services.AddStorageDataSets();
         services.AddTransient<IDataSetFileService, DataSetFileService>();
         services.AddTransient<IPublicationRepository, PublicationRepository>();
         services.AddTransient<IPublicationService, PublicationService>();
@@ -219,7 +214,7 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
         services.AddTransient<IReleaseUpdatesService, ReleaseUpdatesService>();
         services.AddTransient<IEducationInNumbersService, EducationInNumbersService>();
 
-        services.AddAnalytics(configuration);
+        services.AddContentAnalytics(configuration);
 
         services.AddSingleton<DateTimeProvider>();
         services.AddSingleton(TimeProvider.System);

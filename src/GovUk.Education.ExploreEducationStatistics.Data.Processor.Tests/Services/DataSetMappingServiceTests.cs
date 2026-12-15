@@ -8,9 +8,13 @@ using GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Data.Processor.Services;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
+using Moq;
 using Xunit;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Utils.ContentDbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Utils.StatisticsDbUtils;
+using static GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils.StorageDataSetTestUtils;
+using static Moq.MockBehavior;
 using File = GovUk.Education.ExploreEducationStatistics.Content.Model.File;
 
 namespace GovUk.Education.ExploreEducationStatistics.Data.Processor.Tests.Services;
@@ -36,6 +40,7 @@ public class DataSetMappingServiceTests
             Id = originalDataFileId,
             SubjectId = originalSubjectId,
             Type = FileType.Data,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         var replacementFile = new File
@@ -44,6 +49,7 @@ public class DataSetMappingServiceTests
             SubjectId = replacementSubjectId,
             Type = FileType.Data,
             Replacing = originalFile,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         var contentDbContextId = Guid.NewGuid().ToString();
@@ -155,7 +161,10 @@ public class DataSetMappingServiceTests
 
         var service = BuildDataSetMappingService(contentDbContextId, statisticsDbContextId);
 
-        await service.CreateInitialDataSetMappingIfReplacement(replacementFileId: replacementDataFileId);
+        await service.CreateInitialDataSetMappingIfReplacement(
+            replacementFileId: replacementDataFileId,
+            replacementDataSet: BuildDataSet(statisticsDbContextId, replacementSubjectId)
+        );
 
         await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
         {
@@ -279,6 +288,7 @@ public class DataSetMappingServiceTests
             Id = originalDataFileId,
             SubjectId = originalSubjectId,
             Type = FileType.Data,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         var replacementFile = new File
@@ -287,6 +297,7 @@ public class DataSetMappingServiceTests
             SubjectId = replacementSubjectId,
             Type = FileType.Data,
             Replacing = originalFile,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         var contentDbContextId = Guid.NewGuid().ToString();
@@ -377,7 +388,10 @@ public class DataSetMappingServiceTests
 
         var service = BuildDataSetMappingService(contentDbContextId, statisticsDbContextId);
 
-        await service.CreateInitialDataSetMappingIfReplacement(replacementFileId: replacementDataFileId);
+        await service.CreateInitialDataSetMappingIfReplacement(
+            replacementFileId: replacementDataFileId,
+            replacementDataSet: BuildDataSet(statisticsDbContextId, replacementSubjectId)
+        );
 
         await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
         {
@@ -749,6 +763,7 @@ public class DataSetMappingServiceTests
             Id = Guid.NewGuid(),
             Replacing = null, // a DataSetMapping is only created if a replacement is ongoing
             Type = FileType.Data,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         var contentDbContextId = Guid.NewGuid().ToString();
@@ -764,7 +779,10 @@ public class DataSetMappingServiceTests
             statisticsDbContextId: statisticsDbContextId
         );
 
-        await service.CreateInitialDataSetMappingIfReplacement(replacementFileId: file.Id);
+        await service.CreateInitialDataSetMappingIfReplacement(
+            replacementFileId: file.Id,
+            replacementDataSet: Mock.Of<IStorageDataSet>(Strict)
+        );
 
         await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
         {
@@ -784,6 +802,7 @@ public class DataSetMappingServiceTests
             Id = Guid.NewGuid(),
             Type = FileType.Data,
             SubjectId = originalSubject.Id,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         var replacementFile = new File
@@ -792,6 +811,7 @@ public class DataSetMappingServiceTests
             Type = FileType.Data,
             SubjectId = replacementSubject.Id,
             Replacing = originalFile,
+            DataStorageVersion = DataStorageVersion.StatsDB,
         };
 
         var contentDbContextId = Guid.NewGuid().ToString();
@@ -825,7 +845,10 @@ public class DataSetMappingServiceTests
 
         var service = BuildDataSetMappingService(contentDbContextId, statisticsDbContextId);
 
-        await service.CreateInitialDataSetMappingIfReplacement(replacementFile.Id);
+        await service.CreateInitialDataSetMappingIfReplacement(
+            replacementFile.Id,
+            BuildDataSet(statisticsDbContextId, replacementSubject.Id)
+        );
 
         await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
         {
@@ -842,12 +865,23 @@ public class DataSetMappingServiceTests
         string? statisticsDbContextId = null
     )
     {
-        var dbContextSupplier = new InMemoryDbContextSupplier(
-            contentDbContextId ?? Guid.NewGuid().ToString(),
-            statisticsDbContextId ?? Guid.NewGuid().ToString()
-        );
+        contentDbContextId ??= Guid.NewGuid().ToString();
+        statisticsDbContextId ??= Guid.NewGuid().ToString();
 
-        return new DataSetMappingService(dbContextSupplier);
+        var dbContextSupplier = new InMemoryDbContextSupplier(contentDbContextId, statisticsDbContextId);
+
+        return new DataSetMappingService(
+            dbContextSupplier,
+            BuildStorageDataSetResolver(
+                InMemoryContentDbContext(contentDbContextId),
+                InMemoryStatisticsDbContext(statisticsDbContextId)
+            )
+        );
+    }
+
+    private static IStorageDataSet BuildDataSet(string statisticsDbContextId, Guid subjectId)
+    {
+        return BuildStatisticsDbDataSetFactory(InMemoryStatisticsDbContext(statisticsDbContextId)).Create(subjectId);
     }
 
     private static FilterMapping CreateFilterMapping(

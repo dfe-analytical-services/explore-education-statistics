@@ -194,13 +194,10 @@ public abstract class PublicationServiceTests
                 expectedPublications.Intersect(allPublicationsSplitInto3Groups[2]).ToList(),
             ];
 
-            Assert.All(
-                [0, 1, 2],
-                i =>
-                {
-                    AssertPublicationInfosAsExpected(expectedPublicationsByTheme[i], resultsByTheme[i]);
-                }
-            );
+            Assert.All([0, 1, 2], i =>
+            {
+                AssertPublicationInfosAsExpected(expectedPublicationsByTheme[i], resultsByTheme[i]);
+            });
         }
 
         private void AssertPublicationInfosAsExpected(

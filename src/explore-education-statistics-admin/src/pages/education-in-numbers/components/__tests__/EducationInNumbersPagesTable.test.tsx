@@ -45,6 +45,13 @@ describe('EducationInNumbersPagesTable', () => {
     version: 1,
   };
 
+  const testRootPage: EinSummaryWithPrevVersion = {
+    id: 'root-page-id',
+    title: 'Education in numbers',
+    description: 'Root page description',
+    version: 0,
+  };
+
   const testPages = [testDraftPage, testDraftAmendmentPage, testPublishedPage];
 
   test('renders draft, draft amendment, and published rows correctly', async () => {
@@ -208,6 +215,118 @@ describe('EducationInNumbersPagesTable', () => {
         screen.queryByRole('button', { name: 'Delete' }),
       ).not.toBeInTheDocument();
     });
+
+    test('does not include the root page in the reorderable list', () => {
+      renderReordering({ pages: [testRootPage, ...testPages] });
+
+      const items = within(screen.getByRole('list')).getAllByRole('listitem');
+      expect(items).toHaveLength(3);
+      expect(items[0]).toHaveTextContent('Draft page');
+      expect(items[1]).toHaveTextContent('Draft amendment page');
+      expect(items[2]).toHaveTextContent('Published page');
+
+      expect(
+        screen.queryByText('Education in numbers'),
+      ).not.toBeInTheDocument();
+    });
+
+    test('keeps the root page first when confirming a new order', async () => {
+      const onConfirmReordering = jest.fn();
+      const { user } = renderReordering({
+        pages: [testRootPage, ...testPages],
+        onConfirmReordering,
+      });
+
+      await user.click(
+        screen.getByRole('button', { name: 'Move Draft page down' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Confirm order' }));
+
+      expect(onConfirmReordering).toHaveBeenCalledWith([
+        'root-page-id',
+        'draft-amendment-id',
+        'draft-page-id',
+        'published-page-id',
+      ]);
+    });
+
+    test('keeps the root page first when it is not first in the provided pages', async () => {
+      const onConfirmReordering = jest.fn();
+      const { user } = renderReordering({
+        pages: [testDraftPage, testRootPage, testPublishedPage],
+        onConfirmReordering,
+      });
+
+      await user.click(
+        screen.getByRole('button', { name: 'Move Draft page down' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Confirm order' }));
+
+      expect(onConfirmReordering).toHaveBeenCalledWith([
+        'root-page-id',
+        'published-page-id',
+        'draft-page-id',
+      ]);
+    });
+
+    function renderReordering({
+      pages,
+      onConfirmReordering = noop,
+    }: {
+      pages: EinSummaryWithPrevVersion[];
+      onConfirmReordering?: (pageIds: string[]) => void;
+    }) {
+      return baseRender(
+        <TestRouterRenderer
+          initialUrl={educationInNumbersListRoute.fullPath}
+          route={educationInNumbersListRoute.fullPath}
+          routes={[educationInNumbersSummaryRoute.fullPath]}
+        >
+          <EducationInNumbersPagesTable
+            onCancelReordering={noop}
+            onConfirmReordering={onConfirmReordering}
+            onDelete={noop}
+            pages={pages}
+            isReordering
+          />
+        </TestRouterRenderer>,
+      );
+    }
+  });
+
+  test('renders the root page first, without a delete button', async () => {
+    baseRender(
+      <TestRouterRenderer
+        initialUrl={educationInNumbersSummaryRoute.fullPath}
+        route={educationInNumbersSummaryRoute.fullPath}
+      >
+        <EducationInNumbersPagesTable
+          onCancelReordering={noop}
+          onConfirmReordering={noop}
+          onDelete={noop}
+          pages={[testDraftPage, testRootPage, testPublishedPage]}
+          isReordering={false}
+        />
+      </TestRouterRenderer>,
+    );
+
+    const table = await screen.findByTestId('education-in-numbers-table');
+    const rows = within(table).getAllByRole('row');
+    expect(rows).toHaveLength(4);
+
+    const rootRowCells = within(rows[1]).getAllByRole('cell');
+    expect(rootRowCells[0]).toHaveTextContent('Education in numbers');
+    expect(rootRowCells[1]).toHaveTextContent('N/A');
+    expect(
+      within(rootRowCells[5]).queryByRole('button', { name: 'Delete' }),
+    ).not.toBeInTheDocument();
+
+    expect(within(rows[2]).getAllByRole('cell')[0]).toHaveTextContent(
+      'Draft page',
+    );
+    expect(within(rows[3]).getAllByRole('cell')[0]).toHaveTextContent(
+      'Published page',
+    );
   });
 
   function render() {

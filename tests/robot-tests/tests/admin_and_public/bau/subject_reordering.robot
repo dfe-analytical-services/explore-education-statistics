@@ -221,24 +221,6 @@ Check subject order in data tables
     user checks radio in position has label    3    Three
     user checks radio in position has label    4    Four
 
-Check subject order in data catalogue
-    user navigates to data catalogue page on public frontend
-
-    user wait for option to be available and select it    css:select[id="filters-form-theme"]    %{TEST_THEME_NAME}
-    user wait for option to be available and select it    css:select[id="filters-form-publication"]
-    ...    ${PUBLICATION_NAME}
-    sleep    1    # wait a moment to wait for release filter options to get updated
-    user wait for option to be available and select it    css:select[id="filters-form-release"]    ${RELEASE_NAME}
-
-    user waits until page contains    Download all 4 data sets (ZIP)
-
-    user checks items matching locator contain exact items in order
-    ...    One
-    ...    Two
-    ...    Three
-    ...    Four
-    ...    locator=xpath://*[@data-testid="data-set-file-list"]/li/h4
-
 Verify newly published release is public and check data sets available
     user navigates to public release page    ${PUBLIC_RELEASE_LINK}    ${PUBLICATION_NAME}    ${RELEASE_NAME}
     user clicks link    Explore and download data

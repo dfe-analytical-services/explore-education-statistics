@@ -67,7 +67,9 @@ public class MethodologyVersionRepository : IMethodologyVersionRepository
 
                 return methodology.LatestVersion();
             })
-        ).Where(version => version != null).ToList();
+        )
+            .Where(version => version != null)
+            .ToList();
     }
 
     public async Task<MethodologyVersion?> GetLatestPublishedVersionBySlug(string slug)
