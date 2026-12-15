@@ -36,8 +36,7 @@ public class ReleaseSearchableDocumentsService(ContentDbContext contentDbContext
             {
                 PublicationId = p.Id,
                 PublicationSlug = p.Slug,
-                LatestReleaseId = p.LatestPublishedReleaseVersion!.ReleaseId,
-                LatestReleaseSlug = p.LatestPublishedReleaseVersion.Release.Slug,
+                LatestReleaseSlug = p.LatestPublishedReleaseVersion!.Release.Slug,
             })
             .ToArrayAsync(cancellationToken);
 

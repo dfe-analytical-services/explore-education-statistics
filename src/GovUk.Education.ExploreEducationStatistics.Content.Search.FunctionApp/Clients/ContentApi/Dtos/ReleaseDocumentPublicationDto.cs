@@ -7,7 +7,6 @@ public record ReleaseDocumentPublicationDto
 {
     public Guid? PublicationId { get; init; }
     public string? PublicationSlug { get; init; }
-    public Guid? LatestReleaseId { get; init; }
     public string? LatestReleaseSlug { get; init; }
 
     public ReleaseDocumentPublication ToModel() =>

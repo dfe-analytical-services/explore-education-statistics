@@ -785,21 +785,18 @@ public abstract class ReleaseSearchableDocumentsServiceTests
                 {
                     PublicationId = publicationA.Id,
                     PublicationSlug = "publication-a",
-                    LatestReleaseId = publicationA.Releases[0].Id,
                     LatestReleaseSlug = publicationA.Releases[0].Slug,
                 },
                 new()
                 {
                     PublicationId = publicationB.Id,
                     PublicationSlug = "publication-b",
-                    LatestReleaseId = publicationB.Releases[0].Id,
                     LatestReleaseSlug = publicationB.Releases[0].Slug,
                 },
                 new()
                 {
                     PublicationId = publicationC.Id,
                     PublicationSlug = "publication-c",
-                    LatestReleaseId = publicationC.Releases[2].Id,
                     LatestReleaseSlug = publicationC.Releases[2].Slug,
                 },
             ];

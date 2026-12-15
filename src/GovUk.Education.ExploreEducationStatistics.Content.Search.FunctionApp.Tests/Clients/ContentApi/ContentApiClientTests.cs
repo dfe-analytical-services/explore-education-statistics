@@ -120,13 +120,11 @@ public class ContentApiClientTests(ITestOutputHelper output)
                   {
                     "publicationId": "5b031e41-7ec2-4090-960d-edd16fbb4672",
                     "publicationSlug": "publication-1",
-                    "latestReleaseId": "a037f751-9ca3-451c-bff1-d53e7aaa95ad",
                     "latestReleaseSlug": "2024"
                   },
                   {
                     "publicationId": "0ab81fd0-1c9f-4862-9189-68617da943fd",
                     "publicationSlug": "publication-2",
-                    "latestReleaseId": "da4bbe7b-a0bc-474d-81bd-142ebec85a5f",
                     "latestReleaseSlug": "2025"
                   }
                 ]

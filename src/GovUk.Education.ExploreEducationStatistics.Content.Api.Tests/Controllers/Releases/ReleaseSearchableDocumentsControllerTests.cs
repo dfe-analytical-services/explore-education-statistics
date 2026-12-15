@@ -57,14 +57,12 @@ public abstract class ReleaseSearchableDocumentsControllerTests
             {
                 PublicationId = Guid.NewGuid(),
                 PublicationSlug = "publication-1",
-                LatestReleaseId = Guid.NewGuid(),
                 LatestReleaseSlug = "2024-25",
             },
             new()
             {
                 PublicationId = Guid.NewGuid(),
                 PublicationSlug = "publication-2",
-                LatestReleaseId = Guid.NewGuid(),
                 LatestReleaseSlug = "2025-26",
             },
         ];

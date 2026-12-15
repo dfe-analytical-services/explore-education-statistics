@@ -6,7 +6,5 @@ public record ReleaseSearchableDocumentPublicationDto
 
     public required string PublicationSlug { get; init; }
 
-    public required Guid LatestReleaseId { get; init; }
-
     public required string LatestReleaseSlug { get; init; }
 }
