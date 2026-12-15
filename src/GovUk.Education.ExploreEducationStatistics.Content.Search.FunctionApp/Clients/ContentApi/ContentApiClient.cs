@@ -201,7 +201,9 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
         var response = await Get<DataSetSearchableDocumentDto[]>(apiEndpoint, cancellationToken);
 
         // A release that is not found is treated as an error rather than as a release without data set documents.
-        // Otherwise a slug that no longer resolves would lead to the removal of the documents of a published release.
+        // A not found doesn't mean the release is no longer published, as its slug or its publication's slug may
+        // have changed since the request was made, or the Content API may be misconfigured or mid-deployment.
+        // Treating it as having no documents by returning an empty array would remove those of a published release.
         if (response is GetResponse<DataSetSearchableDocumentDto[]>.NotFound)
         {
             logger.LogWarning(
@@ -231,8 +233,9 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
         var response = await Get<DataSetSearchableDocumentDto[]>(apiEndpoint, cancellationToken);
 
         // A publication that is not found is treated as an error rather than as a publication without data set
-        // documents. Otherwise a slug that no longer resolves would lead to the removal of the documents of a
-        // published publication.
+        // documents. A not found doesn't mean the publication is no longer published, as its slug may have changed
+        // since the request was made, or the Content API may be misconfigured or mid-deployment. Treating it as
+        // having no documents by returning an empty array would remove those of a published publication.
         if (response is GetResponse<DataSetSearchableDocumentDto[]>.NotFound)
         {
             logger.LogWarning(
@@ -244,7 +247,11 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
         return Process(
             response,
             onSuccess: dtos => dtos.Select(dto => dto.ToModel()).ToArray(),
-            onError: errorMessage => new UnableToGetPublicationDataSetDocumentsException(publicationSlug, errorMessage)
+            onError: errorMessage => new UnableToGetPublicationDataSetDocumentsException(
+                publicationSlug,
+                errorMessage,
+                publicationNotFound: response is GetResponse<DataSetSearchableDocumentDto[]>.NotFound
+            )
         );
     }
 

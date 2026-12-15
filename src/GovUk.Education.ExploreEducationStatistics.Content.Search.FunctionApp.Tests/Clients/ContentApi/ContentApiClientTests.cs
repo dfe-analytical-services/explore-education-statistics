@@ -635,10 +635,11 @@ public class ContentApiClientTests(ITestOutputHelper output)
                 var loggerMockBuilder = new LoggerMockBuilder<ContentApiClient>();
                 var sut = GetSut(HttpStatusCode.NotFound, "", logger: loggerMockBuilder.Build());
 
-                await Assert.ThrowsAsync<UnableToGetPublicationDataSetDocumentsException>(() =>
+                var exception = await Assert.ThrowsAsync<UnableToGetPublicationDataSetDocumentsException>(() =>
                     sut.GetPublicationDataSetDocuments("publication-slug")
                 );
 
+                Assert.True(exception.PublicationNotFound);
                 loggerMockBuilder.Assert.LoggedWarningContains(
                     """Publication "publication-slug" was not found by the Content API"""
                 );
@@ -649,9 +650,11 @@ public class ContentApiClientTests(ITestOutputHelper output)
             {
                 var sut = GetSut(HttpStatusCode.InternalServerError, "");
 
-                await Assert.ThrowsAsync<UnableToGetPublicationDataSetDocumentsException>(() =>
+                var exception = await Assert.ThrowsAsync<UnableToGetPublicationDataSetDocumentsException>(() =>
                     sut.GetPublicationDataSetDocuments("publication-slug")
                 );
+
+                Assert.False(exception.PublicationNotFound);
             }
         }
     }
