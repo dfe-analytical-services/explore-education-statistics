@@ -59,6 +59,43 @@ public abstract class OrganisationExtensionsTests
         }
 
         [Fact]
+        public void WhenTitlesDifferByCaseOrAccent_ReturnsOrganisationsInInvariantCultureOrder()
+        {
+            // Arrange
+            var organisations = _dataFixture
+                .DefaultOrganisation()
+                .ForIndex(0, s => s.SetTitle("Organisation C"))
+                .ForIndex(1, s => s.SetTitle("organisation a"))
+                .ForIndex(2, s => s.SetTitle("ORGANISATION A"))
+                .ForIndex(3, s => s.SetTitle("Organisation É"))
+                .ForIndex(4, s => s.SetTitle(Organisation.DepartmentForEducationTitle))
+                .ForIndex(5, s => s.SetTitle("Organisation A"))
+                .ForIndex(6, s => s.SetTitle("organisation b"))
+                .ForIndex(7, s => s.SetTitle("Organisation E"))
+                .GenerateArray(8);
+
+            // Act
+            var result = organisations.OrderByTitleWithDepartmentForEducationFirst();
+
+            // Assert
+            // Titles which differ only by case or accent are kept together rather than ordered by character code,
+            // with lower case before upper case, and unaccented before accented
+            string[] expectedTitles =
+            [
+                Organisation.DepartmentForEducationTitle,
+                "organisation a",
+                "Organisation A",
+                "ORGANISATION A",
+                "organisation b",
+                "Organisation C",
+                "Organisation E",
+                "Organisation É",
+            ];
+
+            Assert.Equal(expectedTitles, result.Select(o => o.Title));
+        }
+
+        [Fact]
         public void WhenNoOrganisationsExist_ReturnsEmpty()
         {
             // Arrange

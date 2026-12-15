@@ -28,10 +28,10 @@ public class OnThemeUpdatedFunction(
                 // Look up Publications for this Theme
                 var themeId = Guid.Parse(eventDto.Subject);
 
-                var publicationsForTheme = await contentApiClient.GetPublicationsForTheme(themeId, ct);
+                var publicationsForTheme = await contentApiClient.GetReleaseDocumentPublications(themeId, ct);
 
                 logger.LogInformation(
-                    "Refreshing Release Documents for Theme {ThemeId}: Publications {@PublicationInfos}",
+                    "Refreshing Release Documents for Theme {ThemeId}: Publications {@Publications}",
                     themeId,
                     publicationsForTheme
                 );
