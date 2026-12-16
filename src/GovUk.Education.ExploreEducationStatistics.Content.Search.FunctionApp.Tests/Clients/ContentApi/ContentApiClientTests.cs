@@ -159,10 +159,8 @@ public class ContentApiClientTests(ITestOutputHelper output)
         {
             var themeId = Guid.Parse("a4ac9b23-2656-45bc-8fee-cea5639e084e");
             string? requestedPathAndQuery = null;
-            var sut = GetSut(
-                HttpStatusCode.OK,
-                "[]",
-                onRequest: request => requestedPathAndQuery = request.RequestUri?.PathAndQuery
+            var sut = GetSut(HttpStatusCode.OK, "[]", onRequest: request =>
+                requestedPathAndQuery = request.RequestUri?.PathAndQuery
             );
 
             await sut.GetReleaseDocumentPublications(themeId, CancellationToken.None);
@@ -371,10 +369,8 @@ public class ContentApiClientTests(ITestOutputHelper output)
         public async Task WithoutThemeId_RequestsWithoutQueryString()
         {
             string? requestedPathAndQuery = null;
-            var sut = GetSut(
-                HttpStatusCode.OK,
-                "[]",
-                onRequest: request => requestedPathAndQuery = request.RequestUri?.PathAndQuery
+            var sut = GetSut(HttpStatusCode.OK, "[]", onRequest: request =>
+                requestedPathAndQuery = request.RequestUri?.PathAndQuery
             );
 
             await sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None);
@@ -387,10 +383,8 @@ public class ContentApiClientTests(ITestOutputHelper output)
         {
             var themeId = Guid.Parse("0e0baf4d-b303-4b58-a6da-3180d50b8dc2");
             string? requestedPathAndQuery = null;
-            var sut = GetSut(
-                HttpStatusCode.OK,
-                "[]",
-                onRequest: request => requestedPathAndQuery = request.RequestUri?.PathAndQuery
+            var sut = GetSut(HttpStatusCode.OK, "[]", onRequest: request =>
+                requestedPathAndQuery = request.RequestUri?.PathAndQuery
             );
 
             await sut.GetDataSetDocumentPublications(themeId, CancellationToken.None);
