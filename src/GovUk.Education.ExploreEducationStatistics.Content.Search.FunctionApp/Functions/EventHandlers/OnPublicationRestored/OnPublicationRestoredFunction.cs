@@ -1,4 +1,7 @@
 ﻿using Azure.Messaging.EventGrid;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Extensions;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments.Dto;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshReleaseDocument.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnPublicationRestored.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
 using Microsoft.Azure.Functions.Worker;
@@ -16,13 +19,33 @@ public class OnPublicationRestoredFunction(IEventGridEventHandler eventGridEvent
             context,
             eventDto,
             (payload, _) =>
-                Task.FromResult(
-                    string.IsNullOrEmpty(payload.PublicationSlug)
-                        ? OnPublicationRestoredOutput.Empty
-                        : new OnPublicationRestoredOutput
-                        {
-                            RefreshReleaseDocumentMessages = [new() { PublicationSlug = payload.PublicationSlug }],
-                        }
-                )
+            {
+                var publicationId = eventDto.GetSubjectAsGuid();
+
+                if (string.IsNullOrEmpty(payload.PublicationSlug))
+                {
+                    return Task.FromResult(OnPublicationRestoredOutput.Empty);
+                }
+
+                return Task.FromResult(
+                    new OnPublicationRestoredOutput
+                    {
+                        RefreshReleaseDocumentMessages =
+                        [
+                            new RefreshReleaseDocumentMessageDto { PublicationSlug = payload.PublicationSlug },
+                        ],
+                        // Unlike release documents, data set documents are kept for archived publications.
+                        // Refreshing them marks them as no longer superseded.
+                        RefreshPublicationDataSetDocumentsMessages =
+                        [
+                            new RefreshPublicationDataSetDocumentsMessageDto
+                            {
+                                PublicationId = publicationId,
+                                PublicationSlug = payload.PublicationSlug,
+                            },
+                        ],
+                    }
+                );
+            }
         );
 }

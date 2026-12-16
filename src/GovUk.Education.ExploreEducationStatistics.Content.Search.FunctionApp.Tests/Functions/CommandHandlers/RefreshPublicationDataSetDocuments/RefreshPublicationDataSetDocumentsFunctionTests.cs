@@ -1,4 +1,5 @@
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Domain;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Exceptions;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.ReindexDataSetDocuments.Dto;
@@ -89,6 +90,38 @@ public class RefreshPublicationDataSetDocumentsFunctionTests
         _dataSetDocumentCreatorMockBuilder.WhereThrows(new InvalidOperationException());
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            GetSut().RefreshPublicationDataSetDocuments(Message, new FunctionContextMockBuilder().Build())
+        );
+
+        _dataSetDocumentRemoverMockBuilder.Assert.RemoveDataSetDocumentsNotCalled();
+    }
+
+    [Fact]
+    public async Task WhenPublicationNotFound_ThenNoDataSetDocumentsRemovedAndNoMessageReturned()
+    {
+        _dataSetDocumentCreatorMockBuilder.WhereThrows(
+            new UnableToGetPublicationDataSetDocumentsException(
+                "publication-slug",
+                "Not found",
+                publicationNotFound: true
+            )
+        );
+
+        var response = await GetSut()
+            .RefreshPublicationDataSetDocuments(Message, new FunctionContextMockBuilder().Build());
+
+        Assert.Empty(response);
+        _dataSetDocumentRemoverMockBuilder.Assert.RemoveDataSetDocumentsNotCalled();
+    }
+
+    [Fact]
+    public async Task WhenGettingDataSetDocumentsFailsForAnotherReason_ThenExceptionThrownAndNoDataSetDocumentsRemoved()
+    {
+        _dataSetDocumentCreatorMockBuilder.WhereThrows(
+            new UnableToGetPublicationDataSetDocumentsException("publication-slug", "Internal server error")
+        );
+
+        await Assert.ThrowsAsync<UnableToGetPublicationDataSetDocumentsException>(() =>
             GetSut().RefreshPublicationDataSetDocuments(Message, new FunctionContextMockBuilder().Build())
         );
 
