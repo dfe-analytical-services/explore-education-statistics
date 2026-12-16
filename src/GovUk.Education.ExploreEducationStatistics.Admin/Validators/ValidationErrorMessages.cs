@@ -19,6 +19,8 @@ public enum ValidationErrorMessages
     // Release rollover
     RolloverSourceReleaseMustBeInSamePublication,
     RolloverSourceReleaseMustBePublished,
+    RolloverDataFileNotAwaitingReview,
+    RolloverDataFileReplacementInProgress,
 
     // Content
     IncorrectContentBlockTypeForUpdate,

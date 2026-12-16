@@ -463,6 +463,7 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
         services.AddTransient<IRolloverReviewService, RolloverReviewService>();
         services.AddTransient<IRolloverDependentsService, RolloverDependentsService>();
         services.AddTransient<IRolloverReviewSummaryService, RolloverReviewSummaryService>();
+        services.AddTransient<IRolloverDataFileService, RolloverDataFileService>();
         services.AddTransient<IReleaseAmendmentService, ReleaseAmendmentService>();
         services.AddTransient<IUserResourceRoleNotificationService, UserResourceRoleNotificationService>();
         services.AddTransient<IReleaseApprovalService, ReleaseApprovalService>();

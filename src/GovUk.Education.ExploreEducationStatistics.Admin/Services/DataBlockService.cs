@@ -195,7 +195,7 @@ public class DataBlockService(
 
                 var dataSetTitlesBySubjectId = await GetDataSetTitlesBySubjectId(releaseVersion.Id);
 
-                var rolloverStatuses = await rolloverDependentsService.GetStatuses(
+                var rolloverStatuses = await rolloverDependentsService.GetStatusesByDependentId(
                     releaseVersion.Id,
                     RolloverReviewItemType.DataBlock
                 );

@@ -83,6 +83,9 @@ public class RolloverReviewService(ContentDbContext context) : IRolloverReviewSe
         await context.SaveChangesAsync();
     }
 
+    public Task<RolloverReviewItem?> Find(Guid releaseVersionId, RolloverReviewItemType itemType, Guid itemId) =>
+        Query(releaseVersionId, itemType).SingleOrDefaultAsync(item => item.ItemId == itemId);
+
     public Task<List<RolloverReviewItem>> List(Guid releaseVersionId, RolloverReviewItemType itemType) =>
         Query(releaseVersionId, itemType).ToListAsync();
 
@@ -99,7 +102,7 @@ public class RolloverReviewService(ContentDbContext context) : IRolloverReviewSe
         RolloverReviewStatus status
     )
     {
-        var reviewItem = await Query(releaseVersionId, itemType).SingleOrDefaultAsync(item => item.ItemId == itemId)
+        var reviewItem = await Find(releaseVersionId, itemType, itemId)
             ?? throw new InvalidOperationException(
                 $"No {itemType} rollover review item {itemId} exists for release version {releaseVersionId}."
             );

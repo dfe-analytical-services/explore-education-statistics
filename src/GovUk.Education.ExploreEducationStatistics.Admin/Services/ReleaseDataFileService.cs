@@ -161,7 +161,15 @@ public class ReleaseDataFileService(
 
                 var permissions = await userService.GetDataFilePermissions(dataImport.File);
 
-                return new DataFileInfo(releaseFile, dataImport, replacingDataSetUpload, permissions);
+                var rolloverReviewStatusesByFileId = await GetRolloverReviewStatusesByFileId(releaseVersionId);
+
+                return new DataFileInfo(
+                    releaseFile,
+                    dataImport,
+                    replacingDataSetUpload,
+                    permissions,
+                    FindRolloverStatus(rolloverReviewStatusesByFileId, fileId)
+                );
             });
     }
 
@@ -239,9 +247,12 @@ public class ReleaseDataFileService(
                     .WhereNotNull()
                     .ToList();
 
+                var rolloverReviewStatusesByFileId = await GetRolloverReviewStatusesByFileId(releaseVersionId);
+
                 return await BuildDataFileViewModels(
                     filesExcludingReplacements,
-                    inProgressReplacementsInCurrentReleaseVersion
+                    inProgressReplacementsInCurrentReleaseVersion,
+                    rolloverReviewStatusesByFileId
                 );
             });
     }
@@ -698,9 +709,39 @@ public class ReleaseDataFileService(
             : dataSetUpload;
     }
 
+    private async Task<Dictionary<Guid, RolloverReviewStatus>> GetRolloverReviewStatusesByFileId(Guid releaseVersionId)
+    {
+        var dataFileReviewItems = await rolloverReviewService.List(releaseVersionId, RolloverReviewItemType.DataFile);
+
+        return dataFileReviewItems.ToDictionary(i => i.ItemId, i => i.Status);
+    }
+
+    /// <summary>Null for a data file with no review item: one that was never rolled over, or has graduated.</summary>
+    private static RolloverDataFileStatus? FindRolloverStatus(
+        Dictionary<Guid, RolloverReviewStatus> rolloverReviewStatusesByFileId,
+        Guid fileId
+    )
+    {
+        if (!rolloverReviewStatusesByFileId.TryGetValue(fileId, out var reviewStatus))
+        {
+            return null;
+        }
+
+        return reviewStatus switch
+        {
+            RolloverReviewStatus.NeedsReview => RolloverDataFileStatus.NeedsReview,
+            RolloverReviewStatus.MappingConfirmed => RolloverDataFileStatus.MappingConfirmed,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(rolloverReviewStatusesByFileId),
+                $"A data file's review item can't be {reviewStatus}."
+            ),
+        };
+    }
+
     private async Task<List<DataFileInfo>> BuildDataFileViewModels(
         List<ReleaseFile> releaseFiles,
-        List<ReleaseFile> inProgressReplacementsInCurrentReleaseVersion
+        List<ReleaseFile> inProgressReplacementsInCurrentReleaseVersion,
+        Dictionary<Guid, RolloverReviewStatus> rolloverReviewStatusesByFileId
     )
     {
         var files = releaseFiles.Concat(inProgressReplacementsInCurrentReleaseVersion).Select(rf => rf.File).ToList();
@@ -740,7 +781,8 @@ public class ReleaseDataFileService(
                     releaseFile,
                     dataImportsDict[releaseFile.FileId],
                     replacingDataSetUploadsDict.GetValueOrDefault(releaseFile.FileId),
-                    permissionsDict[releaseFile.FileId]
+                    permissionsDict[releaseFile.FileId],
+                    FindRolloverStatus(rolloverReviewStatusesByFileId, releaseFile.FileId)
                 );
             }
 
@@ -761,7 +803,8 @@ public class ReleaseDataFileService(
                 releaseFile,
                 dataImportsDict[releaseFile.FileId],
                 replacingDataSetUploadsDict.GetValueOrDefault(releaseFile.FileId),
-                permissionsDict[releaseFile.FileId]
+                permissionsDict[releaseFile.FileId],
+                FindRolloverStatus(rolloverReviewStatusesByFileId, releaseFile.FileId)
             )
             {
                 ReplacedByDataFile = new ReplacementDataFileInfo(

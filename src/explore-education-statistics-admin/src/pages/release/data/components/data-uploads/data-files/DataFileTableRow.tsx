@@ -16,6 +16,7 @@ import DataFileDetailsModal from './DataFileDetailsModal';
 import DataFileTitleEditModal from './DataFileTitleEditModal';
 import DataFileReplacementModal from './DataFileReplacementModal';
 import DataFileImportCancelButton from './DataFileImportCancelButton';
+import DataFileKeepUnchangedModal from './DataFileKeepUnchangedModal';
 import ApiUploadStatus, { ApiUploadStatusValue } from './ApiUploadStatus';
 
 interface Props {
@@ -24,6 +25,7 @@ interface Props {
   publicationId: string;
   releaseVersionId: string;
   onDeleteFile: (deletedFileId: string) => void;
+  onConfirmDataFileUnchanged: () => Promise<void>;
   onEditFile: () => void;
   onReplaceFile: () => void;
   onStatusChange: (
@@ -39,6 +41,7 @@ export default function DataFileTableRow({
   apiStatus,
   publicationId,
   releaseVersionId,
+  onConfirmDataFileUnchanged,
   onEditFile,
   onReplaceFile,
   onDeleteFile,
@@ -88,6 +91,15 @@ export default function DataFileTableRow({
                       dataFileTitle={dataFile.title}
                       onReplaceFile={onReplaceFile}
                     />
+                    {dataFile.rolloverStatus === 'NeedsReview' &&
+                      !dataFile.replacementInProgress && (
+                        <DataFileKeepUnchangedModal
+                          dataFileId={dataFile.id}
+                          dataFileTitle={dataFile.title}
+                          releaseVersionId={releaseVersionId}
+                          onConfirm={onConfirmDataFileUnchanged}
+                        />
+                      )}
                   </>
                 )}
                 {dataFile.publicApiDataSetId ? (

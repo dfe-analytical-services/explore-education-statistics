@@ -21,6 +21,7 @@ interface Props {
   onDeleteFile: (deletedFileId: string) => void;
   onDeleteUpload: (deletedUploadId: string) => void;
   onImportDataSets: (dataSetUploadIds: string[]) => void;
+  onConfirmDataFileUnchanged: () => Promise<void>;
   onEditFile: () => void;
   onReplaceFile: () => void;
   onStatusChange: (
@@ -43,6 +44,7 @@ export default function DataFilesTable({
   onDeleteFile,
   onDeleteUpload,
   onImportDataSets,
+  onConfirmDataFileUnchanged,
   onEditFile,
   onReplaceFile,
   onRefreshUploads,
@@ -74,6 +76,7 @@ export default function DataFilesTable({
               publicationId={publicationId}
               releaseVersionId={releaseVersionId}
               onDeleteFile={onDeleteFile}
+              onConfirmDataFileUnchanged={onConfirmDataFileUnchanged}
               onEditFile={onEditFile}
               onReplaceFile={onReplaceFile}
               onStatusChange={onStatusChange}

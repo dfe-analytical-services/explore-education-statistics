@@ -15,10 +15,34 @@ public class RolloverDependentsService(
     IRolloverReviewService rolloverReviewService
 ) : IRolloverDependentsService
 {
-    public async Task<Dictionary<Guid, RolloverItemStatusViewModel>> GetStatuses(
+    public async Task<Dictionary<Guid, RolloverItemStatusViewModel>> GetStatusesByDependentId(
         Guid releaseVersionId,
         RolloverReviewItemType itemType
     )
+    {
+        var dependents = await ListDependents(releaseVersionId, itemType);
+
+        return dependents.ToDictionary(d => d.ReviewItem.ItemId, BuildStatus);
+    }
+
+    public async Task<List<Guid>> ListDependentIdsWhoseOnlyRolledOverDataFileIs(
+        Guid releaseVersionId,
+        RolloverReviewItemType itemType,
+        Guid dataFileId
+    )
+    {
+        var dependents = await ListDependents(releaseVersionId, itemType);
+
+        return dependents
+            .Where(d =>
+                d.RolledOverDataFileStatusesByFileId.Count == 1
+                && d.RolledOverDataFileStatusesByFileId.ContainsKey(dataFileId)
+            )
+            .Select(d => d.ReviewItem.ItemId)
+            .ToList();
+    }
+
+    private async Task<List<RolloverDependent>> ListDependents(Guid releaseVersionId, RolloverReviewItemType itemType)
     {
         var reviewItems = await rolloverReviewService.List(releaseVersionId, itemType);
 
@@ -27,7 +51,7 @@ public class RolloverDependentsService(
             return [];
         }
 
-        var itemIds = reviewItems.Select(item => item.ItemId).ToHashSet();
+        var itemIds = reviewItems.Select(i => i.ItemId).ToHashSet();
 
         var subjectIdsByItemId = itemType switch
         {
@@ -37,36 +61,28 @@ public class RolloverDependentsService(
         };
 
         var dataFileIdsBySubjectId = await GetDataFileIdsBySubjectId(releaseVersionId);
+        var dataFileStatusesByFileId = await GetDataFileStatusesByFileId(releaseVersionId);
 
-        var dataFileIdsByItemId = subjectIdsByItemId.ToDictionary(
-            entry => entry.Key,
-            entry =>
-                entry
-                    .Value.Where(dataFileIdsBySubjectId.ContainsKey)
-                    .Select(subjectId => dataFileIdsBySubjectId[subjectId])
-                    .ToHashSet()
-        );
-
-        var dataFileReviewItems = await rolloverReviewService.List(releaseVersionId, RolloverReviewItemType.DataFile);
-        var dataFileStatuses = dataFileReviewItems.ToDictionary(item => item.ItemId, item => item.Status);
-
-        return reviewItems.ToDictionary(
-            item => item.ItemId,
-            item => BuildStatus(item, dataFileIdsByItemId, dataFileStatuses)
-        );
+        return reviewItems
+            .Select(i => new RolloverDependent(
+                i,
+                GetRolledOverDataFileStatusesByFileId(
+                    subjectIdsByItemId.GetValueOrDefault(i.ItemId, []),
+                    dataFileIdsBySubjectId,
+                    dataFileStatusesByFileId
+                )
+            ))
+            .ToList();
     }
 
     private async Task<Dictionary<Guid, HashSet<Guid>>> GetDataBlockSubjectIds(HashSet<Guid> dataBlockVersionIds)
     {
         var dataBlockVersions = await contentDbContext
-            .DataBlockVersions.Where(dataBlockVersion => dataBlockVersionIds.Contains(dataBlockVersion.Id))
-            .Select(dataBlockVersion => new { dataBlockVersion.Id, dataBlockVersion.Query.SubjectId })
+            .DataBlockVersions.Where(dbv => dataBlockVersionIds.Contains(dbv.Id))
+            .Select(dbv => new { dbv.Id, dbv.Query.SubjectId })
             .ToListAsync();
 
-        return dataBlockVersions.ToDictionary(
-            dataBlockVersion => dataBlockVersion.Id,
-            dataBlockVersion => new HashSet<Guid> { dataBlockVersion.SubjectId }
-        );
+        return dataBlockVersions.ToDictionary(dbv => dbv.Id, dbv => new HashSet<Guid> { dbv.SubjectId });
     }
 
     private async Task<Dictionary<Guid, HashSet<Guid>>> GetFootnoteSubjectIds(HashSet<Guid> footnoteIds)
@@ -87,21 +103,41 @@ public class RolloverDependentsService(
 
     private Task<Dictionary<Guid, Guid>> GetDataFileIdsBySubjectId(Guid releaseVersionId) =>
         contentDbContext
-            .ReleaseFiles.Where(releaseFile =>
-                releaseFile.ReleaseVersionId == releaseVersionId
-                && releaseFile.File.Type == FileType.Data
+            .ReleaseFiles.Where(rf =>
+                rf.ReleaseVersionId == releaseVersionId
+                && rf.File.Type == FileType.Data
                 // Replacements aren't linked to any data blocks or footnotes until they're swapped in.
-                && releaseFile.File.ReplacingId == null
+                && rf.File.ReplacingId == null
             )
-            .Select(releaseFile => new { SubjectId = releaseFile.File.SubjectId!.Value, releaseFile.FileId })
+            .Select(rf => new { SubjectId = rf.File.SubjectId!.Value, rf.FileId })
             .ToDictionaryAsync(dataFile => dataFile.SubjectId, dataFile => dataFile.FileId);
 
-    private static RolloverItemStatusViewModel BuildStatus(
-        RolloverReviewItem reviewItem,
-        Dictionary<Guid, HashSet<Guid>> dataFileIdsByItemId,
-        Dictionary<Guid, RolloverReviewStatus> dataFileStatuses
-    )
+    private async Task<Dictionary<Guid, RolloverReviewStatus>> GetDataFileStatusesByFileId(Guid releaseVersionId)
     {
+        var dataFileReviewItems = await rolloverReviewService.List(releaseVersionId, RolloverReviewItemType.DataFile);
+
+        return dataFileReviewItems.ToDictionary(i => i.ItemId, i => i.Status);
+    }
+
+    /// <summary>
+    /// Only rolled-over data files (those with a review item) are kept. Newly uploaded ones have nothing to wait on.
+    /// </summary>
+    private static Dictionary<Guid, RolloverReviewStatus> GetRolledOverDataFileStatusesByFileId(
+        HashSet<Guid> subjectIds,
+        Dictionary<Guid, Guid> dataFileIdsBySubjectId,
+        Dictionary<Guid, RolloverReviewStatus> dataFileStatusesByFileId
+    ) =>
+        subjectIds
+            .Where(dataFileIdsBySubjectId.ContainsKey)
+            .Select(s => dataFileIdsBySubjectId[s])
+            .Where(dataFileStatusesByFileId.ContainsKey)
+            .ToDictionary(f => f, f => dataFileStatusesByFileId[f]);
+
+    private static RolloverItemStatusViewModel BuildStatus(RolloverDependent dependent)
+    {
+        var reviewItem = dependent.ReviewItem;
+        var rolledOverDataFileStatusesByFileId = dependent.RolledOverDataFileStatusesByFileId;
+
         if (reviewItem.Status != RolloverReviewStatus.NeedsReview)
         {
             return new RolloverItemStatusViewModel
@@ -118,26 +154,28 @@ public class RolloverDependentsService(
             };
         }
 
-        // Only rolled-over data files (those with a review item) count. Newly uploaded ones have nothing to wait on.
-        var rolledOverDataFileIds = dataFileIdsByItemId
-            .GetValueOrDefault(reviewItem.ItemId, [])
-            .Where(dataFileStatuses.ContainsKey)
-            .ToList();
-
         // Waiting on its rolled-over data files only if every one of them still needs review. Once any one of them
         // has had its replacement's mapping confirmed, the item can be validated against it.
         if (
-            rolledOverDataFileIds.Count > 0
-            && rolledOverDataFileIds.All(id => dataFileStatuses[id] == RolloverReviewStatus.NeedsReview)
+            rolledOverDataFileStatusesByFileId.Count > 0
+            && rolledOverDataFileStatusesByFileId.Values.All(s => s == RolloverReviewStatus.NeedsReview)
         )
         {
             return new RolloverItemStatusViewModel
             {
                 Status = RolloverDependentStatus.DataFilePending,
-                PendingDataFileIds = rolledOverDataFileIds,
+                PendingDataFileIds = rolledOverDataFileStatusesByFileId.Keys.ToList(),
             };
         }
 
         return new RolloverItemStatusViewModel { Status = RolloverDependentStatus.ValidationRequired };
     }
+
+    /// <param name="RolledOverDataFileStatusesByFileId">
+    /// The rolled-over data files the item uses, with each one's review status.
+    /// </param>
+    private record RolloverDependent(
+        RolloverReviewItem ReviewItem,
+        Dictionary<Guid, RolloverReviewStatus> RolledOverDataFileStatusesByFileId
+    );
 }

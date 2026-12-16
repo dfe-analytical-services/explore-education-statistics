@@ -261,7 +261,7 @@ export default function ReleaseDataUploadsSection({
     [releaseVersionId, setAllDataFiles, toggleReordering],
   );
 
-  const handleConfirmReplacement = useCallback(async () => {
+  const refreshDataFilesAndRolloverReviewSummary = useCallback(async () => {
     await Promise.all([refetchDataFiles(), invalidateRolloverReviewSummary()]);
   }, [invalidateRolloverReviewSummary, refetchDataFiles]);
 
@@ -270,7 +270,7 @@ export default function ReleaseDataUploadsSection({
       releaseVersionId,
       dataFilesWithValidReplacements.map(file => file.id),
     );
-    await handleConfirmReplacement();
+    await refreshDataFilesAndRolloverReviewSummary();
   };
 
   const errorFetchingData = dataFilesError || dataSetUploadsError;
@@ -338,7 +338,9 @@ export default function ReleaseDataUploadsSection({
                     releaseVersionId={releaseVersionId}
                     testId="Data file replacements table"
                     onCancelReplacement={refetchDataFiles}
-                    onConfirmReplacement={handleConfirmReplacement}
+                    onConfirmReplacement={
+                      refreshDataFilesAndRolloverReviewSummary
+                    }
                     onRefreshUploads={refetchDataSetUploads}
                     onDeleteUpload={handleDeleteUpload}
                     onImportDataSets={handleImportDataSets}
@@ -359,6 +361,9 @@ export default function ReleaseDataUploadsSection({
                     onDeleteFile={handleDeleteFile}
                     onDeleteUpload={handleDeleteUpload}
                     onImportDataSets={handleImportDataSets}
+                    onConfirmDataFileUnchanged={
+                      refreshDataFilesAndRolloverReviewSummary
+                    }
                     onEditFile={refreshDataFileLists}
                     onReplaceFile={refreshDataFileLists}
                     onRefreshUploads={refetchDataSetUploads}
