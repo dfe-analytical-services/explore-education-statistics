@@ -79,64 +79,137 @@ public class ContentApiClientTests(ITestOutputHelper output)
                 modifyHttpClient: httpClient => httpClient.BaseAddress = new Uri("http://localhost:5010")
             );
 
-            var exception = await Assert.ThrowsAsync<UnableToGetPublicationInfosException>(() =>
-                sut.GetAllLivePublicationInfos(CancellationToken.None)
+            var exception = await Assert.ThrowsAsync<UnableToGetReleaseDocumentPublicationsException>(() =>
+                sut.GetReleaseDocumentPublications(cancellationToken: CancellationToken.None)
             );
             Assert.Contains("Error deserialising response content", exception.Message);
         }
     }
 
-    public class GetAllLivePublicationInfosTests(ITestOutputHelper output) : ContentApiClientTests(output)
+    public class GetReleaseDocumentPublicationsTests(ITestOutputHelper output) : ContentApiClientTests(output)
     {
-        [Fact]
-        public async Task ValidJsonResponse_ReturnsPublicationInfos()
-        {
-            var sut = GetSut(
+        private IContentApiClient GetSut(
+            HttpStatusCode statusCode,
+            string json,
+            Action<HttpRequestMessage>? onRequest = null
+        ) =>
+            GetSut(
                 httpMessageHandler: new StubHttpMessageHandler(
-                    (_, _) =>
-                        Task.FromResult(
-                            new HttpResponseMessage(HttpStatusCode.OK)
+                    (request, _) =>
+                    {
+                        onRequest?.Invoke(request);
+                        return Task.FromResult(
+                            new HttpResponseMessage(statusCode)
                             {
-                                Content = new StringContent(
-                                    """
-                                    [
-                                      {
-                                        "publicationSlug": "publication-1",
-                                        "latestPublishedRelease": {
-                                          "releaseSlug": "2024"
-                                        }
-                                      },
-                                      {
-                                        "publicationSlug": "publication-2",
-                                        "latestPublishedRelease": {
-                                          "releaseSlug": "2025"
-                                        }
-                                      }
-                                    ]
-                                    """,
-                                    Encoding.UTF8,
-                                    "application/json"
-                                ),
+                                Content = new StringContent(json, Encoding.UTF8, "application/json"),
                             }
-                        )
+                        );
+                    }
                 ),
                 modifyHttpClient: httpClient => httpClient.BaseAddress = new Uri("http://localhost:5010")
             );
 
-            var result = await sut.GetAllLivePublicationInfos(CancellationToken.None);
+        [Fact]
+        public async Task ValidJsonResponse_ReturnsReleaseDocumentPublications()
+        {
+            string? requestedPathAndQuery = null;
+            var sut = GetSut(
+                HttpStatusCode.OK,
+                """
+                [
+                  {
+                    "publicationId": "5b031e41-7ec2-4090-960d-edd16fbb4672",
+                    "publicationSlug": "publication-1",
+                    "latestReleaseSlug": "2024"
+                  },
+                  {
+                    "publicationId": "0ab81fd0-1c9f-4862-9189-68617da943fd",
+                    "publicationSlug": "publication-2",
+                    "latestReleaseSlug": "2025"
+                  }
+                ]
+                """,
+                onRequest: request => requestedPathAndQuery = request.RequestUri?.PathAndQuery
+            );
 
-            Assert.Collection(
-                result,
-                publicationInfo =>
-                {
-                    Assert.Equal("publication-1", publicationInfo.PublicationSlug);
-                    Assert.Equal("2024", publicationInfo.LatestReleaseSlug);
-                },
-                publicationInfo =>
-                {
-                    Assert.Equal("publication-2", publicationInfo.PublicationSlug);
-                    Assert.Equal("2025", publicationInfo.LatestReleaseSlug);
-                }
+            var result = await sut.GetReleaseDocumentPublications(cancellationToken: CancellationToken.None);
+
+            Assert.Equal("/api/releases/searchable/publications", requestedPathAndQuery);
+            Assert.Equal(
+                [
+                    new ReleaseDocumentPublication
+                    {
+                        PublicationId = Guid.Parse("5b031e41-7ec2-4090-960d-edd16fbb4672"),
+                        PublicationSlug = "publication-1",
+                        LatestReleaseSlug = "2024",
+                    },
+                    new ReleaseDocumentPublication
+                    {
+                        PublicationId = Guid.Parse("0ab81fd0-1c9f-4862-9189-68617da943fd"),
+                        PublicationSlug = "publication-2",
+                        LatestReleaseSlug = "2025",
+                    },
+                ],
+                result
+            );
+        }
+
+        [Fact]
+        public async Task WithThemeId_RequestsWithThemeIdQueryString()
+        {
+            var themeId = Guid.Parse("a4ac9b23-2656-45bc-8fee-cea5639e084e");
+            string? requestedPathAndQuery = null;
+            var sut = GetSut(
+                HttpStatusCode.OK,
+                "[]",
+                onRequest: request => requestedPathAndQuery = request.RequestUri?.PathAndQuery
+            );
+
+            await sut.GetReleaseDocumentPublications(themeId, CancellationToken.None);
+
+            Assert.Equal(
+                "/api/releases/searchable/publications?themeId=a4ac9b23-2656-45bc-8fee-cea5639e084e",
+                requestedPathAndQuery
+            );
+        }
+
+        [Fact]
+        public async Task EmptyResponse_ReturnsNoReleaseDocumentPublications()
+        {
+            var sut = GetSut(HttpStatusCode.OK, "[]");
+
+            var result = await sut.GetReleaseDocumentPublications(cancellationToken: CancellationToken.None);
+
+            Assert.Empty(result);
+        }
+
+        [Fact]
+        public async Task PublicationWithoutLatestReleaseSlug_ThrowsException()
+        {
+            var sut = GetSut(
+                HttpStatusCode.OK,
+                """
+                [
+                  {
+                    "publicationId": "5b031e41-7ec2-4090-960d-edd16fbb4672",
+                    "publicationSlug": "publication-1"
+                  }
+                ]
+                """
+            );
+
+            await Assert.ThrowsAsync<ArgumentException>(() =>
+                sut.GetReleaseDocumentPublications(cancellationToken: CancellationToken.None)
+            );
+        }
+
+        [Fact]
+        public async Task UnsuccessfulResponse_ThrowsException()
+        {
+            var sut = GetSut(HttpStatusCode.InternalServerError, "");
+
+            await Assert.ThrowsAsync<UnableToGetReleaseDocumentPublicationsException>(() =>
+                sut.GetReleaseDocumentPublications(cancellationToken: CancellationToken.None)
             );
         }
     }
@@ -262,11 +335,11 @@ public class ContentApiClientTests(ITestOutputHelper output)
                 """
                 [
                   {
-                    "publicationId": "11111111-1111-1111-1111-111111111111",
+                    "publicationId": "88e5acc2-d0fa-48c6-bbf5-1773b2ccd504",
                     "publicationSlug": "publication-1"
                   },
                   {
-                    "publicationId": "22222222-2222-2222-2222-222222222222",
+                    "publicationId": "2d02ce5d-fbc3-4b39-9def-053f9281b1c9",
                     "publicationSlug": "publication-2"
                   }
                 ]
@@ -274,19 +347,19 @@ public class ContentApiClientTests(ITestOutputHelper output)
                 onRequest: request => requestedPath = request.RequestUri?.AbsolutePath
             );
 
-            var result = await sut.GetDataSetDocumentPublications(CancellationToken.None);
+            var result = await sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None);
 
             Assert.Equal("/api/data-sets/searchable/publications", requestedPath);
             Assert.Equal(
                 [
                     new DataSetDocumentPublication
                     {
-                        PublicationId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
+                        PublicationId = Guid.Parse("88e5acc2-d0fa-48c6-bbf5-1773b2ccd504"),
                         PublicationSlug = "publication-1",
                     },
                     new DataSetDocumentPublication
                     {
-                        PublicationId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+                        PublicationId = Guid.Parse("2d02ce5d-fbc3-4b39-9def-053f9281b1c9"),
                         PublicationSlug = "publication-2",
                     },
                 ],
@@ -295,11 +368,45 @@ public class ContentApiClientTests(ITestOutputHelper output)
         }
 
         [Fact]
+        public async Task WithoutThemeId_RequestsWithoutQueryString()
+        {
+            string? requestedPathAndQuery = null;
+            var sut = GetSut(
+                HttpStatusCode.OK,
+                "[]",
+                onRequest: request => requestedPathAndQuery = request.RequestUri?.PathAndQuery
+            );
+
+            await sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None);
+
+            Assert.Equal("/api/data-sets/searchable/publications", requestedPathAndQuery);
+        }
+
+        [Fact]
+        public async Task WithThemeId_RequestsWithThemeIdQueryString()
+        {
+            var themeId = Guid.Parse("0e0baf4d-b303-4b58-a6da-3180d50b8dc2");
+            string? requestedPathAndQuery = null;
+            var sut = GetSut(
+                HttpStatusCode.OK,
+                "[]",
+                onRequest: request => requestedPathAndQuery = request.RequestUri?.PathAndQuery
+            );
+
+            await sut.GetDataSetDocumentPublications(themeId, CancellationToken.None);
+
+            Assert.Equal(
+                "/api/data-sets/searchable/publications?themeId=0e0baf4d-b303-4b58-a6da-3180d50b8dc2",
+                requestedPathAndQuery
+            );
+        }
+
+        [Fact]
         public async Task EmptyResponse_ReturnsNoDataSetDocumentPublications()
         {
             var sut = GetSut(HttpStatusCode.OK, "[]");
 
-            var result = await sut.GetDataSetDocumentPublications(CancellationToken.None);
+            var result = await sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None);
 
             Assert.Empty(result);
         }
@@ -307,10 +414,10 @@ public class ContentApiClientTests(ITestOutputHelper output)
         [Fact]
         public async Task PublicationWithoutSlug_ThrowsException()
         {
-            var sut = GetSut(HttpStatusCode.OK, """[{ "publicationId": "11111111-1111-1111-1111-111111111111" }]""");
+            var sut = GetSut(HttpStatusCode.OK, """[{ "publicationId": "88e5acc2-d0fa-48c6-bbf5-1773b2ccd504" }]""");
 
             await Assert.ThrowsAsync<ArgumentException>(() =>
-                sut.GetDataSetDocumentPublications(CancellationToken.None)
+                sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None)
             );
         }
 
@@ -320,7 +427,7 @@ public class ContentApiClientTests(ITestOutputHelper output)
             var sut = GetSut(HttpStatusCode.InternalServerError, "");
 
             await Assert.ThrowsAsync<UnableToGetDataSetDocumentPublicationsException>(() =>
-                sut.GetDataSetDocumentPublications(CancellationToken.None)
+                sut.GetDataSetDocumentPublications(cancellationToken: CancellationToken.None)
             );
         }
     }
@@ -524,10 +631,11 @@ public class ContentApiClientTests(ITestOutputHelper output)
                 var loggerMockBuilder = new LoggerMockBuilder<ContentApiClient>();
                 var sut = GetSut(HttpStatusCode.NotFound, "", logger: loggerMockBuilder.Build());
 
-                await Assert.ThrowsAsync<UnableToGetPublicationDataSetDocumentsException>(() =>
+                var exception = await Assert.ThrowsAsync<UnableToGetPublicationDataSetDocumentsException>(() =>
                     sut.GetPublicationDataSetDocuments("publication-slug")
                 );
 
+                Assert.True(exception.PublicationNotFound);
                 loggerMockBuilder.Assert.LoggedWarningContains(
                     """Publication "publication-slug" was not found by the Content API"""
                 );
@@ -538,9 +646,11 @@ public class ContentApiClientTests(ITestOutputHelper output)
             {
                 var sut = GetSut(HttpStatusCode.InternalServerError, "");
 
-                await Assert.ThrowsAsync<UnableToGetPublicationDataSetDocumentsException>(() =>
+                var exception = await Assert.ThrowsAsync<UnableToGetPublicationDataSetDocumentsException>(() =>
                     sut.GetPublicationDataSetDocuments("publication-slug")
                 );
+
+                Assert.False(exception.PublicationNotFound);
             }
         }
     }
@@ -558,14 +668,14 @@ public class ContentApiClientTests(ITestOutputHelper output)
             [Fact(Skip = "This test is only for local development")]
             public async Task GetExampleSeedDocument()
             {
-                // ARRANGE
+                // Arrange
                 var sut = GetSut();
                 const string publicationSlug = "seed-publication-permanent-fixed-period-exclusions-in-england";
 
-                // ACT
+                // Act
                 var actual = await sut.GetPublicationLatestReleaseDocument(publicationSlug);
 
-                // ASSERT
+                // Assert
                 Assert.NotNull(actual);
                 var expected = new ReleaseDocument
                 {
@@ -597,16 +707,16 @@ public class ContentApiClientTests(ITestOutputHelper output)
             [Fact(Skip = "This test is only for local development")]
             public async Task UnknownEndpointShouldThrow()
             {
-                // ARRANGE
+                // Arrange
                 var sut = GetSut();
                 const string publicationSlug = "seed-publication-permanent-fixed-period-exclusions-in-england";
 
-                // ACT
+                // Act
                 var exception = await Record.ExceptionAsync(() =>
                     sut.GetPublicationLatestReleaseDocument(publicationSlug)
                 );
 
-                // ASSERT
+                // Assert
                 Assert.NotNull(exception);
                 var unableToGetPublicationLatestReleaseDocumentException =
                     Assert.IsType<UnableToGetPublicationLatestReleaseDocumentException>(exception);
@@ -625,15 +735,15 @@ public class ContentApiClientTests(ITestOutputHelper output)
                 httpClient.BaseAddress = new Uri(ContentApiBaseAddress);
             });
 
-        [Fact(Skip = "Call Content API to get publications for a specified theme id")]
-        public async Task GetPublicationsForTheme()
+        [Fact(Skip = "Call Content API to get the publications which have release documents for a specified theme id")]
+        public async Task GetReleaseDocumentPublicationsForTheme()
         {
             var sut = GetSut();
-            var themeId = Guid.Parse("a4a32a06-c3ad-4103-faf4-08dab1d50de2");
-            var publicationsForTheme = await sut.GetPublicationsForTheme(themeId);
-            foreach (var publicationInfo in publicationsForTheme)
+            var themeId = Guid.Parse("04cadfe8-acac-4203-a6d6-08dec542a06f");
+            var publications = await sut.GetReleaseDocumentPublications(themeId);
+            foreach (var publication in publications)
             {
-                PrintAsJson(publicationInfo);
+                PrintAsJson(publication);
             }
         }
 
@@ -650,15 +760,15 @@ public class ContentApiClientTests(ITestOutputHelper output)
             }
         }
 
-        [Fact(Skip = "Call Content API to get all publication infos")]
-        public async Task GetAllPublicationInfos()
+        [Fact(Skip = "Call Content API to get all the publications which have release documents")]
+        public async Task GetReleaseDocumentPublications()
         {
             var sut = GetSut();
-            var publicationInfos = await sut.GetAllLivePublicationInfos();
-            Print($"{publicationInfos.Length} publications found");
-            foreach (var publicationInfo in publicationInfos)
+            var publications = await sut.GetReleaseDocumentPublications();
+            Print($"{publications.Length} publications found");
+            foreach (var publication in publications)
             {
-                Print(publicationInfo.ToString());
+                Print(publication.ToString());
             }
         }
 
@@ -674,6 +784,63 @@ public class ContentApiClientTests(ITestOutputHelper output)
             PrintAsJson(releaseVersionSummary);
         }
 
+        [Fact(Skip = "Call Content API to get the keys of all data set documents")]
+        public async Task GetDataSetDocumentKeys()
+        {
+            var sut = GetSut();
+            var keys = await sut.GetDataSetDocumentKeys();
+            Print($"{keys.Length} data set document keys found");
+            foreach (var key in keys)
+            {
+                Print(key.ToString());
+            }
+        }
+
+        [Fact(Skip = "Call Content API to get all the publications which have data set documents")]
+        public async Task GetDataSetDocumentPublications()
+        {
+            var sut = GetSut();
+            var publications = await sut.GetDataSetDocumentPublications();
+            Print($"{publications.Length} publications found");
+            foreach (var publication in publications)
+            {
+                Print(publication.ToString());
+            }
+        }
+
+        [Fact(Skip = "Call Content API to get the publications which have data set documents for a specified theme id")]
+        public async Task GetDataSetDocumentPublicationsForTheme()
+        {
+            var sut = GetSut();
+            var themeId = Guid.Parse("04cadfe8-acac-4203-a6d6-08dec542a06f");
+            var publications = await sut.GetDataSetDocumentPublications(themeId);
+            foreach (var publication in publications)
+            {
+                PrintAsJson(publication);
+            }
+        }
+
+        [Fact(
+            Skip = "Call Content API to get the data set documents for a specified publication slug and release slug"
+        )]
+        public async Task GetReleaseDataSetDocuments()
+        {
+            var sut = GetSut();
+            const string publicationSlug = "seed-publication-pupil-absence-in-schools-in-england";
+            const string releaseSlug = "2016-17";
+            var dataSetDocuments = await sut.GetReleaseDataSetDocuments(publicationSlug, releaseSlug);
+            PrintAsJson(dataSetDocuments);
+        }
+
+        [Fact(Skip = "Call Content API to get the data set documents for a specified publication slug")]
+        public async Task GetPublicationDataSetDocuments()
+        {
+            var sut = GetSut();
+            const string publicationSlug = "seed-publication-pupil-absence-in-schools-in-england";
+            var dataSetDocuments = await sut.GetPublicationDataSetDocuments(publicationSlug);
+            PrintAsJson(dataSetDocuments);
+        }
+
         [Fact(Skip = "Ping Content API")]
         public async Task Ping()
         {
@@ -686,14 +853,14 @@ public class ContentApiClientTests(ITestOutputHelper output)
         [Fact(Skip = "Call Content API to get a release document")]
         public async Task GetReleaseDocument()
         {
-            // ARRANGE
+            // Arrange
             var sut = GetSut();
             const string publicationSlug = "seed-publication-permanent-fixed-period-exclusions-in-england";
 
-            // ACT
+            // Act
             var result = await sut.GetPublicationLatestReleaseDocument(publicationSlug);
 
-            // ASSERT
+            // Assert
             PrintAsJson(result);
         }
     }

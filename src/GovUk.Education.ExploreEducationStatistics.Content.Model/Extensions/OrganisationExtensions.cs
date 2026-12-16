@@ -9,5 +9,8 @@ public static class OrganisationExtensions
 
     public static IOrderedEnumerable<Organisation> OrderByTitleWithDepartmentForEducationFirst(
         this IEnumerable<Organisation> organisations
-    ) => organisations.OrderByDescending(o => o.Title == Organisation.DepartmentForEducationTitle).ThenBy(o => o.Title);
+    ) =>
+        organisations
+            .OrderByDescending(o => o.Title == Organisation.DepartmentForEducationTitle)
+            .ThenBy(o => o.Title, StringComparer.InvariantCulture);
 }
