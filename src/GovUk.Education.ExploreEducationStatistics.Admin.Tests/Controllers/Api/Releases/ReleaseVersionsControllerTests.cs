@@ -288,46 +288,6 @@ public class ReleaseVersionsControllerUnitTests
     }
 
     [Fact]
-    public async Task GetRolloverReviewSummary()
-    {
-        var summary = new RolloverReviewSummaryViewModel
-        {
-            DataFilesNeedingReview = 1,
-            DataBlocks = new RolloverDependentsReviewSummaryViewModel
-            {
-                AwaitingDataFile = 2,
-                DataFilesAwaited = 1,
-                ReadyToValidate = 3,
-            },
-            Footnotes = new RolloverDependentsReviewSummaryViewModel
-            {
-                AwaitingDataFile = 0,
-                DataFilesAwaited = 0,
-                ReadyToValidate = 4,
-            },
-            Checklist = new RolloverChecklistSummaryViewModel
-            {
-                DataFilesNotUpdated = 2,
-                DataBlocksNeedingReview = 5,
-                FootnotesNeedingReview = 4,
-                AllResolved = false,
-            },
-        };
-
-        var rolloverReviewSummaryService = new Mock<IRolloverReviewSummaryService>(Strict);
-
-        rolloverReviewSummaryService.Setup(s => s.GetSummary(_releaseVersionId)).ReturnsAsync(summary);
-
-        var controller = BuildController(rolloverReviewSummaryService: rolloverReviewSummaryService.Object);
-
-        var result = await controller.GetRolloverReviewSummary(_releaseVersionId);
-
-        VerifyAllMocks(rolloverReviewSummaryService);
-
-        Assert.Equal(summary, result.AssertOkResult());
-    }
-
-    [Fact]
     public async Task GetDataFileInfo_Returns_A_List_Of_Files()
     {
         // Arrange
@@ -792,8 +752,7 @@ public class ReleaseVersionsControllerUnitTests
         IReleaseChecklistService? releaseChecklistService = null,
         IDataImportService? importService = null,
         IDataSetFileStorage? dataSetFileStorage = null,
-        IDataSetScreenerService? dataSetScreenerService = null,
-        IRolloverReviewSummaryService? rolloverReviewSummaryService = null
+        IDataSetScreenerService? dataSetScreenerService = null
     )
     {
         return new ReleaseVersionsController(
@@ -805,8 +764,7 @@ public class ReleaseVersionsControllerUnitTests
             releaseChecklistService ?? Mock.Of<IReleaseChecklistService>(Strict),
             importService ?? Mock.Of<IDataImportService>(Strict),
             dataSetFileStorage ?? Mock.Of<IDataSetFileStorage>(Strict),
-            dataSetScreenerService ?? Mock.Of<IDataSetScreenerService>(Strict),
-            rolloverReviewSummaryService ?? Mock.Of<IRolloverReviewSummaryService>(Strict)
+            dataSetScreenerService ?? Mock.Of<IDataSetScreenerService>(Strict)
         );
     }
 

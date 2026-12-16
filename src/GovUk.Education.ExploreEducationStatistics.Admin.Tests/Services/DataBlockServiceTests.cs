@@ -635,7 +635,7 @@ public class DataBlockServiceTests
         var rolloverDependentsService = new Mock<IRolloverDependentsService>(Strict);
 
         rolloverDependentsService
-            .Setup(s => s.GetStatuses(releaseVersion.Id, RolloverReviewItemType.DataBlock))
+            .Setup(s => s.GetStatusesByDependentId(releaseVersion.Id, RolloverReviewItemType.DataBlock))
             .ReturnsAsync(
                 new Dictionary<Guid, RolloverItemStatusViewModel> { { rolledOverDataBlockVersion.Id, rolloverStatus } }
             );

@@ -2751,6 +2751,65 @@ describe('ReleaseDataUploadsSection', () => {
       });
     });
 
+    test('shows the keep data unchanged button only for rolled-over data files still needing review', async () => {
+      releaseDataFileService.getDataFiles.mockResolvedValue([
+        { ...testDataFiles[0], rolloverStatus: 'NeedsReview' },
+        { ...testDataFiles[1], rolloverStatus: 'MappingConfirmed' },
+      ]);
+
+      renderSection();
+
+      expect(
+        await screen.findByRole('button', {
+          name: 'Keep data unchanged for Test data 1',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', {
+          name: 'Keep data unchanged for Test data 2',
+        }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('keeping data unchanged confirms it and refetches the data files and summary', async () => {
+      releaseDataFileService.getDataFiles.mockResolvedValue([
+        { ...testDataFiles[0], rolloverStatus: 'NeedsReview' },
+      ]);
+      releaseDataFileService.confirmDataFileUnchanged.mockResolvedValue();
+
+      renderSection();
+
+      await userEvent.click(
+        await screen.findByRole('button', {
+          name: 'Keep data unchanged for Test data 1',
+        }),
+      );
+
+      const modal = within(await screen.findByRole('dialog'));
+      expect(
+        modal.getByRole('heading', {
+          name: 'Confirm this data set remains unchanged',
+        }),
+      ).toBeInTheDocument();
+
+      expect(releaseDataFileService.getDataFiles).toHaveBeenCalledTimes(1);
+      expect(
+        releaseVersionService.getRolloverReviewSummary,
+      ).toHaveBeenCalledTimes(1);
+
+      await userEvent.click(modal.getByRole('button', { name: 'Confirm' }));
+
+      await waitFor(() => {
+        expect(
+          releaseVersionService.getRolloverReviewSummary,
+        ).toHaveBeenCalledTimes(2);
+      });
+      expect(
+        releaseDataFileService.confirmDataFileUnchanged,
+      ).toHaveBeenCalledWith('release-1', 'data-1');
+      expect(releaseDataFileService.getDataFiles).toHaveBeenCalledTimes(2);
+    });
+
     test('refetches the summary after confirming all valid replacements', async () => {
       const replacementDataFile2 = {
         ...testDataFiles[1],

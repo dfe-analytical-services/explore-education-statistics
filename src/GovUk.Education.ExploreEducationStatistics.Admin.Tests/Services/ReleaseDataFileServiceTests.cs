@@ -859,6 +859,7 @@ public class ReleaseDataFileServiceTests
             ReleaseVersion = releaseVersion,
             File = new File
             {
+                Id = Guid.NewGuid(),
                 Filename = "test-data.csv",
                 ContentLength = 10240,
                 Type = FileType.Data,
@@ -883,12 +884,15 @@ public class ReleaseDataFileServiceTests
             Status = COMPLETE,
         };
 
+        var reviewItem = RolloverReviewItem(releaseVersion, RolloverReviewItemType.DataFile, dataReleaseFile.File.Id);
+
         var contentDbContextId = Guid.NewGuid().ToString();
         await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
         {
             contentDbContext.ReleaseVersions.Add(releaseVersion);
             contentDbContext.ReleaseFiles.AddRange(dataReleaseFile, metaReleaseFile);
             contentDbContext.DataImports.Add(dataImport);
+            contentDbContext.RolloverReviewItems.Add(reviewItem);
             await contentDbContext.SaveChangesAsync();
         }
 
@@ -904,6 +908,7 @@ public class ReleaseDataFileServiceTests
             Assert.Equal("test-data.csv", fileInfo.FileName);
             Assert.Equal("csv", fileInfo.Extension);
             Assert.Equal("10 Kb", fileInfo.Size);
+            Assert.Equal(RolloverDataFileStatus.NeedsReview, fileInfo.RolloverStatus);
         }
     }
 
@@ -1447,6 +1452,7 @@ public class ReleaseDataFileServiceTests
             PublicApiDataSetVersion = SemVersion.Parse("1.0.1", SemVersionStyles.Any),
             File = new File
             {
+                Id = Guid.NewGuid(),
                 Filename = "test-data-1.csv",
                 ContentLength = 10240,
                 Type = FileType.Data,
@@ -1496,6 +1502,13 @@ public class ReleaseDataFileServiceTests
             },
         };
 
+        var reviewItem = RolloverReviewItem(
+            releaseVersion,
+            RolloverReviewItemType.DataFile,
+            dataReleaseFile1.File.Id,
+            RolloverReviewStatus.MappingConfirmed
+        );
+
         var contentDbContextId = Guid.NewGuid().ToString();
         await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
         {
@@ -1507,6 +1520,7 @@ public class ReleaseDataFileServiceTests
                 metaReleaseFile2
             );
             contentDbContext.DataImports.AddRange(dataImports);
+            contentDbContext.RolloverReviewItems.Add(reviewItem);
             await contentDbContext.SaveChangesAsync();
         }
 
@@ -1535,6 +1549,7 @@ public class ReleaseDataFileServiceTests
             Assert.Equal(COMPLETE, files[0].Status);
             Assert.Equal(dataReleaseFile1.PublicApiDataSetId, files[0].PublicApiDataSetId);
             Assert.Equal(dataReleaseFile1.PublicApiDataSetVersionString, files[0].PublicApiDataSetVersion);
+            Assert.Equal(RolloverDataFileStatus.MappingConfirmed, files[0].RolloverStatus);
 
             Assert.Equal(dataReleaseFile2.File.Id, files[1].Id);
             Assert.Equal("Test subject 2", files[1].Name);
@@ -1549,6 +1564,7 @@ public class ReleaseDataFileServiceTests
             Assert.Equal(STAGE_2, files[1].Status);
             Assert.Null(files[1].PublicApiDataSetId);
             Assert.Null(files[1].PublicApiDataSetVersion);
+            Assert.Null(files[1].RolloverStatus);
         }
     }
 
@@ -2237,6 +2253,21 @@ public class ReleaseDataFileServiceTests
         result.AssertRight();
         Assert.Empty(contentDbContext.DataSetUploads);
     }
+
+    private static RolloverReviewItem RolloverReviewItem(
+        ReleaseVersion releaseVersion,
+        RolloverReviewItemType itemType,
+        Guid itemId,
+        RolloverReviewStatus status = RolloverReviewStatus.NeedsReview
+    ) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            ReleaseVersionId = releaseVersion.Id,
+            ItemType = itemType,
+            ItemId = itemId,
+            Status = status,
+        };
 
     private ReleaseDataFileService SetupReleaseDataFileService(
         ContentDbContext contentDbContext,
