@@ -116,7 +116,7 @@ public record DataSetSearchableDocumentDto
                     .DataSetFileVersionGeographicLevels.Select(
                         DataSetSearchableDocumentGeographicLevelDto.FromGeographicLevel
                     )
-                    .OrderBy(level => level.Label),
+                    .OrderBy(level => level.Label, StringComparer.InvariantCulture),
             ],
             TimePeriodRange = DataSetSearchableDocumentTimePeriodRangeDto.FromTimePeriodRangeMeta(meta.TimePeriodRange),
             Filters = [.. DataSetFileMetaUtils.GetOrderedFilters(meta.Filters, releaseFile.FilterSequence)],

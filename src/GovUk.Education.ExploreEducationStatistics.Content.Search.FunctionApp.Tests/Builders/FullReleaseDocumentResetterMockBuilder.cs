@@ -7,7 +7,7 @@ namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.
 public class FullReleaseDocumentResetterMockBuilder
 {
     private readonly Mock<IFullReleaseDocumentResetter> _mock = new(MockBehavior.Strict);
-    private PublicationInfo[]? _publicationInfos;
+    private ReleaseDocumentPublication[]? _publications;
     private int _removedBlobCount;
 
     public IFullReleaseDocumentResetter Build()
@@ -17,7 +17,7 @@ public class FullReleaseDocumentResetterMockBuilder
             .ReturnsAsync(() =>
                 new FullReleaseDocumentResetResponse
                 {
-                    Publications = _publicationInfos ?? [],
+                    Publications = _publications ?? [],
                     RemovedBlobCount = _removedBlobCount,
                 }
             );
@@ -25,9 +25,11 @@ public class FullReleaseDocumentResetterMockBuilder
         return _mock.Object;
     }
 
-    public FullReleaseDocumentResetterMockBuilder WherePublicationsReturnedAre(PublicationInfo[] publications)
+    public FullReleaseDocumentResetterMockBuilder WherePublicationsReturnedAre(
+        ReleaseDocumentPublication[] publications
+    )
     {
-        _publicationInfos = publications;
+        _publications = publications;
         return this;
     }
 
