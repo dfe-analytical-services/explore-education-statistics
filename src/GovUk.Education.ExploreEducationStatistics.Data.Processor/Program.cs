@@ -53,7 +53,7 @@ var host = new HostBuilder()
                         providerOptions.EnableCustomRetryOnFailure()
                     )
                 )
-                .AddStorageDataSets()
+                .AddStorageDataSets(hostContext.Configuration)
                 .AddStorageDataSetWriters()
                 .AddSingleton<IBlobSasService, BlobSasService>()
                 .AddSingleton<IPrivateBlobStorageService, PrivateBlobStorageService>(

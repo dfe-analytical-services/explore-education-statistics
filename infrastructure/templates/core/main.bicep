@@ -365,6 +365,24 @@ module publicStorageAccountModule 'application/public-storage-account/public-sto
   }
 }
 
+module dataFilesStorageAccountModule 'application/data-files-storage-account/data-files-storage-account.bicep' = {
+  name: 'dataFilesStorageAccountModuleDeploy'
+  params: {
+    storageAccountName: resourceNames.storageAccounts.dataFiles
+    fileShareName: resourceNames.fileShares.dataFiles
+    firewallRules: maintenanceIpRanges
+    subnets: vNetModule.outputs.subnets
+    deployPrivateDnsZoneGroups: !elz
+    recoveryServicesVaultName: resourceNames.backups.recoveryServicesVault
+    alertsGroupName: alertsModule.outputs.actionGroupName
+    deployAlerts: deployAlerts
+    tagValues: tagValues
+  }
+  dependsOn: [
+    backupsModule
+  ]
+}
+
 module coreSqlServerModule 'application/core-sql-server/sql-server.bicep' = {
   name: 'coreSqlServerModuleDeploy'
   params: {
