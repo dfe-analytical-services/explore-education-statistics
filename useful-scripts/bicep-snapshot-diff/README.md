@@ -67,6 +67,15 @@ The placeholders can't tell you whether a template is deployed to the right real
 Some parameters are passed in by the pipelines rather than set in the param files. `snapshot.sh` adds placeholder values
 for these. If a snapshot fails with a missing parameter, add a placeholder for it in `snapshot.sh`.
 
+The resource name prefix is one of these. The pipelines pass it to every template as `subscription`, and to the app
+settings templates as `environmentIdentifier`, from the environment's variable group. `snapshot.sh` uses the real prefix
+for each legacy environment. For ELZ it uses a placeholder of the same length, such as `s000d01` for dev, so that the
+ELZ prefixes stay out of the repo. Set `SNAPSHOT_SUBSCRIPTION` to use a different prefix, for example the real ELZ one:
+
+```bash
+SNAPSHOT_SUBSCRIPTION=<prefix> useful-scripts/bicep-snapshot-diff/snapshot.sh origin/dev WORKTREE ~/snapshots dev elz
+```
+
 The core template's `deploySubnets` parameter is one of these, and it defaults to `false`, so the core snapshots don't
 include the subnets. To check a change to the subnets, copy the core `snapshot-input.bicepparam` that the script
 leaves in the output directory, in the same folder, add `param deploySubnets = true` to the copy, and run
