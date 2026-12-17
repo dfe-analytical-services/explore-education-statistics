@@ -185,6 +185,11 @@ class SnapshotService:
                 total_results = self._get_html_text(parsed_html.select_one("[data-testid='total-results']"))
                 total_pages = math.ceil(int(total_results.split(" ")[0]) / self.page_size)
 
+                # With no results the page shows an empty-state message instead
+                # of the publications list
+                if total_pages == 0:
+                    break
+
             print(f"Adding page {page} of {total_pages} to find statistics snapshot")
 
             publications_list = parsed_html.select_one("[data-testid='publicationsList']")
