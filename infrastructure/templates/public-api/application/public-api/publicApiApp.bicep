@@ -108,6 +108,7 @@ module apiContainerAppModule '../../components/containerApp.bicep' = {
       ]
     }
     vnetName: resourceNames.vnet.vnet
+    vnetResourceGroupName: resourceNames.vnet.resourceGroup
     volumeMounts: [
       {
         volumeName: 'analytics-file-share-mount'

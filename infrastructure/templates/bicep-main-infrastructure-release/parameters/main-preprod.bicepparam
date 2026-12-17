@@ -1,7 +1,6 @@
 using '../main.bicep'
 
 param environmentConfigParam = {
-  environmentIdentifier: 's101p02'
   environmentName: 'Pre-Production'
   domain: 'pre-production.explore-education-statistics.service.gov.uk'
 }

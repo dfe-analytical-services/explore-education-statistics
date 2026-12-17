@@ -7,6 +7,7 @@ var subnets = names.subnets
 
 resource vNet 'Microsoft.Network/virtualNetworks@2023-11-01' existing = {
   name: names.vnet
+  scope: resourceGroup(names.resourceGroup)
 }
 
 resource adminSubnet 'Microsoft.Network/virtualNetworks/subnets@2023-11-01' existing = {
@@ -45,7 +46,7 @@ resource storageAccountPrivateEndpointSubnet 'Microsoft.Network/virtualNetworks/
 }
 
 @description('The fully qualified Azure resource ID of the virtual network')
-output vnetId string = resourceId('Microsoft.Network/VirtualNetworks', names.vnet)
+output vnetId string = vNet.id
 
 @description('The name of the virtual network')
 output vnetName string = vNet.name
