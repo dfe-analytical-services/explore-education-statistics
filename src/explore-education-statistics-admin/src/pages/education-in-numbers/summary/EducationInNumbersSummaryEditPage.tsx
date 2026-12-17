@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import React from 'react';
 import { generatePath, useNavigate } from 'react-router';
 import { useEducationInNumbersPageContext } from '@admin/pages/education-in-numbers/contexts/EducationInNumbersContext';
@@ -9,6 +10,7 @@ import educationInNumbersService from '@admin/services/educationInNumbersService
 import ButtonText from '@common/components/ButtonText';
 
 const EducationInNumbersSummaryEditPage = () => {
+  const { statisticsOverviewPageTitle } = useTenant();
   const navigate = useNavigate();
 
   const {
@@ -19,7 +21,9 @@ const EducationInNumbersSummaryEditPage = () => {
 
   const handleSubmit = async (values: EducationInNumbersSummaryFormValues) => {
     if (!educationInNumbersPage) {
-      throw new Error('Could not update missing education in numbers page');
+      throw new Error(
+        `Could not update missing ${statisticsOverviewPageTitle} page`,
+      );
     }
 
     const nextPage =

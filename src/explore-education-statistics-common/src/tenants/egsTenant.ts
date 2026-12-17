@@ -23,6 +23,7 @@ const egsTenant = {
       'The Government Statistical Service (GSS) is the community for all UK civil servants that collect, analyse, produce and communicate statistics.',
   },
   contactEmail: 'Explore.GOVERNMENTSTATISTICS@education.gov.uk',
+  statisticsOverviewPageTitle: 'Statistics Overview',
   relatedServices: [
     {
       title: 'Research and statistics on GOV.UK',
