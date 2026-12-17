@@ -1,6 +1,7 @@
 ﻿using GovUk.Education.ExploreEducationStatistics.Admin.Controllers.Api;
 using GovUk.Education.ExploreEducationStatistics.Admin.Options;
 using GovUk.Education.ExploreEducationStatistics.Admin.Security;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using Microsoft.Extensions.Configuration;
 
@@ -53,7 +54,8 @@ public class ConfigControllerTests
             appInsightsOptions.ToOptionsWrapper(),
             publicAppOptions.ToOptionsWrapper(),
             publicDataApiOptions.ToOptionsWrapper(),
-            appOptions.ToOptionsWrapper()
+            appOptions.ToOptionsWrapper(),
+            new TenantOptions().ToOptionsWrapper()
         );
 
         var result = controller.GetConfig();
@@ -82,6 +84,32 @@ public class ConfigControllerTests
         Assert.Equal($"{realm}/protocol/openid-connect/logout", authorityMetadata.EndSessionEndpoint);
 
         Assert.True(viewModel.EnableReleaseRollover);
+        Assert.Equal("ees", viewModel.Tenant);
+    }
+
+    [Theory]
+    [InlineData("ees")]
+    [InlineData("egs")]
+    public void GetConfig_Tenant_ReflectsTenantOptions(string tenant)
+    {
+        var configuration = GetConfiguration();
+
+        var openIdConnectSpaClientOptions = new OpenIdConnectSpaClientOptions();
+        configuration.Bind(OpenIdConnectSpaClientOptions.Section, openIdConnectSpaClientOptions);
+
+        var controller = new ConfigController(
+            openIdConnectSpaClientOptions.ToOptionsWrapper(),
+            new AppInsightsOptions().ToOptionsWrapper(),
+            new PublicAppOptions().ToOptionsWrapper(),
+            new PublicDataApiOptions().ToOptionsWrapper(),
+            new AppOptions().ToOptionsWrapper(),
+            new TenantOptions { Key = tenant }.ToOptionsWrapper()
+        );
+
+        var result = controller.GetConfig();
+        var viewModel = result.AssertOkResult();
+
+        Assert.Equal(tenant, viewModel.Tenant);
     }
 
     [Theory]
@@ -110,7 +138,8 @@ public class ConfigControllerTests
             appInsightsOptions.ToOptionsWrapper(),
             publicAppOptions.ToOptionsWrapper(),
             publicDataApiOptions.ToOptionsWrapper(),
-            appOptions.ToOptionsWrapper()
+            appOptions.ToOptionsWrapper(),
+            new TenantOptions().ToOptionsWrapper()
         );
 
         var result = controller.GetConfig();

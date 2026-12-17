@@ -15,6 +15,7 @@ import { NetworkActivityContextProvider } from '@common/contexts/NetworkActivity
 import { TenantContextProvider } from '@common/contexts/TenantContext';
 import composeProviders from '@common/hocs/composeProviders';
 import eesTenant from '@common/tenants/eesTenant';
+import { getTenant, isTenantKey } from '@common/tenants';
 import {
   QueryClient,
   QueryClientProvider as BaseQueryClientProvider,
@@ -183,8 +184,28 @@ function UnheadProvider({ children }: { children?: ReactNode }) {
   return <BaseUnheadProvider head={head}>{children}</BaseUnheadProvider>;
 }
 
+/**
+ * Provides the tenant (brand) chosen by the Admin API's `Tenant:Key` setting.
+ * An empty or unknown key falls back to the default (EES) tenant, as on the
+ * public site, so Admin keeps working, and logs an error.
+ */
 function TenantProvider({ children }: { children?: ReactNode }) {
+  const { tenant: tenantKey } = useConfig();
+
+  useEffect(() => {
+    if (tenantKey && !isTenantKey(tenantKey)) {
+      // eslint-disable-next-line no-console
+      console.error(
+        `Unknown tenant key '${tenantKey}'. Using the default tenant instead.`,
+      );
+    }
+  }, [tenantKey]);
+
   return (
-    <TenantContextProvider tenant={eesTenant}>{children}</TenantContextProvider>
+    <TenantContextProvider
+      tenant={getTenant(isTenantKey(tenantKey) ? tenantKey : undefined)}
+    >
+      {children}
+    </TenantContextProvider>
   );
 }
