@@ -615,37 +615,33 @@ public class TableBuilderServiceTests
 
         var filters = _fixture
             .DefaultFilter()
-            .ForIndex(
-                0,
-                s =>
-                    s.SetGroupCsvColumn("filter_0_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(setters =>
-                                    setters.Set(
-                                        fg => fg.Label,
-                                        (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
-                                    )
+            .ForIndex(0, s =>
+                s.SetGroupCsvColumn("filter_0_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(setters =>
+                                setters.Set(
+                                    fg => fg.Label,
+                                    (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
                                 )
-                                .Generate(2)
-                        )
+                            )
+                            .Generate(2)
+                    )
             )
-            .ForIndex(
-                1,
-                s =>
-                    s.SetGroupCsvColumn("filter_1_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(setters =>
-                                    setters.Set(
-                                        fg => fg.Label,
-                                        (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
-                                    )
+            .ForIndex(1, s =>
+                s.SetGroupCsvColumn("filter_1_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(setters =>
+                                setters.Set(
+                                    fg => fg.Label,
+                                    (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
                                 )
-                                .Generate(2)
-                        )
+                            )
+                            .Generate(2)
+                    )
             )
             .ForIndex(2, s => s.SetFilterGroups(_fixture.DefaultFilterGroup(filterItemCount: 2).Generate(1)))
             .GenerateList();
@@ -667,42 +663,33 @@ public class TableBuilderServiceTests
         var locations = _fixture
             .DefaultLocation()
             .ForRange(..2, l => l.SetPresetRegion().SetGeographicLevel(GeographicLevel.Region))
-            .ForRange(
-                2..4,
-                l => l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
+            .ForRange(2..4, l =>
+                l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
             )
             .GenerateList();
 
         var observations = _fixture
             .DefaultObservation()
             .WithMeasures(indicators)
-            .ForRange(
-                ..2,
-                o =>
-                    o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
-                        .SetLocation(locations[0])
-                        .SetTimePeriod(2022, AcademicYear)
+            .ForRange(..2, o =>
+                o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
+                    .SetLocation(locations[0])
+                    .SetTimePeriod(2022, AcademicYear)
             )
-            .ForRange(
-                2..4,
-                o =>
-                    o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
-                        .SetLocation(locations[1])
-                        .SetTimePeriod(2022, AcademicYear)
+            .ForRange(2..4, o =>
+                o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
+                    .SetLocation(locations[1])
+                    .SetTimePeriod(2022, AcademicYear)
             )
-            .ForRange(
-                4..6,
-                o =>
-                    o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
-                        .SetLocation(locations[2])
-                        .SetTimePeriod(2023, AcademicYear)
+            .ForRange(4..6, o =>
+                o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
+                    .SetLocation(locations[2])
+                    .SetTimePeriod(2023, AcademicYear)
             )
-            .ForRange(
-                6..8,
-                o =>
-                    o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
-                        .SetLocation(locations[3])
-                        .SetTimePeriod(2023, AcademicYear)
+            .ForRange(6..8, o =>
+                o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
+                    .SetLocation(locations[3])
+                    .SetTimePeriod(2023, AcademicYear)
             )
             .GenerateList();
 
@@ -925,37 +912,33 @@ public class TableBuilderServiceTests
 
         var filters = _fixture
             .DefaultFilter()
-            .ForIndex(
-                0,
-                s =>
-                    s.SetGroupCsvColumn("filter_0_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(setters =>
-                                    setters.Set(
-                                        fg => fg.Label,
-                                        (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
-                                    )
+            .ForIndex(0, s =>
+                s.SetGroupCsvColumn("filter_0_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(setters =>
+                                setters.Set(
+                                    fg => fg.Label,
+                                    (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
                                 )
-                                .Generate(2)
-                        )
+                            )
+                            .Generate(2)
+                    )
             )
-            .ForIndex(
-                1,
-                s =>
-                    s.SetGroupCsvColumn("filter_1_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(setters =>
-                                    setters.Set(
-                                        fg => fg.Label,
-                                        (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
-                                    )
+            .ForIndex(1, s =>
+                s.SetGroupCsvColumn("filter_1_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(setters =>
+                                setters.Set(
+                                    fg => fg.Label,
+                                    (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
                                 )
-                                .Generate(2)
-                        )
+                            )
+                            .Generate(2)
+                    )
             )
             .ForIndex(2, s => s.SetFilterGroups(_fixture.DefaultFilterGroup(filterItemCount: 2).Generate(1)))
             .GenerateList();
@@ -983,19 +966,15 @@ public class TableBuilderServiceTests
         var observations = _fixture
             .DefaultObservation()
             .WithMeasures(indicators)
-            .ForRange(
-                ..2,
-                o =>
-                    o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
-                        .SetLocation(locations[0])
-                        .SetTimePeriod(2022, AcademicYear)
+            .ForRange(..2, o =>
+                o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
+                    .SetLocation(locations[0])
+                    .SetTimePeriod(2022, AcademicYear)
             )
-            .ForRange(
-                2..4,
-                o =>
-                    o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
-                        .SetLocation(locations[1])
-                        .SetTimePeriod(2023, AcademicYear)
+            .ForRange(2..4, o =>
+                o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
+                    .SetLocation(locations[1])
+                    .SetTimePeriod(2023, AcademicYear)
             )
             .GenerateList();
 

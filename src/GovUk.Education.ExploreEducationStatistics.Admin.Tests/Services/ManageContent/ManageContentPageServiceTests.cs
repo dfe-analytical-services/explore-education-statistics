@@ -220,16 +220,13 @@ public abstract class ManageContentPageServiceTests
                     releaseVersion.PublishingOrganisations.Count,
                     contentRelease.PublishingOrganisations.Count
                 );
-                Assert.All(
-                    releaseVersion.PublishingOrganisations,
-                    (expectedOrganisation, index) =>
-                    {
-                        var actualOrganisation = contentRelease.PublishingOrganisations[index];
-                        Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
-                        Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
-                        Assert.Equal(expectedOrganisation.Url, actualOrganisation.Url);
-                    }
-                );
+                Assert.All(releaseVersion.PublishingOrganisations, (expectedOrganisation, index) =>
+                {
+                    var actualOrganisation = contentRelease.PublishingOrganisations[index];
+                    Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
+                    Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
+                    Assert.Equal(expectedOrganisation.Url, actualOrganisation.Url);
+                });
 
                 var contentDownloadFiles = contentRelease.DownloadFiles.ToList();
                 Assert.Equal(2, contentDownloadFiles.Count);

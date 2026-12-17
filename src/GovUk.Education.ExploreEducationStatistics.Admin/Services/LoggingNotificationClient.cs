@@ -21,7 +21,8 @@ public class LoggingNotificationClient : INotificationClient
         string clientReference = null,
         string emailReplyToId = null,
         // ReSharper disable once InconsistentNaming
-        string oneClickUnsubscribeURL = null
+        string oneClickUnsubscribeURL = null,
+        List<string> sanitiseContentFor = null
     )
     {
         _logger.LogInformation(

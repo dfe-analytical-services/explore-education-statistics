@@ -6,8 +6,7 @@ import React from 'react';
 
 const HomePageMasthead = () => {
   const {
-    service: { nameStartSentence },
-    organisation,
+    organisation: { nameWithArticle },
   } = useTenant();
 
   return (
@@ -19,13 +18,13 @@ const HomePageMasthead = () => {
               <h1
                 className={`govuk-!-margin-bottom-4 govuk-heading-xl ${styles.mastheadTitle}`}
               >
-                {nameStartSentence}
+                Welcome to {nameWithArticle}'s official statistics service
               </h1>
               <p
                 className={`govuk-!-font-size-24 govuk-!-margin-bottom-6 ${styles.mastheadSubtitle}`}
               >
                 View statistical releases, find data sets and create tables from{' '}
-                {organisation.nameWithArticle}
+                {nameWithArticle}
               </p>
 
               {/* TODO: remove ?prototype=true when making prototype live */}

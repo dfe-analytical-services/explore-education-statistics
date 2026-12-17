@@ -193,12 +193,10 @@ public abstract class ImportDataFunctionTests(ImportDataFunctionTestsFixture fix
 
             await using var duckDbConnection = GetDuckDbConnection(dataSetVersion);
 
-            await Assert.AllAsync(
-                testData.ExpectedLocations,
-                async expectedLocation =>
-                {
-                    var optionsCommand = duckDbConnection.SqlBuilder(
-                        $"""
+            await Assert.AllAsync(testData.ExpectedLocations, async expectedLocation =>
+            {
+                var optionsCommand = duckDbConnection.SqlBuilder(
+                    $"""
                         SELECT DISTINCT {LocationOptionsTable.TableName:raw}.*
                         FROM '{DataTable.TableName:raw}' JOIN '{LocationOptionsTable.TableName:raw}'
                         ON {DataTable.Ref().LocationId(
@@ -206,17 +204,15 @@ public abstract class ImportDataFunctionTests(ImportDataFunctionTestsFixture fix
                         ):raw} = {LocationOptionsTable.Ref().Id:raw}
                         ORDER BY {LocationOptionsTable.Ref().Label:raw}
                         """
-                    );
+                );
 
-                    var actualOptions = (await optionsCommand.QueryAsync<ParquetLocationOption>()).AsList();
+                var actualOptions = (await optionsCommand.QueryAsync<ParquetLocationOption>()).AsList();
 
-                    Assert.Equal(expectedLocation.Options.Count, actualOptions.Count);
-                    Assert.All(
-                        expectedLocation.Options.OrderBy(o => o.Label),
-                        (expectedOption, index) => expectedOption.AssertEqual(actualOptions[index])
-                    );
-                }
-            );
+                Assert.Equal(expectedLocation.Options.Count, actualOptions.Count);
+                Assert.All(expectedLocation.Options.OrderBy(o => o.Label), (expectedOption, index) =>
+                    expectedOption.AssertEqual(actualOptions[index])
+                );
+            });
         }
 
         [Theory]
@@ -232,33 +228,27 @@ public abstract class ImportDataFunctionTests(ImportDataFunctionTestsFixture fix
 
             await using var duckDbConnection = GetDuckDbConnection(dataSetVersion);
 
-            await Assert.AllAsync(
-                testData.ExpectedFilters,
-                async expectedFilter =>
+            await Assert.AllAsync(testData.ExpectedFilters, async expectedFilter =>
+            {
+                var optionsCommand = duckDbConnection.SqlBuilder(
+                    $"""
+                    SELECT DISTINCT {FilterOptionsTable.TableName:raw}.*
+                    FROM '{DataTable.TableName:raw}' JOIN '{FilterOptionsTable.TableName:raw}'
+                    ON {DataTable.Ref().Col(expectedFilter.Column):raw} = {FilterOptionsTable.Ref().Id:raw}
+                    ORDER BY {FilterOptionsTable.Ref().Label:raw}
+                    """
+                );
+
+                var actualOptions = (await optionsCommand.QueryAsync<ParquetFilterOption>()).AsList();
+
+                Assert.Equal(expectedFilter.Options.Count, actualOptions.Count);
+                Assert.All(expectedFilter.Options, (expectedOption, index) =>
                 {
-                    var optionsCommand = duckDbConnection.SqlBuilder(
-                        $"""
-                        SELECT DISTINCT {FilterOptionsTable.TableName:raw}.*
-                        FROM '{DataTable.TableName:raw}' JOIN '{FilterOptionsTable.TableName:raw}'
-                        ON {DataTable.Ref().Col(expectedFilter.Column):raw} = {FilterOptionsTable.Ref().Id:raw}
-                        ORDER BY {FilterOptionsTable.Ref().Label:raw}
-                        """
-                    );
-
-                    var actualOptions = (await optionsCommand.QueryAsync<ParquetFilterOption>()).AsList();
-
-                    Assert.Equal(expectedFilter.Options.Count, actualOptions.Count);
-                    Assert.All(
-                        expectedFilter.Options,
-                        (expectedOption, index) =>
-                        {
-                            var actualOption = actualOptions[index];
-                            Assert.Equal(expectedOption.Label, actualOption.Label);
-                            Assert.Equal(expectedFilter.PublicId, actualOption.FilterId);
-                        }
-                    );
-                }
-            );
+                    var actualOption = actualOptions[index];
+                    Assert.Equal(expectedOption.Label, actualOption.Label);
+                    Assert.Equal(expectedFilter.PublicId, actualOption.FilterId);
+                });
+            });
         }
 
         [Theory]
@@ -286,18 +276,15 @@ public abstract class ImportDataFunctionTests(ImportDataFunctionTestsFixture fix
             var actualTimePeriods = (await timePeriodsCommand.QueryAsync<ParquetTimePeriod>()).AsList();
 
             Assert.Equal(testData.ExpectedTimePeriods.Count, actualTimePeriods.Count);
-            Assert.All(
-                testData.ExpectedTimePeriods,
-                (expectedTimePeriod, index) =>
-                {
-                    var actualTimePeriod = actualTimePeriods[index];
-                    Assert.Equal(
-                        expectedTimePeriod.Code,
-                        EnumUtil.GetFromEnumLabel<TimeIdentifier>(actualTimePeriod.Identifier)
-                    );
-                    Assert.Equal(expectedTimePeriod.Period, TimePeriodFormatter.FormatFromCsv(actualTimePeriod.Period));
-                }
-            );
+            Assert.All(testData.ExpectedTimePeriods, (expectedTimePeriod, index) =>
+            {
+                var actualTimePeriod = actualTimePeriods[index];
+                Assert.Equal(
+                    expectedTimePeriod.Code,
+                    EnumUtil.GetFromEnumLabel<TimeIdentifier>(actualTimePeriod.Identifier)
+                );
+                Assert.Equal(expectedTimePeriod.Period, TimePeriodFormatter.FormatFromCsv(actualTimePeriod.Period));
+            });
         }
 
         [Fact]
@@ -363,14 +350,11 @@ public abstract class ImportDataFunctionTests(ImportDataFunctionTestsFixture fix
             ).ToDictionary(o => o.Id);
 
             // Every row's location ids must reference options of the matching level.
-            Assert.All(
-                rows,
-                row =>
-                {
-                    Assert.Equal(GeographicLevel.ParliamentaryConstituency.GetEnumValue(), options[row.PconId].Level);
-                    Assert.Equal(GeographicLevel.Ward.GetEnumValue(), options[row.WardId].Level);
-                }
-            );
+            Assert.All(rows, row =>
+            {
+                Assert.Equal(GeographicLevel.ParliamentaryConstituency.GetEnumValue(), options[row.PconId].Level);
+                Assert.Equal(GeographicLevel.Ward.GetEnumValue(), options[row.WardId].Level);
+            });
         }
 
         private async Task ImportData(ProcessorTestData testData, DataSetVersion dataSetVersion, Guid instanceId)

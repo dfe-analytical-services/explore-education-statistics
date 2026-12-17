@@ -491,14 +491,12 @@ public abstract class DataSetsControllerTests(DataSetsControllerTestsFixture fix
 
                     foreach (var filterOptionMetaViewModel in filter.Options)
                     {
-                        var filterOptionMetaLink = Assert.Single(
-                            allFilterMetaLinks,
-                            link => link.PublicId == filterOptionMetaViewModel.Id
+                        var filterOptionMetaLink = Assert.Single(allFilterMetaLinks, link =>
+                            link.PublicId == filterOptionMetaViewModel.Id
                         );
 
-                        var filterOptionMeta = Assert.Single(
-                            filterMeta.Options,
-                            o => o.Id == filterOptionMetaLink.OptionId
+                        var filterOptionMeta = Assert.Single(filterMeta.Options, o =>
+                            o.Id == filterOptionMetaLink.OptionId
                         );
 
                         Assert.Equal(filterOptionMeta.Label, filterOptionMetaViewModel.Label);
@@ -509,9 +507,8 @@ public abstract class DataSetsControllerTests(DataSetsControllerTestsFixture fix
 
                 foreach (var locationGroup in content.Locations)
                 {
-                    var locationMeta = Assert.Single(
-                        dataSetVersion.LocationMetas,
-                        m => m.Level == locationGroup.Level.Code
+                    var locationMeta = Assert.Single(dataSetVersion.LocationMetas, m =>
+                        m.Level == locationGroup.Level.Code
                     );
 
                     Assert.Equal(locationMeta.Level.GetEnumLabel(), locationGroup.Level.Label);
@@ -519,9 +516,8 @@ public abstract class DataSetsControllerTests(DataSetsControllerTestsFixture fix
 
                     foreach (var locationOption in locationGroup.Options)
                     {
-                        var locationOptionMetaLink = Assert.Single(
-                            locationMeta.OptionLinks,
-                            o => o.PublicId == locationOption.Id
+                        var locationOptionMetaLink = Assert.Single(locationMeta.OptionLinks, o =>
+                            o.PublicId == locationOption.Id
                         );
 
                         var locationOptionMeta = locationOptionMetaLink.Option;
@@ -582,9 +578,8 @@ public abstract class DataSetsControllerTests(DataSetsControllerTestsFixture fix
 
                 foreach (var timePeriod in content.TimePeriods)
                 {
-                    var timePeriodMeta = Assert.Single(
-                        dataSetVersion.TimePeriodMetas,
-                        tp => tp.Code == timePeriod.Code && tp.Period == timePeriod.Period
+                    var timePeriodMeta = Assert.Single(dataSetVersion.TimePeriodMetas, tp =>
+                        tp.Code == timePeriod.Code && tp.Period == timePeriod.Period
                     );
 
                     Assert.Equal(
@@ -680,29 +675,21 @@ public abstract class DataSetsControllerTests(DataSetsControllerTestsFixture fix
                     .DefaultDataSetVersion(filters: 1, indicators: 1, locations: 1, timePeriods: 3)
                     .WithStatusPublished()
                     .WithDataSetId(dataSet.Id)
-                    .ForIndex(
-                        0,
-                        dsv =>
-                            dsv.SetVersionNumber(1, 0)
-                                .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 1")])
+                    .ForIndex(0, dsv =>
+                        dsv.SetVersionNumber(1, 0)
+                            .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 1")])
                     )
-                    .ForIndex(
-                        1,
-                        dsv =>
-                            dsv.SetVersionNumber(1, 1)
-                                .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 2")])
+                    .ForIndex(1, dsv =>
+                        dsv.SetVersionNumber(1, 1)
+                            .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 2")])
                     )
-                    .ForIndex(
-                        2,
-                        dsv =>
-                            dsv.SetVersionNumber(2, 0)
-                                .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 3")])
+                    .ForIndex(2, dsv =>
+                        dsv.SetVersionNumber(2, 0)
+                            .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 3")])
                     )
-                    .ForIndex(
-                        3,
-                        dsv =>
-                            dsv.SetVersionNumber(2, 1)
-                                .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 4")])
+                    .ForIndex(3, dsv =>
+                        dsv.SetVersionNumber(2, 1)
+                            .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 4")])
                     )
                     .GenerateList();
 
@@ -729,29 +716,21 @@ public abstract class DataSetsControllerTests(DataSetsControllerTestsFixture fix
                     .DefaultDataSetVersion(filters: 1, indicators: 1, locations: 1, timePeriods: 3)
                     .WithStatusPublished()
                     .WithDataSetId(dataSet.Id)
-                    .ForIndex(
-                        0,
-                        dsv =>
-                            dsv.SetVersionNumber(1, 0)
-                                .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 1")])
+                    .ForIndex(0, dsv =>
+                        dsv.SetVersionNumber(1, 0)
+                            .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 1")])
                     )
-                    .ForIndex(
-                        1,
-                        dsv =>
-                            dsv.SetVersionNumber(1, 1)
-                                .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 2")])
+                    .ForIndex(1, dsv =>
+                        dsv.SetVersionNumber(1, 1)
+                            .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 2")])
                     )
-                    .ForIndex(
-                        2,
-                        dsv =>
-                            dsv.SetVersionNumber(2, 0)
-                                .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 3")])
+                    .ForIndex(2, dsv =>
+                        dsv.SetVersionNumber(2, 0)
+                            .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 3")])
                     )
-                    .ForIndex(
-                        3,
-                        dsv =>
-                            dsv.SetVersionNumber(2, 1)
-                                .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 4")])
+                    .ForIndex(3, dsv =>
+                        dsv.SetVersionNumber(2, 1)
+                            .SetFilterMetas(() => [DataFixture.DefaultFilterMeta().WithLabel("filter 4")])
                     )
                     .FinishWith(dsv => dataSet.LatestLiveVersion = dsv)
                     .GenerateList();

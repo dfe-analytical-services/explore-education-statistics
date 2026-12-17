@@ -17,17 +17,14 @@ public static class StartupSecurityConfiguration
 
         services
             .AddAuthorizationBuilder()
-            .AddPolicy(
-                PublicDataSecurityPolicies.CanViewDataSet.ToString(),
-                policy => policy.Requirements.Add(new ViewDataSetRequirement())
+            .AddPolicy(PublicDataSecurityPolicies.CanViewDataSet.ToString(), policy =>
+                policy.Requirements.Add(new ViewDataSetRequirement())
             )
-            .AddPolicy(
-                PublicDataSecurityPolicies.CanQueryDataSetVersion.ToString(),
-                policy => policy.Requirements.Add(new QueryDataSetVersionRequirement())
+            .AddPolicy(PublicDataSecurityPolicies.CanQueryDataSetVersion.ToString(), policy =>
+                policy.Requirements.Add(new QueryDataSetVersionRequirement())
             )
-            .AddPolicy(
-                PublicDataSecurityPolicies.CanViewDataSetVersion.ToString(),
-                policy => policy.Requirements.Add(new ViewDataSetVersionRequirement())
+            .AddPolicy(PublicDataSecurityPolicies.CanViewDataSetVersion.ToString(), policy =>
+                policy.Requirements.Add(new ViewDataSetVersionRequirement())
             );
 
         services.AddScoped<IUserService, UserService>();

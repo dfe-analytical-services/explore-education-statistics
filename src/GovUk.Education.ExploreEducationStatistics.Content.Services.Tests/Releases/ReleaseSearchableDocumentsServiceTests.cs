@@ -7,6 +7,7 @@ using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Content.Services.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Content.Services.Releases;
+using GovUk.Education.ExploreEducationStatistics.Content.Services.Releases.Dtos;
 using Xunit;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Utils.ContentDbUtils;
 
@@ -155,18 +156,17 @@ public abstract class ReleaseSearchableDocumentsServiceTests
                 // Assert
                 var result = outcome.AssertRight();
 
-                var expectedOrganisations = releaseVersion.PublishingOrganisations.OrderBy(o => o.Title).ToArray();
+                var expectedOrganisations = releaseVersion
+                    .PublishingOrganisations.OrderBy(o => o.Title, StringComparer.InvariantCulture)
+                    .ToArray();
 
                 Assert.Equal(expectedOrganisations.Length, result.PublishingOrganisations.Length);
-                Assert.All(
-                    expectedOrganisations,
-                    (expectedOrganisation, index) =>
-                    {
-                        var actualOrganisation = result.PublishingOrganisations[index];
-                        Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
-                        Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
-                    }
-                );
+                Assert.All(expectedOrganisations, (expectedOrganisation, index) =>
+                {
+                    var actualOrganisation = result.PublishingOrganisations[index];
+                    Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
+                    Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
+                });
             }
         }
 
@@ -736,6 +736,266 @@ public abstract class ReleaseSearchableDocumentsServiceTests
                     .Zip(actualList, (expected, actual) => (Action)(() => Assert.Equal(expected, actual)))
                     .ToArray(),
             ];
+        }
+    }
+
+    public class GetReleaseSearchableDocumentPublicationsTests : ReleaseSearchableDocumentsServiceTests
+    {
+        [Fact]
+        public async Task WhenPublicationsArePublished_ReturnsPublicationsInSlugOrder()
+        {
+            // Arrange
+            Publication publicationB = _dataFixture
+                .DefaultPublication()
+                .WithSlug("publication-b")
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            // The latest release of this publication is the published one with the latest year
+            Publication publicationC = _dataFixture
+                .DefaultPublication()
+                .WithSlug("publication-c")
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithReleases(_ =>
+                    [
+                        _dataFixture.DefaultRelease(publishedVersions: 1, draftVersion: true, year: 2020),
+                        _dataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true, year: 2022),
+                        _dataFixture.DefaultRelease(publishedVersions: 2, year: 2021),
+                    ]
+                );
+
+            Publication publicationA = _dataFixture
+                .DefaultPublication()
+                .WithSlug("publication-a")
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            var contextId = await SeedDatabase([publicationB, publicationC, publicationA]);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId);
+
+            // Assert
+            ReleaseSearchableDocumentPublicationDto[] expected =
+            [
+                new()
+                {
+                    PublicationId = publicationA.Id,
+                    PublicationSlug = "publication-a",
+                    LatestReleaseSlug = publicationA.Releases[0].Slug,
+                },
+                new()
+                {
+                    PublicationId = publicationB.Id,
+                    PublicationSlug = "publication-b",
+                    LatestReleaseSlug = publicationB.Releases[0].Slug,
+                },
+                new()
+                {
+                    PublicationId = publicationC.Id,
+                    PublicationSlug = "publication-c",
+                    LatestReleaseSlug = publicationC.Releases[2].Slug,
+                },
+            ];
+
+            Assert.Equal(expected, actual);
+        }
+
+        [Fact]
+        public async Task WhenSomePublicationsAreUnpublished_ReturnsOnlyPublishedPublications()
+        {
+            // Arrange
+            Publication publishedPublication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            Publication unpublishedPublication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true)]);
+
+            Publication publicationWithoutReleases = _dataFixture
+                .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme());
+
+            var contextId = await SeedDatabase([
+                publishedPublication,
+                unpublishedPublication,
+                publicationWithoutReleases,
+            ]);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId);
+
+            // Assert
+            var actualPublication = Assert.Single(actual);
+            Assert.Equal(publishedPublication.Id, actualPublication.PublicationId);
+        }
+
+        [Fact]
+        public async Task WhenSomePublicationsAreSuperseded_ReturnsOnlyPublicationsNotSupersededByAPublishedPublication()
+        {
+            // Arrange
+            Publication publishedSupersedingPublication = _dataFixture
+                .DefaultPublication()
+                .WithSlug("published-superseding-publication")
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            Publication unpublishedSupersedingPublication = _dataFixture
+                .DefaultPublication()
+                .WithSlug("unpublished-superseding-publication")
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true)]);
+
+            // Archived, because the publication superseding it is published
+            Publication supersededPublication = _dataFixture
+                .DefaultPublication()
+                .WithSlug("superseded-publication")
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithSupersededBy(publishedSupersedingPublication)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            // Not archived yet, because the publication superseding it is not published
+            Publication publicationWithUnpublishedSuperseding = _dataFixture
+                .DefaultPublication()
+                .WithSlug("publication-with-unpublished-superseding")
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithSupersededBy(unpublishedSupersedingPublication)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            var contextId = await SeedDatabase([
+                publishedSupersedingPublication,
+                unpublishedSupersedingPublication,
+                supersededPublication,
+                publicationWithUnpublishedSuperseding,
+            ]);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId);
+
+            // Assert
+            Assert.Equal(
+                [publicationWithUnpublishedSuperseding.Id, publishedSupersedingPublication.Id],
+                actual.Select(p => p.PublicationId)
+            );
+        }
+
+        [Fact]
+        public async Task WhenPublicationsAreSupersededByTheSamePublishedPublication_ReturnsTheSupersedingPublicationOnce()
+        {
+            // Arrange
+            Publication supersedingPublication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            Publication supersededPublication1 = _dataFixture
+                .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithSupersededBy(supersedingPublication)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            Publication supersededPublication2 = _dataFixture
+                .DefaultPublication()
+                .WithTheme(_dataFixture.DefaultTheme())
+                .WithSupersededBy(supersedingPublication)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            var contextId = await SeedDatabase([
+                supersedingPublication,
+                supersededPublication1,
+                supersededPublication2,
+            ]);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId);
+
+            // Assert
+            var actualPublication = Assert.Single(actual);
+            Assert.Equal(supersedingPublication.Id, actualPublication.PublicationId);
+        }
+
+        [Fact]
+        public async Task WhenThemeIdIsProvided_ReturnsOnlyPublishedPublicationsOfThatTheme()
+        {
+            // Arrange
+            var (theme, otherTheme) = _dataFixture.DefaultTheme().GenerateTuple2();
+
+            Publication publicationB = _dataFixture
+                .DefaultPublication()
+                .WithSlug("publication-b")
+                .WithTheme(theme)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            Publication publicationA = _dataFixture
+                .DefaultPublication()
+                .WithSlug("publication-a")
+                .WithTheme(theme)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            Publication unpublishedPublication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(theme)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true)]);
+
+            Publication supersededPublication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(theme)
+                .WithSupersededBy(publicationA)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            Publication otherThemePublication = _dataFixture
+                .DefaultPublication()
+                .WithTheme(otherTheme)
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
+
+            var contextId = await SeedDatabase([
+                publicationB,
+                publicationA,
+                unpublishedPublication,
+                supersededPublication,
+                otherThemePublication,
+            ]);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId, theme.Id);
+
+            // Assert
+            Assert.Equal([publicationA.Id, publicationB.Id], actual.Select(p => p.PublicationId));
+        }
+
+        [Fact]
+        public async Task WhenNoPublications_ReturnsEmpty()
+        {
+            // Arrange
+            var contextId = await SeedDatabase([]);
+
+            // Act
+            var actual = await GetReleaseSearchableDocumentPublications(contextId);
+
+            // Assert
+            Assert.Empty(actual);
+        }
+
+        private static async Task<string> SeedDatabase(IEnumerable<Publication> publications)
+        {
+            var contextId = Guid.NewGuid().ToString();
+            await using var context = InMemoryContentDbContext(contextId);
+            context.Publications.AddRange(publications);
+            await context.SaveChangesAsync();
+            return contextId;
+        }
+
+        private static async Task<ReleaseSearchableDocumentPublicationDto[]> GetReleaseSearchableDocumentPublications(
+            string contextId,
+            Guid? themeId = null
+        )
+        {
+            await using var context = InMemoryContentDbContext(contextId);
+            var sut = BuildService(context);
+            return await sut.GetReleaseSearchableDocumentPublications(themeId);
         }
     }
 

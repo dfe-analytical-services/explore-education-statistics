@@ -16,7 +16,7 @@ public class FullDataSetDocumentResetter(
 
         // Get the publications which have data set documents before deleting anything, so that a failure to get them
         // does not leave an empty container with nothing queued to fill it again
-        var publications = await contentApiClient.GetDataSetDocumentPublications(cancellationToken);
+        var publications = await contentApiClient.GetDataSetDocumentPublications(cancellationToken: cancellationToken);
 
         // Delete all data set documents
         var removed = await dataSetDocumentRemover.RemoveAllDataSetDocuments(cancellationToken);

@@ -76,6 +76,7 @@ public class ReleaseRolloverServicePermissionTests
             context: context ?? Mock.Of<ContentDbContext>(),
             statisticsDbContext: Mock.Of<StatisticsDbContext>(),
             footnoteRepository: Mock.Of<IFootnoteRepository>(Strict),
+            rolloverReviewService: Mock.Of<IRolloverReviewService>(Strict),
             userService: userService,
             releaseVersionService: releaseVersionService ?? Mock.Of<IReleaseVersionService>(Strict),
             guidGenerator: new SequentialGuidGenerator(),

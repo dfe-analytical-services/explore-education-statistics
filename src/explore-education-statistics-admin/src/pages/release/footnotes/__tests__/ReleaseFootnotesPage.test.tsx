@@ -1,3 +1,5 @@
+import { testRelease } from '@admin/pages/release/__data__/testRelease';
+import { ReleaseVersionContextProvider } from '@admin/pages/release/contexts/ReleaseVersionContext';
 import ReleaseFootnotesPage from '@admin/pages/release/footnotes/ReleaseFootnotesPage';
 import { releaseFootnotesRoute } from '@admin/routes/releaseRoutes';
 import _footnoteService, {
@@ -5,7 +7,8 @@ import _footnoteService, {
   FootnoteMeta,
 } from '@admin/services/footnoteService';
 import _permissionService from '@admin/services/permissionService';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import render from '@common-test/render';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { generatePath } from 'react-router';
@@ -187,6 +190,97 @@ describe('ReleaseFootnotesPage', () => {
     });
   });
 
+  describe('rollover status', () => {
+    test('shows each footnote’s status, and only a link to its data files when they are pending', async () => {
+      permissionService.canUpdateRelease.mockResolvedValue(true);
+      footnoteService.getFootnoteMeta.mockResolvedValue(testFootnoteMeta);
+      footnoteService.getFootnotes.mockResolvedValue([
+        {
+          ...testFootnotes[0],
+          rolloverStatus: {
+            status: 'DataFilePending',
+            pendingDataFileIds: ['file-1', 'file-2'],
+          },
+        },
+        {
+          ...testFootnotes[1],
+          rolloverStatus: {
+            status: 'ValidationRequired',
+            pendingDataFileIds: [],
+          },
+        },
+        testFootnotes[2],
+      ]);
+      renderPage();
+
+      const pendingFootnote = await screen.findByTestId(
+        'Footnote - Footnote 1 content',
+      );
+      expect(
+        within(pendingFootnote).getByText('Data file pending'),
+      ).toBeInTheDocument();
+      expect(
+        within(pendingFootnote).getByRole('link', {
+          name: 'Validate data file',
+        }),
+      ).toHaveAttribute(
+        'href',
+        '/publication/publication-1/release/release-1/data?highlightDataFile=file-1,file-2#data-uploads',
+      );
+      expect(
+        within(pendingFootnote).queryByRole('link', { name: 'Edit footnote' }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(pendingFootnote).queryByRole('button', {
+          name: 'Delete footnote',
+        }),
+      ).not.toBeInTheDocument();
+      expect(pendingFootnote).not.toHaveClass('validationRequired');
+
+      const validationRequiredFootnote = screen.getByTestId(
+        'Footnote - Footnote 2 content',
+      );
+      expect(
+        within(validationRequiredFootnote).getByText('Validation required'),
+      ).toBeInTheDocument();
+      expect(
+        within(validationRequiredFootnote).getByRole('link', {
+          name: 'Edit footnote',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        within(validationRequiredFootnote).getByRole('button', {
+          name: 'Delete footnote',
+        }),
+      ).toBeInTheDocument();
+      expect(validationRequiredFootnote).toHaveClass('validationRequired');
+
+      const notRolledOverFootnote = screen.getByTestId(
+        'Footnote - Footnote 3 content',
+      );
+      expect(
+        within(notRolledOverFootnote).queryByText('Data file pending'),
+      ).not.toBeInTheDocument();
+      expect(
+        within(notRolledOverFootnote).queryByText('Validation required'),
+      ).not.toBeInTheDocument();
+      expect(notRolledOverFootnote).not.toHaveClass('validationRequired');
+    });
+
+    test('does not add the status layout when no footnote has a status', async () => {
+      permissionService.canUpdateRelease.mockResolvedValue(true);
+      footnoteService.getFootnoteMeta.mockResolvedValue(testFootnoteMeta);
+      footnoteService.getFootnotes.mockResolvedValue(testFootnotes);
+      renderPage();
+
+      const footnote = await screen.findByTestId(
+        'Footnote - Footnote 1 content',
+      );
+      expect(footnote).not.toHaveClass('rolloverItem');
+      expect(footnote).not.toHaveClass('row');
+    });
+  });
+
   test('renders correctly without footnotes', async () => {
     permissionService.canUpdateRelease.mockResolvedValue(true);
     footnoteService.getFootnoteMeta.mockResolvedValue(testFootnoteMeta);
@@ -286,7 +380,9 @@ function renderPage() {
       initialUrl={path}
       route={releaseFootnotesRoute.fullPath}
     >
-      <ReleaseFootnotesPage />
+      <ReleaseVersionContextProvider releaseVersion={testRelease}>
+        <ReleaseFootnotesPage />
+      </ReleaseVersionContextProvider>
     </TestRouterRenderer>,
   );
 }

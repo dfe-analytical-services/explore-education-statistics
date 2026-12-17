@@ -166,9 +166,8 @@ public class PermalinkCsvMetaServiceTests
         var locations = _fixture
             .DefaultLocation()
             .ForRange(..2, l => l.SetPresetRegion().SetGeographicLevel(GeographicLevel.Region))
-            .ForRange(
-                2..4,
-                l => l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
+            .ForRange(2..4, l =>
+                l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
             )
             .GenerateList();
 

@@ -35,8 +35,7 @@ public record ReleaseSearchableDocumentDto
             PublicationSlug = releaseVersion.Release.Publication.Slug,
             Summary = releaseVersion.Release.Publication.Summary,
             PublicationTitle = releaseVersion.Release.Publication.Title,
-            Published =
-                releaseVersion.PublishedDisplayDate
+            Published = releaseVersion.PublishedDisplayDate
                 ?? throw new ArgumentException(
                     $"Release version {releaseVersion.Id} must have a published date",
                     nameof(releaseVersion)

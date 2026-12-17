@@ -36,15 +36,11 @@ public static class LocationOptionMetaGeneratorExtensions
         this InstanceSetters<TOptionMeta> setters,
         Expression<Func<TOptionMeta, string?>> property
     )
-        where TOptionMeta : LocationOptionMeta =>
-        setters.Set(
-            property,
-            (faker, _, context) =>
-            {
-                var index = setters.GetDisplayIndex(context, faker);
-                return $"Option {index} {PropertyName.For(property)}";
-            }
-        );
+        where TOptionMeta : LocationOptionMeta => setters.Set(property, (faker, _, context) =>
+        {
+            var index = setters.GetDisplayIndex(context, faker);
+            return $"Option {index} {PropertyName.For(property)}";
+        });
 
     private static InstanceSetters<TOptionMeta> SetId<TOptionMeta>(this InstanceSetters<TOptionMeta> setters, int id)
         where TOptionMeta : LocationOptionMeta => setters.Set(m => m.Id, id);

@@ -1,0 +1,11 @@
+@use '~govuk-frontend/dist/govuk/base' as *;
+
+// Every row gets the border so that rows line up whether or not theirs is
+// coloured in.
+.row {
+  border-left: 5px solid transparent;
+}
+
+.validationRequired {
+  border-left-color: govuk-colour('magenta', $variant: 'primary');
+}

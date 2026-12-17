@@ -99,15 +99,12 @@ public abstract class StatisticsDbDataSetTests
                 VerifyAllMocks(observationService);
 
                 Assert.Equal(2, result.Count);
-                Assert.All(
-                    result,
-                    observation =>
-                    {
-                        Assert.Contains(observation.Id, matchedObservations.Select(o => o.Id));
-                        Assert.Equal(location.Id, observation.Location.Id);
-                        Assert.Equal(2, observation.FilterItems.Count);
-                    }
-                );
+                Assert.All(result, observation =>
+                {
+                    Assert.Contains(observation.Id, matchedObservations.Select(o => o.Id));
+                    Assert.Equal(location.Id, observation.Location.Id);
+                    Assert.Equal(2, observation.FilterItems.Count);
+                });
             }
         }
     }
@@ -635,14 +632,11 @@ public abstract class StatisticsDbDataSetTests
                 var result = await dataSet.ListFilters();
 
                 Assert.Equal(2, result.Count);
-                Assert.All(
-                    result,
-                    filter =>
-                    {
-                        Assert.Contains(filter.Id, subject.Filters.Select(f => f.Id));
-                        Assert.Empty(filter.FilterGroups);
-                    }
-                );
+                Assert.All(result, filter =>
+                {
+                    Assert.Contains(filter.Id, subject.Filters.Select(f => f.Id));
+                    Assert.Empty(filter.FilterGroups);
+                });
             }
         }
 
@@ -672,15 +666,12 @@ public abstract class StatisticsDbDataSetTests
                 var result = await dataSet.ListFilters(includeItems: true);
 
                 Assert.Equal(2, result.Count);
-                Assert.All(
-                    result,
-                    filter =>
-                    {
-                        Assert.Contains(filter.Id, subject.Filters.Select(f => f.Id));
-                        Assert.Equal(2, filter.FilterGroups.Count);
-                        Assert.All(filter.FilterGroups, fg => Assert.Equal(2, fg.FilterItems.Count));
-                    }
-                );
+                Assert.All(result, filter =>
+                {
+                    Assert.Contains(filter.Id, subject.Filters.Select(f => f.Id));
+                    Assert.Equal(2, filter.FilterGroups.Count);
+                    Assert.All(filter.FilterGroups, fg => Assert.Equal(2, fg.FilterItems.Count));
+                });
             }
         }
     }
@@ -713,14 +704,11 @@ public abstract class StatisticsDbDataSetTests
                 var result = await dataSet.ListIndicatorGroups();
 
                 Assert.Equal(2, result.Count);
-                Assert.All(
-                    result,
-                    indicatorGroup =>
-                    {
-                        Assert.Contains(indicatorGroup.Id, subject.IndicatorGroups.Select(ig => ig.Id));
-                        Assert.Equal(2, indicatorGroup.Indicators.Count);
-                    }
-                );
+                Assert.All(result, indicatorGroup =>
+                {
+                    Assert.Contains(indicatorGroup.Id, subject.IndicatorGroups.Select(ig => ig.Id));
+                    Assert.Equal(2, indicatorGroup.Indicators.Count);
+                });
             }
         }
     }

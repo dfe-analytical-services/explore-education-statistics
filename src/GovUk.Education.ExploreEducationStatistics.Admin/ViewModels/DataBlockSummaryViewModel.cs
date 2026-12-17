@@ -22,4 +22,6 @@ public record DataBlockSummaryViewModel
     public required bool InContent { get; init; }
 
     public required int ChartsCount { get; init; }
+
+    public RolloverItemStatusViewModel? RolloverStatus { get; init; }
 }

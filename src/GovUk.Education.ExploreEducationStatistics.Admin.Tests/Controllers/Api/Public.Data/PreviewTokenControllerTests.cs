@@ -152,8 +152,7 @@ public abstract class PreviewTokenControllerTests(PreviewTokenControllerTestsFix
 
             var expectedActivates = suppliedActivates ?? viewModel.Created;
 
-            var expectedExpires =
-                suppliedExpires // The supplied expires value
+            var expectedExpires = suppliedExpires // The supplied expires value
                 ?? suppliedActivates?.AddDays(7).GetUkEndOfDayUtc() // otherwise 7 days after activates if that has a supplied value
                 ?? DateTimeOffset.UtcNow.AddDays(7).GetUkEndOfDayUtc(); // otherwise 7 days from now
 

@@ -4,6 +4,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Requests;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Cache;
+using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Chart;
 using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
@@ -25,6 +26,7 @@ using static GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.Map
 using static GovUk.Education.ExploreEducationStatistics.Common.Services.CollectionUtils;
 using static GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils.MockUtils;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Utils.ContentDbUtils;
+using static GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Utils.StatisticsDbUtils;
 using static Moq.MockBehavior;
 using File = GovUk.Education.ExploreEducationStatistics.Content.Model.File;
 
@@ -590,6 +592,72 @@ public class DataBlockServiceTests
     }
 
     [Fact]
+    public async Task List_IncludesRolloverStatus()
+    {
+        ReleaseVersion releaseVersion = _fixture.DefaultReleaseVersion().WithRelease(_fixture.DefaultRelease());
+
+        var subjectId = Guid.NewGuid();
+
+        ReleaseFile dataReleaseFile = _fixture
+            .DefaultReleaseFile()
+            .WithReleaseVersion(releaseVersion)
+            .WithFile(_fixture.DefaultFile().WithType(FileType.Data).WithSubjectId(subjectId));
+
+        var rolledOverDataBlockVersion = new DataBlockVersion
+        {
+            Id = Guid.NewGuid(),
+            Query = new FullTableQuery { SubjectId = subjectId },
+            ReleaseVersion = releaseVersion,
+        };
+
+        var otherDataBlockVersion = new DataBlockVersion
+        {
+            Id = Guid.NewGuid(),
+            Query = new FullTableQuery { SubjectId = subjectId },
+            ReleaseVersion = releaseVersion,
+        };
+
+        var rolloverStatus = new RolloverItemStatusViewModel
+        {
+            Status = RolloverDependentStatus.DataFilePending,
+            PendingDataFileIds = [dataReleaseFile.FileId],
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            await context.AddRangeAsync(rolledOverDataBlockVersion, otherDataBlockVersion);
+            await context.ReleaseFiles.AddAsync(dataReleaseFile);
+            await context.SaveChangesAsync();
+        }
+
+        var rolloverDependentsService = new Mock<IRolloverDependentsService>(Strict);
+
+        rolloverDependentsService
+            .Setup(s => s.GetStatuses(releaseVersion.Id, RolloverReviewItemType.DataBlock))
+            .ReturnsAsync(
+                new Dictionary<Guid, RolloverItemStatusViewModel> { { rolledOverDataBlockVersion.Id, rolloverStatus } }
+            );
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var service = BuildDataBlockService(context, rolloverDependentsService: rolloverDependentsService.Object);
+            var result = await service.List(releaseVersion.Id);
+
+            VerifyAllMocks(rolloverDependentsService);
+
+            var listResult = result.AssertRight();
+
+            Assert.Equal(
+                rolloverStatus,
+                listResult.Single(block => block.Id == rolledOverDataBlockVersion.Id).RolloverStatus
+            );
+            Assert.Null(listResult.Single(block => block.Id == otherDataBlockVersion.Id).RolloverStatus);
+        }
+    }
+
+    [Fact]
     public async Task List_FiltersUnrelated()
     {
         ReleaseVersion releaseVersion = _fixture.DefaultReleaseVersion().WithRelease(_fixture.DefaultRelease());
@@ -960,6 +1028,13 @@ public class DataBlockServiceTests
 
         var file = new File { Id = fileId, Filename = "test-infographic.jpg" };
 
+        var otherDataBlockReviewItem = new RolloverReviewItem
+        {
+            ReleaseVersionId = releaseVersion.Id,
+            ItemType = RolloverReviewItemType.DataBlock,
+            ItemId = Guid.NewGuid(),
+        };
+
         var contextId = Guid.NewGuid().ToString();
 
         await using (var context = InMemoryContentDbContext(contextId))
@@ -967,6 +1042,15 @@ public class DataBlockServiceTests
             await context.AddAsync(dataBlock);
             await context.AddAsync(file);
             context.DataBlockVersionLinks.Add(BuildDataBlockVersionLink(dataBlock.LatestDraftVersion!, releaseVersion));
+            context.RolloverReviewItems.AddRange(
+                new RolloverReviewItem
+                {
+                    ReleaseVersionId = releaseVersion.Id,
+                    ItemType = RolloverReviewItemType.DataBlock,
+                    ItemId = dataBlockVersion.Id,
+                },
+                otherDataBlockReviewItem
+            );
             await context.SaveChangesAsync();
         }
 
@@ -1020,6 +1104,9 @@ public class DataBlockServiceTests
             Assert.Empty(context.DataBlocks.ToList());
             Assert.Empty(context.FeaturedTables.ToList());
             Assert.Empty(context.KeyStatistics.ToList());
+
+            // Only the deleted data block's rollover review item is removed.
+            Assert.Equal(otherDataBlockReviewItem.Id, Assert.Single(context.RolloverReviewItems).Id);
         }
     }
 
@@ -2219,7 +2306,9 @@ public class DataBlockServiceTests
         IReleaseFileService? releaseFileService = null,
         IUserService? userService = null,
         IPrivateBlobCacheService? privateCacheService = null,
-        ICacheKeyService? cacheKeyService = null
+        ICacheKeyService? cacheKeyService = null,
+        IRolloverReviewService? rolloverReviewService = null,
+        IRolloverDependentsService? rolloverDependentsService = null
     )
     {
         var service = new DataBlockService(
@@ -2229,7 +2318,14 @@ public class DataBlockServiceTests
             userService ?? AlwaysTrueUserService().Object,
             AdminMapper(),
             privateCacheService ?? Mock.Of<IPrivateBlobCacheService>(Strict),
-            cacheKeyService ?? Mock.Of<ICacheKeyService>(Strict)
+            cacheKeyService ?? Mock.Of<ICacheKeyService>(Strict),
+            rolloverReviewService ?? new RolloverReviewService(contentDbContext),
+            rolloverDependentsService
+                ?? new RolloverDependentsService(
+                    contentDbContext,
+                    InMemoryStatisticsDbContext(),
+                    new RolloverReviewService(contentDbContext)
+                )
         );
 
         return service;

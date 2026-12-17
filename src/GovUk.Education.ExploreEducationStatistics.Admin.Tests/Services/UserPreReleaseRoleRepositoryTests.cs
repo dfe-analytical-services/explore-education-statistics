@@ -216,15 +216,12 @@ public abstract class UserPreReleaseRoleRepositoryTests
                 // Should only have created 5 new roles, as the others already existed
                 Assert.Equal(5, results.Count);
 
-                Assert.All(
-                    results,
-                    uprr =>
-                    {
-                        Assert.Equal(newRolesCreatedDate, uprr.Created);
-                        Assert.Equal(createdBy.Id, uprr.CreatedById);
-                        Assert.Null(uprr.EmailSent);
-                    }
-                );
+                Assert.All(results, uprr =>
+                {
+                    Assert.Equal(newRolesCreatedDate, uprr.Created);
+                    Assert.Equal(createdBy.Id, uprr.CreatedById);
+                    Assert.Null(uprr.EmailSent);
+                });
 
                 var resultsUserIdReleaseVersionIdPairs = results
                     .Select(uprr => (uprr.UserId, uprr.ReleaseVersionId))
@@ -251,14 +248,11 @@ public abstract class UserPreReleaseRoleRepositoryTests
                 // The existing roles should be unchanged
                 Assert.Equal(9, userPreReleaseRoles.Count);
 
-                Assert.All(
-                    userPreReleaseRoles,
-                    uprr =>
-                    {
-                        Assert.Equal(createdBy.Id, uprr.CreatedById);
-                        Assert.Null(uprr.EmailSent);
-                    }
-                );
+                Assert.All(userPreReleaseRoles, uprr =>
+                {
+                    Assert.Equal(createdBy.Id, uprr.CreatedById);
+                    Assert.Null(uprr.EmailSent);
+                });
 
                 var actualPreReleaseRoles = userPreReleaseRoles
                     .Select(uprr => (uprr.UserId, uprr.ReleaseVersionId, uprr.Created))
@@ -728,17 +722,13 @@ public abstract class UserPreReleaseRoleRepositoryTests
                 .ForIndex(2, s => s.SetUser(user2).SetReleaseVersion(releaseVersion1))
                 .ForIndex(3, s => s.SetUser(user2).SetReleaseVersion(releaseVersion2))
                 // Adding an additional role that should be left untouched by the removals
-                .ForIndex(
-                    4,
-                    s =>
-                        s.SetUser(_fixture.DefaultUser())
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(4, s =>
+                    s.SetUser(_fixture.DefaultUser())
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 .GenerateList(5);
 
@@ -1102,17 +1092,13 @@ public abstract class UserPreReleaseRoleRepositoryTests
             var userPreReleaseRoles = _fixture
                 .DefaultUserPreReleaseRole()
                 // TARGET ACTIVE user but DIFFERENT release version
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(targetActiveUser)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT ACTIVE user
                 .ForIndex(1, s => s.SetUser(_fixture.DefaultUser()).SetReleaseVersion(targetReleaseVersion))
@@ -1243,22 +1229,17 @@ public abstract class UserPreReleaseRoleRepositoryTests
             var userPreReleaseRoles = _fixture
                 .DefaultUserPreReleaseRole()
                 // TARGET PENDING user invite + role but DIFFERENT release version
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication + role but DIFFERENT PENDING user invite
-                .ForIndex(
-                    1,
-                    s => s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
+                .ForIndex(1, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
                 )
                 .GenerateList(2);
 
@@ -1389,37 +1370,28 @@ public abstract class UserPreReleaseRoleRepositoryTests
             var userPreReleaseRoles = _fixture
                 .DefaultUserPreReleaseRole()
                 // TARGET ACTIVE user but DIFFERENT release version
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(targetActiveUser)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT ACTIVE user
                 .ForIndex(1, s => s.SetUser(_fixture.DefaultUser()).SetReleaseVersion(targetReleaseVersion))
                 // TARGET PENDING user invite but DIFFERENT release version
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(2, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT PENDING user invite
-                .ForIndex(
-                    3,
-                    s => s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
+                .ForIndex(3, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
                 )
                 .GenerateList(4);
 
@@ -1502,68 +1474,50 @@ public abstract class UserPreReleaseRoleRepositoryTests
             var userPreReleaseRoles = _fixture
                 .DefaultUserPreReleaseRole()
                 // TARGET ACTIVE user but DIFFERENT release version
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(targetActiveUser)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT ACTIVE user
                 .ForIndex(1, s => s.SetUser(_fixture.DefaultUser()).SetReleaseVersion(targetReleaseVersion))
                 // TARGET PENDING user invite but DIFFERENT release version
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(2, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT PENDING user invite
-                .ForIndex(
-                    3,
-                    s => s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
+                .ForIndex(3, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
                 )
                 // TARGET EXPIRED user invite but DIFFERENT release version
-                .ForIndex(
-                    4,
-                    s =>
-                        s.SetUser(targetUserWithExpiredInvite)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(4, s =>
+                    s.SetUser(targetUserWithExpiredInvite)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT EXPIRED user invite
-                .ForIndex(
-                    5,
-                    s => s.SetUser(_fixture.DefaultUserWithExpiredInvite()).SetReleaseVersion(targetReleaseVersion)
+                .ForIndex(5, s =>
+                    s.SetUser(_fixture.DefaultUserWithExpiredInvite()).SetReleaseVersion(targetReleaseVersion)
                 )
                 // TARGET SOFT DELETED user but DIFFERENT release version
-                .ForIndex(
-                    6,
-                    s =>
-                        s.SetUser(targetSoftDeletedUser)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(6, s =>
+                    s.SetUser(targetSoftDeletedUser)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT SOFT DELETED user
                 .ForIndex(7, s => s.SetUser(_fixture.DefaultSoftDeletedUser()).SetReleaseVersion(targetReleaseVersion))
@@ -1795,17 +1749,13 @@ public abstract class UserPreReleaseRoleRepositoryTests
             var userPreReleaseRoles = _fixture
                 .DefaultUserPreReleaseRole()
                 // TARGET ACTIVE user but DIFFERENT publication
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(targetActiveUser)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT ACTIVE user
                 .ForIndex(1, s => s.SetUser(_fixture.DefaultUser()).SetReleaseVersion(targetReleaseVersion))
@@ -1937,22 +1887,17 @@ public abstract class UserPreReleaseRoleRepositoryTests
             var userPreReleaseRoles = _fixture
                 .DefaultUserPreReleaseRole()
                 // TARGET PENDING user invite but DIFFERENT publication
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT PENDING user invite
-                .ForIndex(
-                    1,
-                    s => s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
+                .ForIndex(1, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
                 )
                 .GenerateList(2);
 
@@ -2084,37 +2029,28 @@ public abstract class UserPreReleaseRoleRepositoryTests
             var userPreReleaseRoles = _fixture
                 .DefaultUserPreReleaseRole()
                 // TARGET ACTIVE user but DIFFERENT publication
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(targetActiveUser)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT ACTIVE user
                 .ForIndex(1, s => s.SetUser(_fixture.DefaultUser()).SetReleaseVersion(targetReleaseVersion))
                 // TARGET PENDING user invite but DIFFERENT publication
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(2, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT PENDING user invite
-                .ForIndex(
-                    3,
-                    s => s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
+                .ForIndex(3, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
                 )
                 .GenerateList(4);
 
@@ -2197,68 +2133,50 @@ public abstract class UserPreReleaseRoleRepositoryTests
             var userPreReleaseRoles = _fixture
                 .DefaultUserPreReleaseRole()
                 // TARGET ACTIVE user but DIFFERENT publication
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(targetActiveUser)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT ACTIVE user
                 .ForIndex(1, s => s.SetUser(_fixture.DefaultUser()).SetReleaseVersion(targetReleaseVersion))
                 // TARGET PENDING user invite but DIFFERENT publication
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(2, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT PENDING user invite
-                .ForIndex(
-                    3,
-                    s => s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
+                .ForIndex(3, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite()).SetReleaseVersion(targetReleaseVersion)
                 )
                 // TARGET EXPIRED user invite but DIFFERENT publication
-                .ForIndex(
-                    4,
-                    s =>
-                        s.SetUser(targetUserWithExpiredInvite)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(4, s =>
+                    s.SetUser(targetUserWithExpiredInvite)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT EXPIRED user invite
-                .ForIndex(
-                    5,
-                    s => s.SetUser(_fixture.DefaultUserWithExpiredInvite()).SetReleaseVersion(targetReleaseVersion)
+                .ForIndex(5, s =>
+                    s.SetUser(_fixture.DefaultUserWithExpiredInvite()).SetReleaseVersion(targetReleaseVersion)
                 )
                 // TARGET SOFT DELETED user but DIFFERENT publication
-                .ForIndex(
-                    6,
-                    s =>
-                        s.SetUser(targetSoftDeletedUser)
-                            .SetReleaseVersion(
-                                _fixture
-                                    .DefaultReleaseVersion()
-                                    .WithRelease(
-                                        _fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication())
-                                    )
-                            )
+                .ForIndex(6, s =>
+                    s.SetUser(targetSoftDeletedUser)
+                        .SetReleaseVersion(
+                            _fixture
+                                .DefaultReleaseVersion()
+                                .WithRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                        )
                 )
                 // TARGET publication but DIFFERENT SOFT DELETED user
                 .ForIndex(7, s => s.SetUser(_fixture.DefaultSoftDeletedUser()).SetReleaseVersion(targetReleaseVersion))

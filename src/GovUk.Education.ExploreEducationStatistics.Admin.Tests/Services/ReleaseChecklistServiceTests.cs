@@ -654,23 +654,21 @@ public class ReleaseChecklistServiceTests
     {
         return _dataFixture
             .DefaultContentSection()
-            .ForIndex(
-                0,
-                s =>
-                    s.SetContentBlocks([
-                        _dataFixture
-                            .DefaultHtmlBlock()
-                            .WithBody("<div></div>")
-                            .WithComments([
-                                new()
-                                {
-                                    Id = Guid.NewGuid(),
-                                    Content = "Comment 1 Text",
-                                    Resolved = DateTime.UtcNow,
-                                },
-                                new() { Id = Guid.NewGuid(), Content = "Comment 2 Text" },
-                            ]),
-                    ])
+            .ForIndex(0, s =>
+                s.SetContentBlocks([
+                    _dataFixture
+                        .DefaultHtmlBlock()
+                        .WithBody("<div></div>")
+                        .WithComments([
+                            new()
+                            {
+                                Id = Guid.NewGuid(),
+                                Content = "Comment 1 Text",
+                                Resolved = DateTime.UtcNow,
+                            },
+                            new() { Id = Guid.NewGuid(), Content = "Comment 2 Text" },
+                        ]),
+                ])
             )
             .GenerateList();
     }

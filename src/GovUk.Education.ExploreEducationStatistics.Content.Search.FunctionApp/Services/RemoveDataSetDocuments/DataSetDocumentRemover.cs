@@ -64,8 +64,7 @@ internal class DataSetDocumentRemover(IAzureBlobStorageClient azureBlobStorageCl
         // If a file id is specified, construct the blob name directly, rather than listing all blobs in the container.
         if (request.FileId.HasValue)
         {
-            var releaseId =
-                request.ReleaseId
+            var releaseId = request.ReleaseId
                 ?? throw new ArgumentException(
                     "A release id is required to remove the data set document of a data file",
                     nameof(request)

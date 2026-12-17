@@ -122,46 +122,40 @@ public class ReleaseAmendmentServiceTests
             .WithGenericContent(
                 _fixture
                     .DefaultContentSection()
-                    .ForIndex(
-                        0,
-                        s =>
-                            s.SetContentBlocks(
-                                ListOf<ContentBlock>(
-                                    _fixture
-                                        .DefaultHtmlBlock()
-                                        .WithBody("<div></div>")
-                                        .WithComments([
-                                            new() { Id = Guid.NewGuid(), Content = "Comment 1 Text" },
-                                            new() { Id = Guid.NewGuid(), Content = "Comment 2 Text" },
-                                        ]),
-                                    new DataBlockVersionLink
+                    .ForIndex(0, s =>
+                        s.SetContentBlocks(
+                            ListOf<ContentBlock>(
+                                _fixture
+                                    .DefaultHtmlBlock()
+                                    .WithBody("<div></div>")
+                                    .WithComments([
+                                        new() { Id = Guid.NewGuid(), Content = "Comment 1 Text" },
+                                        new() { Id = Guid.NewGuid(), Content = "Comment 2 Text" },
+                                    ]),
+                                new DataBlockVersionLink
+                                {
+                                    Id = dataBlock1.LatestPublishedVersion!.Id,
+                                    DataBlockVersionId = dataBlock1.LatestPublishedVersion!.Id,
+                                    DataBlockVersion = dataBlock1.LatestPublishedVersion!,
+                                    Order = 2,
+                                    Comments = [new() { Id = Guid.NewGuid(), Content = "Data block comment" }],
+                                },
+                                new EmbedBlockLink
+                                {
+                                    Id = Guid.NewGuid(),
+                                    Order = 3,
+                                    EmbedBlock = new EmbedBlock
                                     {
-                                        Id = dataBlock1.LatestPublishedVersion!.Id,
-                                        DataBlockVersionId = dataBlock1.LatestPublishedVersion!.Id,
-                                        DataBlockVersion = dataBlock1.LatestPublishedVersion!,
-                                        Order = 2,
-                                        Comments = [new() { Id = Guid.NewGuid(), Content = "Data block comment" }],
+                                        Title = "Test EmbedBlockTitle",
+                                        Url = "https://www.test.com/embedBlock",
                                     },
-                                    new EmbedBlockLink
-                                    {
-                                        Id = Guid.NewGuid(),
-                                        Order = 3,
-                                        EmbedBlock = new EmbedBlock
-                                        {
-                                            Title = "Test EmbedBlockTitle",
-                                            Url = "https://www.test.com/embedBlock",
-                                        },
-                                        Comments = [new() { Id = Guid.NewGuid(), Content = "Embed block comment" }],
-                                    }
-                                )
+                                    Comments = [new() { Id = Guid.NewGuid(), Content = "Embed block comment" }],
+                                }
                             )
+                        )
                     )
-                    .ForIndex(
-                        1,
-                        s =>
-                            s.SetContentBlocks(
-                                ListOf<ContentBlock>(_fixture.DefaultHtmlBlock().WithBody("<div></div>"))
-                            )
+                    .ForIndex(1, s =>
+                        s.SetContentBlocks(ListOf<ContentBlock>(_fixture.DefaultHtmlBlock().WithBody("<div></div>")))
                     )
                     .GenerateList()
             )
@@ -662,21 +656,18 @@ public class ReleaseAmendmentServiceTests
             .WithGenericContent(
                 _fixture
                     .DefaultContentSection()
-                    .ForIndex(
-                        0,
-                        section =>
-                            section.SetContentBlocks(
-                                _fixture
-                                    .DefaultHtmlBlock()
-                                    .ForIndex(0, block => block.SetBody(htmlBlock1Body))
-                                    .ForIndex(1, block => block.SetBody(htmlBlock2Body))
-                                    .GenerateList()
-                            )
+                    .ForIndex(0, section =>
+                        section.SetContentBlocks(
+                            _fixture
+                                .DefaultHtmlBlock()
+                                .ForIndex(0, block => block.SetBody(htmlBlock1Body))
+                                .ForIndex(1, block => block.SetBody(htmlBlock2Body))
+                                .GenerateList()
+                        )
                     )
                     // Test that we are filtering comments across multiple sections.
-                    .ForIndex(
-                        1,
-                        s => s.SetContentBlocks(_fixture.DefaultHtmlBlock().WithBody(htmlBlock3Body).Generate(1))
+                    .ForIndex(1, s =>
+                        s.SetContentBlocks(_fixture.DefaultHtmlBlock().WithBody(htmlBlock3Body).Generate(1))
                     )
                     .GenerateList()
             );
@@ -807,14 +798,12 @@ public class ReleaseAmendmentServiceTests
         var footnotes = _fixture
             .DefaultFootnote()
             .WithReleaseVersion(originalStatsReleaseVersion)
-            .ForIndex(
-                0,
-                s =>
-                    s.SetSubjects(ListOf(releaseSubject.Subject))
-                        .SetFilters(releaseSubject.Subject.Filters)
-                        .SetFilterGroups(releaseSubject.Subject.Filters[0].FilterGroups)
-                        .SetFilterItems(releaseSubject.Subject.Filters[0].FilterGroups[0].FilterItems)
-                        .SetIndicators(releaseSubject.Subject.IndicatorGroups[0].Indicators)
+            .ForIndex(0, s =>
+                s.SetSubjects(ListOf(releaseSubject.Subject))
+                    .SetFilters(releaseSubject.Subject.Filters)
+                    .SetFilterGroups(releaseSubject.Subject.Filters[0].FilterGroups)
+                    .SetFilterItems(releaseSubject.Subject.Filters[0].FilterGroups[0].FilterItems)
+                    .SetIndicators(releaseSubject.Subject.IndicatorGroups[0].Indicators)
             )
             .ForIndex(1, s => s.SetSubjects(ListOf(releaseSubject.Subject)))
             .GenerateList();

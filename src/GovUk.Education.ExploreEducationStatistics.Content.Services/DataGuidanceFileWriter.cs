@@ -143,23 +143,20 @@ public class DataGuidanceFileWriter : IDataGuidanceFileWriter
                         await file.WriteLineAsync("Variable names and descriptions for this file are provided below:");
                         await file.WriteLineAsync();
 
-                        var padding = variables.Aggregate(
-                            (Value: 0, Label: 0),
-                            (acc, variable) =>
+                        var padding = variables.Aggregate((Value: 0, Label: 0), (acc, variable) =>
+                        {
+                            if (variable.Value.Length > acc.Value)
                             {
-                                if (variable.Value.Length > acc.Value)
-                                {
-                                    acc.Value = variable.Value.Length;
-                                }
-
-                                if (variable.Label.Length > acc.Label)
-                                {
-                                    acc.Label = variable.Label.Length;
-                                }
-
-                                return acc;
+                                acc.Value = variable.Value.Length;
                             }
-                        );
+
+                            if (variable.Label.Length > acc.Label)
+                            {
+                                acc.Label = variable.Label.Length;
+                            }
+
+                            return acc;
+                        });
 
                         // Adds a table header for variable names/descriptions
                         await file.WriteLineAsync(

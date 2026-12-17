@@ -26,8 +26,8 @@ public class AzureBlobStorageHealthCheckStrategyIntegrationTests
             Microsoft.Extensions.Options.Options.Create(
                 new AppOptions
                 {
-                    SearchStorageConnectionString =
-                        searchStorageConnectionString ?? IntegrationTestStorageAccountConnectionString,
+                    SearchStorageConnectionString = searchStorageConnectionString
+                        ?? IntegrationTestStorageAccountConnectionString,
                     ReleaseDocumentsContainerName = releaseDocumentsContainerName ?? IntegrationTestContainerName,
                     DataSetDocumentsContainerName = dataSetDocumentsContainerName ?? IntegrationTestContainerName,
                 }

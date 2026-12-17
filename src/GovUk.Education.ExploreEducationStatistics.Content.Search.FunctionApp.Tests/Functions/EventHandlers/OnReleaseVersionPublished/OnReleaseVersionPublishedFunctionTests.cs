@@ -226,10 +226,7 @@ public abstract class OnReleaseVersionPublishedFunctionTests
         )
         {
             // Arrange
-            var archivedPayload = payload with
-            {
-                IsPublicationArchived = true,
-            };
+            var archivedPayload = payload with { IsPublicationArchived = true };
 
             // Act
             var response = await PublishEvent(archivedPayload);
@@ -278,10 +275,7 @@ public abstract class OnReleaseVersionPublishedFunctionTests
         )
         {
             // Arrange
-            var archivedPayload = payload with
-            {
-                IsPublicationArchived = true,
-            };
+            var archivedPayload = payload with { IsPublicationArchived = true };
 
             // Act
             var response = await PublishEvent(archivedPayload);

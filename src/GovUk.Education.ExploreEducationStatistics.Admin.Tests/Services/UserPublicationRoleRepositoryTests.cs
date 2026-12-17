@@ -266,16 +266,13 @@ public abstract class UserPublicationRoleRepositoryTests
                 // Should only have created 5 new roles, as the others already existed
                 Assert.Equal(5, results.Count);
 
-                Assert.All(
-                    results,
-                    upr =>
-                    {
-                        Assert.Equal(PublicationRole.Drafter, upr.Role);
-                        Assert.Equal(newRolesCreatedDate, upr.Created);
-                        Assert.Equal(createdBy.Id, upr.CreatedById);
-                        Assert.Null(upr.EmailSent);
-                    }
-                );
+                Assert.All(results, upr =>
+                {
+                    Assert.Equal(PublicationRole.Drafter, upr.Role);
+                    Assert.Equal(newRolesCreatedDate, upr.Created);
+                    Assert.Equal(createdBy.Id, upr.CreatedById);
+                    Assert.Null(upr.EmailSent);
+                });
 
                 var resultsUserPublicationIdPairs = results.Select(upr => (upr.UserId, upr.PublicationId)).ToHashSet();
 
@@ -300,14 +297,11 @@ public abstract class UserPublicationRoleRepositoryTests
                 // The existing roles should be unchanged
                 Assert.Equal(9, userPublicationRoles.Count);
 
-                Assert.All(
-                    userPublicationRoles,
-                    upr =>
-                    {
-                        Assert.Equal(createdBy.Id, upr.CreatedById);
-                        Assert.Null(upr.EmailSent);
-                    }
-                );
+                Assert.All(userPublicationRoles, upr =>
+                {
+                    Assert.Equal(createdBy.Id, upr.CreatedById);
+                    Assert.Null(upr.EmailSent);
+                });
 
                 var actual = userPublicationRoles
                     .Select(upr => (upr.UserId, upr.PublicationId, upr.Role, upr.Created))
@@ -1190,19 +1184,16 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // Target role is for a PENDING User Invite
-                .ForIndex(
-                    0,
-                    s => s.SetUser(targetUserWithPendingInvite).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(0, s =>
+                    s.SetUser(targetUserWithPendingInvite).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // Target role is for an EXPIRED User Invite
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // Target role is for a SOFT DELETED User
-                .ForIndex(
-                    2,
-                    s => s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 .GenerateList(3);
 
@@ -1256,19 +1247,16 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // TARGET ACTIVE user + publication but DIFFERENT role
-                .ForIndex(
-                    0,
-                    s => s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
                 )
                 // TARGET ACTIVE user + role but DIFFERENT publication
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT ACTIVE user
-                .ForIndex(
-                    2,
-                    s => s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 .GenerateList(3);
 
@@ -1346,14 +1334,12 @@ public abstract class UserPublicationRoleRepositoryTests
                 // Target role is for a ACTIVE User
                 .ForIndex(0, s => s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(targetRole))
                 // Target role is for an EXPIRED User Invite
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // Target role is for a SOFT DELETED User
-                .ForIndex(
-                    2,
-                    s => s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 .GenerateList(3);
 
@@ -1407,28 +1393,22 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // TARGET PENDING user invite + publication but DIFFERENT role
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(targetPublication)
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(0, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(targetPublication)
+                        .SetRole(PublicationRole.Approver)
                 )
                 // TARGET PENDING user invite + role but DIFFERENT publication
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(_fixture.DefaultPublication())
-                            .SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(_fixture.DefaultPublication())
+                        .SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT PENDING user invite
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetUser(_fixture.DefaultUserWithPendingInvite())
-                            .SetPublication(targetPublication)
-                            .SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite())
+                        .SetPublication(targetPublication)
+                        .SetRole(targetRole)
                 )
                 .GenerateList(3);
 
@@ -1515,14 +1495,12 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // Target role is for an EXPIRED User Invite
-                .ForIndex(
-                    0,
-                    s => s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(0, s =>
+                    s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // Target role is for a SOFT DELETED User
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 .GenerateList(2);
 
@@ -1569,43 +1547,34 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // TARGET ACTIVE user + publication but DIFFERENT role
-                .ForIndex(
-                    0,
-                    s => s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
                 )
                 // TARGET ACTIVE user + role but DIFFERENT publication
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT ACTIVE user
-                .ForIndex(
-                    2,
-                    s => s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // TARGET PENDING user invite + publication but DIFFERENT role
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(targetPublication)
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(3, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(targetPublication)
+                        .SetRole(PublicationRole.Approver)
                 )
                 // TARGET PENDING user invite + role but DIFFERENT publication
-                .ForIndex(
-                    4,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(_fixture.DefaultPublication())
-                            .SetRole(targetRole)
+                .ForIndex(4, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(_fixture.DefaultPublication())
+                        .SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT PENDING user invite
-                .ForIndex(
-                    5,
-                    s =>
-                        s.SetUser(_fixture.DefaultUserWithPendingInvite())
-                            .SetPublication(targetPublication)
-                            .SetRole(targetRole)
+                .ForIndex(5, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite())
+                        .SetPublication(targetPublication)
+                        .SetRole(targetRole)
                 )
                 .GenerateList(6);
 
@@ -1690,91 +1659,64 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // TARGET ACTIVE user + publication but DIFFERENT role
-                .ForIndex(
-                    0,
-                    s => s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
                 )
                 // TARGET ACTIVE user + role but DIFFERENT publication
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT ACTIVE user
-                .ForIndex(
-                    2,
-                    s => s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // TARGET PENDING user invite + publication but DIFFERENT role
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(targetPublication)
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(3, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(targetPublication)
+                        .SetRole(PublicationRole.Approver)
                 )
                 // TARGET PENDING user invite + role but DIFFERENT publication
-                .ForIndex(
-                    4,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(_fixture.DefaultPublication())
-                            .SetRole(targetRole)
+                .ForIndex(4, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(_fixture.DefaultPublication())
+                        .SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT PENDING user invite
-                .ForIndex(
-                    5,
-                    s =>
-                        s.SetUser(_fixture.DefaultUserWithPendingInvite())
-                            .SetPublication(targetPublication)
-                            .SetRole(targetRole)
+                .ForIndex(5, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite())
+                        .SetPublication(targetPublication)
+                        .SetRole(targetRole)
                 )
                 // TARGET EXPIRED user invite + publication but DIFFERENT role
-                .ForIndex(
-                    6,
-                    s =>
-                        s.SetUser(targetUserWithExpiredInvite)
-                            .SetPublication(targetPublication)
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(6, s =>
+                    s.SetUser(targetUserWithExpiredInvite)
+                        .SetPublication(targetPublication)
+                        .SetRole(PublicationRole.Approver)
                 )
                 // TARGET EXPIRED user invite + role but DIFFERENT publication
-                .ForIndex(
-                    7,
-                    s =>
-                        s.SetUser(targetUserWithExpiredInvite)
-                            .SetPublication(_fixture.DefaultPublication())
-                            .SetRole(targetRole)
+                .ForIndex(7, s =>
+                    s.SetUser(targetUserWithExpiredInvite)
+                        .SetPublication(_fixture.DefaultPublication())
+                        .SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT EXPIRED user invite
-                .ForIndex(
-                    8,
-                    s =>
-                        s.SetUser(_fixture.DefaultUserWithExpiredInvite())
-                            .SetPublication(targetPublication)
-                            .SetRole(targetRole)
+                .ForIndex(8, s =>
+                    s.SetUser(_fixture.DefaultUserWithExpiredInvite())
+                        .SetPublication(targetPublication)
+                        .SetRole(targetRole)
                 )
                 // TARGET SOFT DELETED user + publication but DIFFERENT role
-                .ForIndex(
-                    9,
-                    s =>
-                        s.SetUser(targetSoftDeletedUser)
-                            .SetPublication(targetPublication)
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(9, s =>
+                    s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
                 )
                 // TARGET SOFT DELETED user + role but DIFFERENT publication
-                .ForIndex(
-                    10,
-                    s =>
-                        s.SetUser(targetSoftDeletedUser)
-                            .SetPublication(_fixture.DefaultPublication())
-                            .SetRole(targetRole)
+                .ForIndex(10, s =>
+                    s.SetUser(targetSoftDeletedUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT SOFT DELETED user
-                .ForIndex(
-                    11,
-                    s =>
-                        s.SetUser(_fixture.DefaultSoftDeletedUser())
-                            .SetPublication(targetPublication)
-                            .SetRole(targetRole)
+                .ForIndex(11, s =>
+                    s.SetUser(_fixture.DefaultSoftDeletedUser()).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 .GenerateList(12);
 
@@ -1976,19 +1918,16 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // Target role is for a PENDING User Invite
-                .ForIndex(
-                    0,
-                    s => s.SetUser(targetUserWithPendingInvite).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(0, s =>
+                    s.SetUser(targetUserWithPendingInvite).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // Target role is for an EXPIRED User Invite
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // Target role is for a SOFT DELETED User
-                .ForIndex(
-                    2,
-                    s => s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 .GenerateList(3);
 
@@ -2042,19 +1981,16 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // TARGET ACTIVE user + publication but DIFFERENT role
-                .ForIndex(
-                    0,
-                    s => s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
                 )
                 // TARGET ACTIVE user + role but DIFFERENT publication
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT ACTIVE user
-                .ForIndex(
-                    2,
-                    s => s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 .GenerateList(3);
 
@@ -2132,14 +2068,12 @@ public abstract class UserPublicationRoleRepositoryTests
                 // Target role is for a ACTIVE User
                 .ForIndex(0, s => s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(targetRole))
                 // Target role is for an EXPIRED User Invite
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // Target role is for a SOFT DELETED User
-                .ForIndex(
-                    2,
-                    s => s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 .GenerateList(3);
 
@@ -2193,28 +2127,22 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // TARGET PENDING user invite + publication but DIFFERENT role
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(targetPublication)
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(0, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(targetPublication)
+                        .SetRole(PublicationRole.Approver)
                 )
                 // TARGET PENDING user invite + role but DIFFERENT publication
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(_fixture.DefaultPublication())
-                            .SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(_fixture.DefaultPublication())
+                        .SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT PENDING user invite
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetUser(_fixture.DefaultUserWithPendingInvite())
-                            .SetPublication(targetPublication)
-                            .SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite())
+                        .SetPublication(targetPublication)
+                        .SetRole(targetRole)
                 )
                 .GenerateList(3);
 
@@ -2301,14 +2229,12 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // Target role is for an EXPIRED User Invite
-                .ForIndex(
-                    0,
-                    s => s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(0, s =>
+                    s.SetUser(targetUserWithExpiredInvite).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // Target role is for a SOFT DELETED User
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 .GenerateList(2);
 
@@ -2355,43 +2281,34 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // TARGET ACTIVE user + publication but DIFFERENT role
-                .ForIndex(
-                    0,
-                    s => s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
                 )
                 // TARGET ACTIVE user + role but DIFFERENT publication
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT ACTIVE user
-                .ForIndex(
-                    2,
-                    s => s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // TARGET PENDING user invite + publication but DIFFERENT role
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(targetPublication)
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(3, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(targetPublication)
+                        .SetRole(PublicationRole.Approver)
                 )
                 // TARGET PENDING user invite + role but DIFFERENT publication
-                .ForIndex(
-                    4,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(_fixture.DefaultPublication())
-                            .SetRole(targetRole)
+                .ForIndex(4, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(_fixture.DefaultPublication())
+                        .SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT PENDING user invite
-                .ForIndex(
-                    5,
-                    s =>
-                        s.SetUser(_fixture.DefaultUserWithPendingInvite())
-                            .SetPublication(targetPublication)
-                            .SetRole(targetRole)
+                .ForIndex(5, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite())
+                        .SetPublication(targetPublication)
+                        .SetRole(targetRole)
                 )
                 .GenerateList(6);
 
@@ -2476,91 +2393,64 @@ public abstract class UserPublicationRoleRepositoryTests
             var userPublicationRoles = _fixture
                 .DefaultUserPublicationRole()
                 // TARGET ACTIVE user + publication but DIFFERENT role
-                .ForIndex(
-                    0,
-                    s => s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
+                .ForIndex(0, s =>
+                    s.SetUser(targetActiveUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
                 )
                 // TARGET ACTIVE user + role but DIFFERENT publication
-                .ForIndex(
-                    1,
-                    s => s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
+                .ForIndex(1, s =>
+                    s.SetUser(targetActiveUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT ACTIVE user
-                .ForIndex(
-                    2,
-                    s => s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
+                .ForIndex(2, s =>
+                    s.SetUser(_fixture.DefaultUser()).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 // TARGET PENDING user invite + publication but DIFFERENT role
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(targetPublication)
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(3, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(targetPublication)
+                        .SetRole(PublicationRole.Approver)
                 )
                 // TARGET PENDING user invite + role but DIFFERENT publication
-                .ForIndex(
-                    4,
-                    s =>
-                        s.SetUser(targetUserWithPendingInvite)
-                            .SetPublication(_fixture.DefaultPublication())
-                            .SetRole(targetRole)
+                .ForIndex(4, s =>
+                    s.SetUser(targetUserWithPendingInvite)
+                        .SetPublication(_fixture.DefaultPublication())
+                        .SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT PENDING user invite
-                .ForIndex(
-                    5,
-                    s =>
-                        s.SetUser(_fixture.DefaultUserWithPendingInvite())
-                            .SetPublication(targetPublication)
-                            .SetRole(targetRole)
+                .ForIndex(5, s =>
+                    s.SetUser(_fixture.DefaultUserWithPendingInvite())
+                        .SetPublication(targetPublication)
+                        .SetRole(targetRole)
                 )
                 // TARGET EXPIRED user invite + publication but DIFFERENT role
-                .ForIndex(
-                    6,
-                    s =>
-                        s.SetUser(targetUserWithExpiredInvite)
-                            .SetPublication(targetPublication)
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(6, s =>
+                    s.SetUser(targetUserWithExpiredInvite)
+                        .SetPublication(targetPublication)
+                        .SetRole(PublicationRole.Approver)
                 )
                 // TARGET EXPIRED user invite + role but DIFFERENT publication
-                .ForIndex(
-                    7,
-                    s =>
-                        s.SetUser(targetUserWithExpiredInvite)
-                            .SetPublication(_fixture.DefaultPublication())
-                            .SetRole(targetRole)
+                .ForIndex(7, s =>
+                    s.SetUser(targetUserWithExpiredInvite)
+                        .SetPublication(_fixture.DefaultPublication())
+                        .SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT EXPIRED user invite
-                .ForIndex(
-                    8,
-                    s =>
-                        s.SetUser(_fixture.DefaultUserWithExpiredInvite())
-                            .SetPublication(targetPublication)
-                            .SetRole(targetRole)
+                .ForIndex(8, s =>
+                    s.SetUser(_fixture.DefaultUserWithExpiredInvite())
+                        .SetPublication(targetPublication)
+                        .SetRole(targetRole)
                 )
                 // TARGET SOFT DELETED user + publication but DIFFERENT role
-                .ForIndex(
-                    9,
-                    s =>
-                        s.SetUser(targetSoftDeletedUser)
-                            .SetPublication(targetPublication)
-                            .SetRole(PublicationRole.Approver)
+                .ForIndex(9, s =>
+                    s.SetUser(targetSoftDeletedUser).SetPublication(targetPublication).SetRole(PublicationRole.Approver)
                 )
                 // TARGET SOFT DELETED user + role but DIFFERENT publication
-                .ForIndex(
-                    10,
-                    s =>
-                        s.SetUser(targetSoftDeletedUser)
-                            .SetPublication(_fixture.DefaultPublication())
-                            .SetRole(targetRole)
+                .ForIndex(10, s =>
+                    s.SetUser(targetSoftDeletedUser).SetPublication(_fixture.DefaultPublication()).SetRole(targetRole)
                 )
                 // TARGET publication + role but DIFFERENT SOFT DELETED user
-                .ForIndex(
-                    11,
-                    s =>
-                        s.SetUser(_fixture.DefaultSoftDeletedUser())
-                            .SetPublication(targetPublication)
-                            .SetRole(targetRole)
+                .ForIndex(11, s =>
+                    s.SetUser(_fixture.DefaultSoftDeletedUser()).SetPublication(targetPublication).SetRole(targetRole)
                 )
                 .GenerateList(12);
 
