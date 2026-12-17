@@ -25,7 +25,6 @@ type Props = {
   children?: ReactNode;
   customBannerContent?: ReactNode;
   width?: PageWidth;
-  isHomepage?: boolean;
 } & BreadcrumbsProps;
 
 const Page = ({
@@ -42,7 +41,6 @@ const Page = ({
   children = null,
   customBannerContent = null,
   width,
-  isHomepage = false,
   breadcrumbs = [],
 }: Props) => {
   return (
@@ -68,13 +66,9 @@ const Page = ({
       >
         {customBannerContent}
 
-        {!isHomepage && (
-          <Breadcrumbs
-            breadcrumbs={breadcrumbs.concat([
-              { name: breadcrumbLabel || title },
-            ])}
-          />
-        )}
+        <Breadcrumbs
+          breadcrumbs={breadcrumbs.concat([{ name: breadcrumbLabel || title }])}
+        />
 
         <main
           className="govuk-main-wrapper app-main-class"

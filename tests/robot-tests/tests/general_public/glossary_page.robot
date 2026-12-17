@@ -15,7 +15,7 @@ ${FEEDBACK_LINK}    sign up for a research session using our online form.
 *** Test Cases ***
 Navigate to glossary page
     user navigates to public site homepage
-    user waits until h1 is visible    Explore our statistics and data
+    user waits until h1 is visible    Welcome to the Department for Education's official statistics service
 
     user clicks link    Glossary
     user waits until h1 is visible    Glossary

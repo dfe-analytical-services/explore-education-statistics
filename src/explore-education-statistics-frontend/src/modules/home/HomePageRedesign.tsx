@@ -45,15 +45,7 @@ const HomePageRedesign = ({ latestReleases }: Props) => {
       {/* eslint-disable-next-line jsx-a11y/anchor-has-content */}
       <a id="top" />
       <CookieBanner width="wide" />
-      <PageMeta
-        title="Explore our statistics and data"
-        additionalMeta={[
-          {
-            type: 'meta',
-            attributes: { name: 'robots', content: 'noindex,nofollow' },
-          },
-        ]}
-      />
+      <PageMeta title="Explore our statistics and data" />
       <HomePageHeader />
       <main
         className="govuk-main-wrapper govuk-!-padding-top-0 app-main-class"
@@ -100,7 +92,10 @@ const HomePageRedesign = ({ latestReleases }: Props) => {
             )}
             {latestReleases?.length === 0 && <p>No releases found.</p>}
             {!!latestReleases?.length && (
-              <ol className="govuk-grid-row govuk-list">
+              <ol
+                aria-labelledby="latest-releases"
+                className="govuk-grid-row govuk-list"
+              >
                 {latestReleases.map(release => (
                   <li className="govuk-grid-column-one-third" key={release.id}>
                     <HomeReleaseLink release={release} onClick={logLinkClick} />
@@ -284,7 +279,6 @@ export const getServerSideProps: GetServerSideProps<Props> = async () => {
         sortBy: 'newest',
       }),
       pageSize: 3,
-
       latestReleases: true,
     });
 
