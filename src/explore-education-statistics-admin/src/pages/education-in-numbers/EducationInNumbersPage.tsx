@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import NavBar from '@admin/components/NavBar';
 import Page from '@admin/components/Page';
 import PageTitle from '@admin/components/PageTitle';
@@ -22,6 +23,7 @@ import { useParams } from 'react-router';
 import { educationInNumbersListRoute } from '@admin/routes/routes';
 
 const EducationInNumbersPage = () => {
+  const { statisticsOverviewPageTitle } = useTenant();
   const { educationInNumbersPageId } =
     useParams<EducationInNumbersRouteParams>() as EducationInNumbersRouteParams;
 
@@ -47,10 +49,10 @@ const EducationInNumbersPage = () => {
       wide
       breadcrumbs={[
         {
-          name: 'Manage Education in Numbers',
+          name: `Manage ${statisticsOverviewPageTitle}`,
           link: educationInNumbersListRoute.fullPath,
         },
-        { name: 'Edit Education in Numbers page' },
+        { name: `Edit ${statisticsOverviewPageTitle} page` },
       ]}
     >
       <LoadingSpinner loading={isLoading}>
@@ -61,7 +63,7 @@ const EducationInNumbersPage = () => {
                 <PageTitle
                   metaTitle={`${pageRouteTitle} - ${educationInNumbersPage.title}`}
                   title={educationInNumbersPage.title}
-                  caption="Edit Education in numbers Page"
+                  caption={`Edit ${statisticsOverviewPageTitle} page`}
                 />
               </div>
             </div>
@@ -88,7 +90,7 @@ const EducationInNumbersPage = () => {
           </>
         ) : (
           <WarningMessage>
-            Could not load Education in Numbers page
+            Could not load {statisticsOverviewPageTitle} page
           </WarningMessage>
         )}
       </LoadingSpinner>

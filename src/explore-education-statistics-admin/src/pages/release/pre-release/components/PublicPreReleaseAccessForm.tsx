@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import FormFieldEditor from '@admin/components/form/FormFieldEditor';
 import PreviewHtml from '@admin/components/PreviewHtml';
 import styles from '@admin/pages/release/pre-release/components/PublicPreReleaseAccessForm.module.scss';
@@ -8,10 +9,11 @@ import Form from '@common/components/form/Form';
 import InsetText from '@common/components/InsetText';
 import WarningMessage from '@common/components/WarningMessage';
 import useToggle from '@common/hooks/useToggle';
+import { TenantOrganisation } from '@common/tenants/types';
 import React from 'react';
 
-const defaultAccessListText = `
-<p>Besides Department for Education (DfE) professional and production staff, the 
+const getDefaultAccessListText = (organisation: TenantOrganisation) => `
+<p>Besides ${organisation.name}${organisation.acronym ? ` (${organisation.acronym})` : ''} professional and production staff, the 
 following post holders were given pre-release access up to 24 hours before release.</p>
 
 <ul>
@@ -38,6 +40,7 @@ export default function PublicPreReleaseAccessForm({
   preReleaseAccessList,
   onSubmit,
 }: Props) {
+  const { organisation } = useTenant();
   const [showForm, toggleForm] = useToggle(false);
 
   const handleSubmit = async (values: FormValues) => {
@@ -66,7 +69,8 @@ export default function PublicPreReleaseAccessForm({
       {showForm ? (
         <FormProvider
           initialValues={{
-            preReleaseAccessList: preReleaseAccessList || defaultAccessListText,
+            preReleaseAccessList:
+              preReleaseAccessList || getDefaultAccessListText(organisation),
           }}
         >
           <Form id={formId} showErrorSummary={false} onSubmit={handleSubmit}>

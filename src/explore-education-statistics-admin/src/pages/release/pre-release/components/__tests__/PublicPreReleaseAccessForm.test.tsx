@@ -1,6 +1,7 @@
 import { TestConfigContextProvider } from '@admin/contexts/ConfigContext';
 import PublicPreReleaseAccessForm from '@admin/pages/release/pre-release/components/PublicPreReleaseAccessForm';
-import { render, screen, waitFor } from '@testing-library/react';
+import render from '@common-test/render';
+import { screen, waitFor } from '@testing-library/react';
 import noop from 'lodash/noop';
 import React from 'react';
 import userEvent from '@testing-library/user-event';

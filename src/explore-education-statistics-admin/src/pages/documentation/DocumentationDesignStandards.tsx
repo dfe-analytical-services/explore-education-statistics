@@ -8,7 +8,7 @@ import { documentationIndexRoute } from '@admin/routes/documentationRoutes';
 import imageInvertedPyramid from './images/guidance/guidance-design-standards-inverted-pyramid.png';
 
 const DocumentationDesignStandards = () => {
-  const { service } = useTenant();
+  const { key: tenantKey, service, organisation } = useTenant();
 
   return (
     <Page
@@ -83,14 +83,17 @@ const DocumentationDesignStandards = () => {
                 However, we can avoid this by creating and formatting content
                 within releases based on user behaviour, analytics and feedback.
               </p>
-              <p>
-                From our research, we know people find it difficult to find
-                statistics and data, and to understand the related content which
-                is currently published on GOV.UK under{' '}
-                <a href="https://www.gov.uk/government/organisations/department-for-education/about/statistics">
-                  Statistics at DfE
-                </a>
-              </p>
+              {/* TODO EGS white-labelling- these are EES-only research findings and so hidden for other brands. */}
+              {tenantKey === 'ees' && (
+                <p>
+                  From our research, we know people find it difficult to find
+                  statistics and data, and to understand the related content
+                  which is currently published on GOV.UK under{' '}
+                  <a href="https://www.gov.uk/government/organisations/department-for-education/about/statistics">
+                    Statistics at DfE
+                  </a>
+                </p>
+              )}
               <p>So, in the new service we know we need our content to: </p>
               <ul className="govuk-list govuk-list--bullet">
                 <li>
@@ -131,9 +134,9 @@ const DocumentationDesignStandards = () => {
               </p>
               <p>
                 Our content design guidance is based on our understanding of how
-                people read and use DfE content, statistics and data, formed
-                from the many hours of user research which we’ve performed (and
-                continue to do so!).
+                people read and use {organisation.acronym || organisation.name}{' '}
+                content, statistics and data, formed from the many hours of user
+                research which we’ve performed (and continue to do so!).
               </p>
               <h3 id="meet-peoples-needs">Meet people’s needs</h3>
               <p>
@@ -292,7 +295,8 @@ const DocumentationDesignStandards = () => {
               </h3>
               <p>
                 Our audience is potentially anyone living in the UK who needs to
-                find statistics, data and information about education.
+                find statistics, data and information about{' '}
+                {service.subjectMidSentence}.
               </p>
               <p>
                 This means we must try to write and communicate in a way that

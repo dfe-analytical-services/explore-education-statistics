@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import React from 'react';
 import { generatePath, useNavigate } from 'react-router';
 import { useEducationInNumbersPageContext } from '@admin/pages/education-in-numbers/contexts/EducationInNumbersContext';
@@ -16,6 +17,7 @@ import educationInNumbersContentQueries from '@admin/queries/educationInNumbersC
 import educationInNumbersQueries from '@admin/queries/educationInNumbersQueries';
 
 const EducationInNumbersSignOffPage = () => {
+  const { statisticsOverviewPageTitle } = useTenant();
   const { educationInNumbersPage: page, onEducationInNumbersPageChange } =
     useEducationInNumbersPageContext();
 
@@ -87,8 +89,8 @@ const EducationInNumbersSignOffPage = () => {
               }}
             >
               <p>
-                Once published, this Education In Numbers page will be live
-                immediately.
+                Once published, this {statisticsOverviewPageTitle} page will be
+                live immediately.
               </p>
             </ModalConfirm>
           )}

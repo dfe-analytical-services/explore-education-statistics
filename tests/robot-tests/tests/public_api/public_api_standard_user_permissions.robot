@@ -95,14 +95,14 @@ As a Standard User, check the draft API data set is visible but cannot be remove
     user waits until h3 is visible    Draft version details
     user checks page does not contain button    Remove draft version
 
-As a Standard User, check the "Cannot delete files" modal instead asks them to contact the EES team
+As a Standard User, check the "Cannot delete files" modal instead asks them to contact the explore education statistics team
     user clicks link    Data and files
     user waits until h2 is visible    Add data file to release
 
     user clicks button in table cell    1    5    Delete files    testid:Data files table
     ${modal}=    user waits until modal is visible    Cannot delete files
     user checks element contains    ${modal}
-    ...    This data file has an API data set linked to it. It will need removing before the data file can be deleted. You do not have the required role to resolve the issue, but you can contact the EES team for support at
+    ...    This data file has an API data set linked to it. It will need removing before the data file can be deleted. You do not have the required role to resolve the issue, but you can contact the explore education statistics team for support at
     user checks element contains link    ${modal}    explore.statistics@education.gov.uk
     user checks element contains link    ${modal}    Go to API data set
     user clicks button    Close    ${modal}
@@ -311,7 +311,7 @@ As bau1, check the finalise banner is actionable now mapping is complete
 
     user checks page contains button    Finalise this data set version
 
-As a Standard User, check the same finalise banner instead asks them to contact the EES team
+As a Standard User, check the same finalise banner instead asks them to contact the explore education statistics team
     user switches to analyst1 browser
     user clicks link    Back
     # Force a fresh fetch of the draft version so this browser picks up the
@@ -361,4 +361,4 @@ As a Standard User, check the changelog page shows the guidance notes read-only
     user checks page does not contain button    Edit public guidance notes
     # Unlike every other Standard User restriction in this suite, this page
     # gives no explanation of why editing isn't available and no contact link.
-    user checks page does not contain    contact the EES team
+    user checks page does not contain    contact the explore education statistics team

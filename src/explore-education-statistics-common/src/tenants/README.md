@@ -77,6 +77,7 @@ needs content for EGS.
 | `organisation.nameWithArticleStartSentence` | Running text, at the start of a sentence. Includes "The" where the organisation takes one. | "The Department for Education is…" |
 | `organisation.nameWithArticleMidSentence` | Running text, mid-sentence. Includes "the" where the organisation takes one. | "operated by the Department for Education" |
 | `organisation.acronym` | Optional. Show it only when present, e.g. as " (DfE)". | "DfE" |
+| `statisticsOverviewPageTitle` | The name of the statistics overview pages, in Admin's labels for managing them | "Education in Numbers" in "Manage Education in Numbers" |
 
 Text that appears at the start of a sentence and mid-sentence comes as a pair of fields, so
 templates never need to change a brand's capitalisation.

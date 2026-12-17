@@ -25,7 +25,7 @@ export const releasePreReleaseAccessPageTabs = {
 };
 
 const ReleasePreReleaseAccessPage = () => {
-  const { service } = useTenant();
+  const { service, organisation } = useTenant();
   const { releaseVersionId, releaseVersion } = useReleaseVersionContext();
   const { hash } = useLocation();
 
@@ -80,12 +80,13 @@ const ReleasePreReleaseAccessPage = () => {
                   scheduled publication date.
                 </p>
                 <p>
-                  Pre-release access via {service.nameMidSentence} is limited to
-                  DfE users by default, access for external users can be
-                  requested by emailing <ContactEmailLink />. If requesting
-                  external access, please include the email address of the
-                  external user, and contact us at least two weeks in advance as
-                  the request requires approval and action from cyber security.
+                  Pre-release access via {service.nameMidSentence} is limited to{' '}
+                  {organisation.acronym || organisation.name} users by default,
+                  access for external users can be requested by emailing{' '}
+                  <ContactEmailLink />. If requesting external access, please
+                  include the email address of the external user, and contact us
+                  at least two weeks in advance as the request requires approval
+                  and action from cyber security.
                 </p>
               </InsetText>
 
