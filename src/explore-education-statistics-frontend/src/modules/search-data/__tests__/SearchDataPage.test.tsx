@@ -1,7 +1,9 @@
 import render from '@common-test/render';
 import { screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
-import SearchDataPage from '@frontend/modules/search-data/SearchDataPage';
+import SearchDataPage, {
+  getServerSideProps,
+} from '@frontend/modules/search-data/SearchDataPage';
 import _publicationService, {
   PublicationListSummary,
 } from '@common/services/publicationService';
@@ -16,6 +18,8 @@ import { testPublications } from '@frontend/modules/find-statistics/__tests__/__
 import { testDataSetFileSummaries } from '@frontend/modules/data-catalogue/__data__/testDataSets';
 import { testOrganisations } from '@frontend/modules/search-data/__tests__/__data__/testOrganisations';
 import { logEvent as _logEvent } from '@frontend/services/googleAnalyticsService';
+import { mock } from 'jest-mock-extended';
+import { GetServerSidePropsContext } from 'next';
 
 jest.mock('@azure/search-documents', () => ({
   SearchClient: jest.fn(),
@@ -47,7 +51,7 @@ jest.mock('@common/hooks/useMedia', () => ({
 }));
 
 const mockRouter = {
-  pathname: '/search-data',
+  pathname: '/data-catalogue',
   query: {},
   push: jest.fn(),
   replace: jest.fn(),
@@ -79,7 +83,7 @@ describe('SearchDataPage', () => {
   } as PaginatedList<PublicationListSummary>;
 
   beforeEach(() => {
-    mockRouter.pathname = '/search-data';
+    mockRouter.pathname = '/data-catalogue';
     mockRouter.query = {};
 
     azureDataSetService.listDataSets.mockResolvedValue(testDataSetsResults);
@@ -142,6 +146,24 @@ describe('SearchDataPage', () => {
         expect(links[1]).toHaveTextContent('Data sets (2)');
       });
       expect(links[1]).toHaveAttribute('aria-current', 'page');
+      expect(links[0]).toHaveAttribute('href', '/find-statistics');
+      expect(links[1]).toHaveAttribute('href', '/data-catalogue');
+    });
+
+    test('preserves filters but drops pagination when switching tabs', async () => {
+      mockRouter.query = { search: 'pupils', themeId: 'theme-id-1', page: '2' };
+
+      render(<SearchDataPage />);
+
+      const nav = await screen.findByRole('navigation', {
+        name: 'Search mode',
+      });
+      expect(
+        within(nav).getByRole('link', { name: /Statistical releases/ }),
+      ).toHaveAttribute(
+        'href',
+        '/find-statistics?search=pupils&themeId=theme-id-1',
+      );
     });
 
     test('renders help and related information section', async () => {
@@ -241,7 +263,7 @@ describe('SearchDataPage', () => {
         },
       });
 
-      mockRouter.pathname = '/search-data';
+      mockRouter.pathname = '/data-catalogue';
       mockRouter.query = { search: 'test' };
 
       render(<SearchDataPage />);
@@ -277,7 +299,7 @@ describe('SearchDataPage', () => {
       window.history.replaceState(
         {},
         '',
-        '/search-data?search=pupils&themeId=theme-1&page=2',
+        '/data-catalogue?search=pupils&themeId=theme-1&page=2',
       );
 
       const { user } = render(<SearchDataPage />);
@@ -297,7 +319,7 @@ describe('SearchDataPage', () => {
       ).toBeInTheDocument();
 
       expect(await window.navigator.clipboard.readText()).toBe(
-        'http://localhost/search-data?search=pupils&themeId=theme-1&page=2',
+        'http://localhost/data-catalogue?search=pupils&themeId=theme-1&page=2',
       );
     });
   });
@@ -363,7 +385,7 @@ describe('SearchDataPage', () => {
     });
 
     test('does not render filter text for data filters on release search page', async () => {
-      mockRouter.pathname = '/search-releases';
+      mockRouter.pathname = '/find-statistics';
       mockRouter.query = {
         geographicLevel: 'NAT',
         releaseType: 'AdHocStatistics',
@@ -397,7 +419,7 @@ describe('SearchDataPage', () => {
         ).toBeInTheDocument();
       });
 
-      test('renders the release version id in the release reset button when there are no results', async () => {
+      test('renders placeholder text in the release reset button when there are no results', async () => {
         azureDataSetService.listDataSets.mockResolvedValue({
           results: [],
           paging: { page: 1, pageSize: 10, totalPages: 0, totalResults: 0 },
@@ -410,7 +432,7 @@ describe('SearchDataPage', () => {
 
         const resetButtons = screen.getAllByTestId('filter-reset');
         expect(resetButtons).toHaveLength(1);
-        expect(resetButtons[0]).toHaveTextContent('Release:release-version-1');
+        expect(resetButtons[0]).toHaveTextContent('Release:Selected release');
       });
 
       test('renders show all releases as selected and no all releases reset button when filtered by release version', async () => {
@@ -435,10 +457,10 @@ describe('SearchDataPage', () => {
         expect(resetButtons[0]).toHaveTextContent('Release:Release 1');
       });
 
-      test('does not render the all releases reset button when filtered by release version and latestDataOnly is false', async () => {
+      test('does not render the all releases reset button when filtered by release version and latestOnly is false', async () => {
         mockRouter.query = {
           releaseVersionId: 'release-version-1',
-          latestDataOnly: 'false',
+          latestOnly: 'false',
         };
 
         render(<SearchDataPage />);
@@ -463,7 +485,7 @@ describe('SearchDataPage', () => {
 
         await waitFor(() => {
           expect(mockRouter.push).toHaveBeenCalledWith(
-            { query: { latestDataOnly: 'true', sortBy: 'newest' } },
+            { query: { latestOnly: 'true', sortBy: 'newest' } },
             undefined,
             { shallow: true },
           );
@@ -497,6 +519,55 @@ describe('SearchDataPage', () => {
         });
       });
 
+      test('removes the release version param when a theme is selected', async () => {
+        mockRouter.query = {
+          publicationId: 'publication-id-1',
+          releaseVersionId: 'release-version-1',
+        };
+
+        const { user } = render(<SearchDataPage />);
+
+        await user.click(
+          await screen.findByRole('checkbox', { name: 'Theme 2' }),
+        );
+
+        await waitFor(() => {
+          expect(mockRouter.push).toHaveBeenCalledWith(
+            {
+              query: {
+                publicationId: ['publication-id-1'],
+                themeId: ['theme-id-2'],
+              },
+            },
+            undefined,
+            { shallow: true },
+          );
+        });
+      });
+
+      test('removes the release version param when a publication filter is reset', async () => {
+        mockRouter.query = {
+          publicationId: 'publication-id-1',
+          releaseVersionId: 'release-version-1',
+        };
+
+        const { user } = render(<SearchDataPage />);
+
+        await user.click(
+          await screen.findByRole('button', {
+            name: /Publication:\s*Publication Title 1/,
+          }),
+        );
+
+        await waitFor(() => {
+          expect(mockRouter.push).toHaveBeenCalledWith(
+            { query: { sortBy: 'newest' } },
+            undefined,
+            { shallow: true },
+          );
+        });
+      });
+
       test('removes the release version param when clear all filters is clicked', async () => {
         mockRouter.query = { releaseVersionId: 'release-version-1' };
 
@@ -516,7 +587,7 @@ describe('SearchDataPage', () => {
       });
 
       test('does not render the release reset button on the release search page', async () => {
-        mockRouter.pathname = '/search-releases';
+        mockRouter.pathname = '/find-statistics';
         mockRouter.query = { releaseVersionId: 'release-version-1' };
 
         render(<SearchDataPage />);
@@ -549,7 +620,7 @@ describe('SearchDataPage', () => {
     });
 
     test('logs filter events with the Find statistics category on the releases tab', async () => {
-      mockRouter.pathname = '/search-releases';
+      mockRouter.pathname = '/find-statistics';
 
       const { user } = render(<SearchDataPage />);
 
@@ -636,7 +707,7 @@ describe('SearchDataPage', () => {
 
   describe('releases search page', () => {
     beforeEach(() => {
-      mockRouter.pathname = '/search-releases';
+      mockRouter.pathname = '/find-statistics';
     });
 
     test('renders page with search form and results', async () => {
@@ -665,6 +736,8 @@ describe('SearchDataPage', () => {
 
       expect(links[0]).toHaveAttribute('aria-current', 'page');
       expect(links[1]).not.toHaveAttribute('aria-current');
+      expect(links[0]).toHaveAttribute('href', '/find-statistics');
+      expect(links[1]).toHaveAttribute('href', '/data-catalogue');
     });
 
     test('does not show data-specific filters', async () => {
@@ -683,6 +756,54 @@ describe('SearchDataPage', () => {
       expect(
         screen.queryByRole('group', { name: 'Type of data' }),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe('getServerSideProps', () => {
+    test('redirects legacy catalogue queries before fetching search results', async () => {
+      const result = await getServerSideProps({
+        ...mock<GetServerSidePropsContext>(),
+        resolvedUrl: '/data-catalogue?searchTerm=pupils&latestOnly=false',
+        query: { searchTerm: 'pupils', latestOnly: 'false' },
+      });
+
+      expect(result).toEqual({
+        redirect: {
+          destination:
+            '/data-catalogue?latestOnly=false&search=pupils&sortBy=relevance',
+          permanent: true,
+        },
+      });
+      expect(azureDataSetService.listDataSets).not.toHaveBeenCalled();
+    });
+
+    test('keeps the page renderable when Azure search is unavailable', async () => {
+      azureDataSetService.listDataSets.mockRejectedValue(
+        new Error('Search unavailable'),
+      );
+      azurePublicationService.listStatisticalReleases.mockRejectedValue(
+        new Error('Search unavailable'),
+      );
+
+      const result = await getServerSideProps({
+        ...mock<GetServerSidePropsContext>(),
+        query: {},
+        resolvedUrl: '/data-catalogue',
+      });
+
+      expect(result).toHaveProperty('props.dehydratedState');
+      render(<SearchDataPage />);
+      expect(
+        screen.getByRole('heading', {
+          name: 'Explore our education statistics',
+          level: 1,
+        }),
+      ).toBeInTheDocument();
+      expect(
+        await screen.findByText(
+          'Cannot load data sets, please try again later.',
+        ),
+      ).toBeInTheDocument();
     });
   });
 });

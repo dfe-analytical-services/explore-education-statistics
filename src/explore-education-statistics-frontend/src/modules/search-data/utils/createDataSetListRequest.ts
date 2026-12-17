@@ -11,9 +11,9 @@ import locationLevelsMap, {
 import parseNumber from '@common/utils/number/parseNumber';
 import isOneOf from '@common/utils/type-guards/isOneOf';
 import {
-  PublicationSortOption,
-  publicationSortOptions,
-} from '@frontend/modules/find-statistics/utils/publicationSortOptions';
+  SearchDataSortOption,
+  searchDataSortOptions,
+} from '@frontend/modules/search-data/utils/searchDataSortOptions';
 import { SearchDataPageQuery } from '@frontend/modules/search-data/SearchDataPage';
 import { AzureDataSetListRequest } from '@frontend/services/azureDataSetService';
 import { AzureOrderByParam } from '@frontend/services/azurePublicationService';
@@ -27,7 +27,7 @@ export function createDataSetSuggestRequest(
   const {
     dataSetType,
     geographicLevels,
-    latestDataOnly,
+    latestOnly,
     organisationIds,
     publicationIds,
     releaseTypes,
@@ -41,7 +41,7 @@ export function createDataSetSuggestRequest(
   const filter = buildODataFilter({
     dataSetType,
     geographicLevels,
-    latestDataOnly,
+    latestOnly,
     organisationIds,
     publicationIds,
     releaseTypes,
@@ -66,7 +66,7 @@ export default function createDataSetListRequest(
   const {
     dataSetType,
     geographicLevels,
-    latestDataOnly,
+    latestOnly,
     organisationIds,
     publicationIds,
     releaseTypes,
@@ -81,7 +81,7 @@ export default function createDataSetListRequest(
   const filter = buildODataFilter({
     dataSetType,
     geographicLevels,
-    latestDataOnly,
+    latestOnly,
     organisationIds,
     publicationIds,
     releaseTypes,
@@ -107,7 +107,7 @@ export default function createDataSetListRequest(
 interface SearchFilters {
   geographicLevels?: string[];
   dataSetType: string;
-  latestDataOnly?: boolean;
+  latestOnly?: boolean;
   organisationIds?: string[];
   publicationIds?: string[];
   releaseTypes?: string[];
@@ -170,7 +170,7 @@ function buildODataFilter(filters: SearchFilters): string | undefined {
     );
   }
 
-  if (filters.latestDataOnly && !isFilteredByRelease) {
+  if (filters.latestOnly && !isFilteredByRelease) {
     conditions.push(odata`latestData eq true`);
   }
 
@@ -184,7 +184,7 @@ function buildODataFilter(filters: SearchFilters): string | undefined {
   return conditions.length > 0 ? conditions.join(' and ') : undefined;
 }
 
-function getSortParam(sortBy: PublicationSortOption): AzureOrderByParam {
+function getSortParam(sortBy: SearchDataSortOption): AzureOrderByParam {
   switch (sortBy) {
     case 'relevance':
       return undefined;
@@ -217,7 +217,7 @@ export function getParamsFromQuery(query: SearchDataPageQuery) {
     dataSetType: query.dataSetType === 'api' ? 'api' : ('all' as DataSetType),
     geographicLevels:
       validGeographicLevels.length > 0 ? validGeographicLevels : undefined,
-    latestDataOnly: !query.latestDataOnly || query.latestDataOnly !== 'false',
+    latestOnly: !query.latestOnly || query.latestOnly !== 'false',
     organisationIds: getAsArray(query.organisationId),
     page: getFirst(query.page),
     publicationIds: getAsArray(query.publicationId),
@@ -225,7 +225,7 @@ export function getParamsFromQuery(query: SearchDataPageQuery) {
     releaseVersionId: getFirst(query.releaseVersionId),
     search: getFirst(query.search),
     sortBy:
-      query.sortBy && isOneOf(query.sortBy, publicationSortOptions)
+      query.sortBy && isOneOf(query.sortBy, searchDataSortOptions)
         ? query.sortBy
         : 'newest',
     themeIds: getAsArray(query.themeId),
