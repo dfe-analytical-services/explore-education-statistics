@@ -177,6 +177,35 @@ public class ThemeServiceTests
     }
 
     [Fact]
+    public async Task UpdateTheme_OtherTenant_ReturnsNotFound()
+    {
+        var theme = new Theme { Title = "Test theme", Tenant = "ees" };
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var context = InMemoryApplicationDbContext(contextId))
+        {
+            context.Add(theme);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryApplicationDbContext(contextId))
+        {
+            var service = SetupThemeService(context, tenantKey: "egs");
+
+            var result = await service.UpdateTheme(
+                theme.Id,
+                new ThemeSaveViewModel { Title = "Updated theme", Summary = "Updated summary" }
+            );
+
+            result.AssertNotFound();
+
+            var savedTheme = await context.Themes.SingleAsync(t => t.Id == theme.Id);
+            Assert.Equal("Test theme", savedTheme.Title);
+        }
+    }
+
+    [Fact]
     public async Task UpdateTheme_FailsNonUniqueSlug()
     {
         var theme = new Theme
@@ -243,6 +272,54 @@ public class ThemeServiceTests
             Assert.Equal("Test theme", viewModel.Title);
             Assert.Equal("test-theme", viewModel.Slug);
             Assert.Equal("Test summary", viewModel.Summary);
+        }
+    }
+
+    [Fact]
+    public async Task GetTheme_OtherTenant_ReturnsNotFound()
+    {
+        var theme = new Theme { Title = "Test theme", Tenant = "ees" };
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var context = InMemoryApplicationDbContext(contextId))
+        {
+            context.Add(theme);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryApplicationDbContext(contextId))
+        {
+            var service = SetupThemeService(context, tenantKey: "egs");
+
+            var result = await service.GetTheme(theme.Id);
+
+            result.AssertNotFound();
+        }
+    }
+
+    [Fact]
+    public async Task GetThemes_CanManageAllTaxonomy_OnlyReturnsTenantThemes()
+    {
+        var contextId = Guid.NewGuid().ToString();
+
+        var eesTheme = new Theme { Title = "EES theme", Tenant = "ees" };
+        var egsTheme = new Theme { Title = "EGS theme", Tenant = "egs" };
+
+        await using (var context = InMemoryApplicationDbContext(contextId))
+        {
+            context.AddRange(eesTheme, egsTheme);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryApplicationDbContext(contextId))
+        {
+            var service = SetupThemeService(context, tenantKey: "egs");
+
+            var themes = (await service.GetThemes()).AssertRight();
+
+            var themeViewModel = Assert.Single(themes);
+            Assert.Equal(egsTheme.Id, themeViewModel.Id);
         }
     }
 
@@ -329,6 +406,45 @@ public class ThemeServiceTests
         Assert.Equal(publication2.ThemeId, themes[1].Id);
         Assert.Equal(publication2.Theme.Title, themes[1].Title);
         Assert.Equal(publication2.Theme.Summary, themes[1].Summary);
+
+        VerifyAllMocks(userService, userPublicationRoleRepository);
+    }
+
+    [Fact]
+    public async Task GetThemes_CannotManageAllTaxonomy_OnlyReturnsTenantThemes()
+    {
+        User user = _fixture.DefaultUser();
+
+        var (eesPublication, egsPublication) = _fixture
+            .DefaultPublication()
+            .ForIndex(0, s => s.SetTheme(_fixture.DefaultTheme().WithTenant("ees")))
+            .ForIndex(1, s => s.SetTheme(_fixture.DefaultTheme().WithTenant("egs")))
+            .GenerateTuple2();
+
+        var userPublicationRoles = _fixture
+            .DefaultUserPublicationRole()
+            .ForIndex(0, s => s.SetUser(user).SetPublication(eesPublication).SetRole(PublicationRole.Approver))
+            .ForIndex(1, s => s.SetUser(user).SetPublication(egsPublication).SetRole(PublicationRole.Approver))
+            .GenerateList(2);
+
+        var userService = new Mock<IUserService>(Strict);
+        userService.Setup(s => s.MatchesPolicy(SecurityPolicies.RegisteredUser)).ReturnsAsync(true);
+        userService.Setup(s => s.MatchesPolicy(SecurityPolicies.CanManageAllTaxonomy)).ReturnsAsync(false);
+        userService.Setup(s => s.GetUserId()).Returns(user.Id);
+
+        var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
+        userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.ActiveOnly, [.. userPublicationRoles]);
+
+        var service = SetupThemeService(
+            userService: userService.Object,
+            userPublicationRoleRepository: userPublicationRoleRepository.Object,
+            tenantKey: "egs"
+        );
+
+        var themes = (await service.GetThemes()).AssertRight();
+
+        var theme = Assert.Single(themes);
+        Assert.Equal(egsPublication.ThemeId, theme.Id);
 
         VerifyAllMocks(userService, userPublicationRoleRepository);
     }
@@ -1254,7 +1370,6 @@ public class ThemeServiceTests
                 publicDataDbContext: publicDataDbContext
             ),
             mapper ?? AdminMapper(),
-            new PersistenceHelper<ContentDbContext>(contentDbContext),
             userService ?? AlwaysTrueUserService().Object,
             methodologyService ?? Mock.Of<IMethodologyService>(Strict),
             publishingService ?? Mock.Of<IPublishingService>(Strict),

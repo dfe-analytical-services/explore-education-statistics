@@ -9,6 +9,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Tests.MockBuilders;
 using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
@@ -199,6 +200,47 @@ public class PublicationServiceTests
     }
 
     [Fact]
+    public async Task ListPublications_CanViewAllPublications_OnlyReturnsTenantPublications()
+    {
+        var eesPublication = new Publication
+        {
+            Title = "EES publication",
+            Theme = new() { Tenant = "ees" },
+        };
+        var egsPublication = new Publication
+        {
+            Title = "EGS publication",
+            Theme = new() { Tenant = "egs" },
+        };
+
+        var userService = new Mock<IUserService>(Strict);
+
+        userService.Setup(s => s.MatchesPolicy(RegisteredUser)).ReturnsAsync(true);
+        userService.Setup(s => s.MatchesPolicy(CanViewAllPublications)).ReturnsAsync(true);
+
+        var contentDbContextId = Guid.NewGuid().ToString();
+        await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+        {
+            await contentDbContext.AddRangeAsync(eesPublication, egsPublication);
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+        {
+            var publicationService = BuildPublicationService(
+                context: contentDbContext,
+                userService: userService.Object,
+                tenantKey: "egs"
+            );
+
+            var result = await publicationService.ListPublications();
+
+            var publicationViewModel = Assert.Single(result.AssertRight());
+            Assert.Equal(egsPublication.Id, publicationViewModel.Id);
+        }
+    }
+
+    [Fact]
     public async Task ListPublications_CannotViewAllPublications()
     {
         User user = _dataFixture.DefaultUser();
@@ -275,6 +317,64 @@ public class PublicationServiceTests
             Assert.False(publicationViewModel.IsSuperseded);
 
             Assert.Null(publicationViewModel.Permissions);
+        }
+    }
+
+    [Fact]
+    public async Task ListPublications_CannotViewAllPublications_OnlyReturnsTenantPublications()
+    {
+        User user = _dataFixture.DefaultUser();
+
+        var eesPublication = new Publication
+        {
+            Title = "EES publication",
+            Theme = new() { Tenant = "ees" },
+        };
+        var egsPublication = new Publication
+        {
+            Title = "EGS publication",
+            Theme = new() { Tenant = "egs" },
+        };
+
+        var userService = new Mock<IUserService>(Strict);
+
+        userService.Setup(s => s.GetUserId()).Returns(user.Id);
+        userService.Setup(s => s.MatchesPolicy(RegisteredUser)).ReturnsAsync(true);
+        userService.Setup(s => s.MatchesPolicy(CanViewAllPublications)).ReturnsAsync(false);
+
+        var contentDbContextId = Guid.NewGuid().ToString();
+        await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+        {
+            await contentDbContext.Publications.AddRangeAsync(eesPublication, egsPublication);
+            await contentDbContext.UserPublicationRoles.AddRangeAsync(
+                _dataFixture
+                    .DefaultUserPublicationRole()
+                    .WithUser(user)
+                    .WithRole(PublicationRole.Drafter)
+                    .WithPublication(eesPublication)
+                    .Generate(),
+                _dataFixture
+                    .DefaultUserPublicationRole()
+                    .WithUser(user)
+                    .WithRole(PublicationRole.Drafter)
+                    .WithPublication(egsPublication)
+                    .Generate()
+            );
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+        {
+            var publicationService = BuildPublicationService(
+                context: contentDbContext,
+                userService: userService.Object,
+                tenantKey: "egs"
+            );
+
+            var result = await publicationService.ListPublications();
+
+            var publicationViewModel = Assert.Single(result.AssertRight());
+            Assert.Equal(egsPublication.Id, publicationViewModel.Id);
         }
     }
 
@@ -643,9 +743,9 @@ public class PublicationServiceTests
     [Fact]
     public async Task ListPublicationSummaries()
     {
-        var publication1 = new Publication { Title = "Test Publication 1" };
+        var publication1 = new Publication { Title = "Test Publication 1", Theme = new() };
 
-        var publication2 = new Publication { Title = "Test Publication 2" };
+        var publication2 = new Publication { Title = "Test Publication 2", Theme = new() };
 
         var contentDbContextId = Guid.NewGuid().ToString();
 
@@ -669,6 +769,39 @@ public class PublicationServiceTests
 
             Assert.Equal(publication2.Id, publicationViewModels[1].Id);
             Assert.Equal(publication2.Title, publicationViewModels[1].Title);
+        }
+    }
+
+    [Fact]
+    public async Task ListPublicationSummaries_OnlyReturnsTenantPublications()
+    {
+        var eesPublication = new Publication
+        {
+            Title = "EES publication",
+            Theme = new() { Tenant = "ees" },
+        };
+        var egsPublication = new Publication
+        {
+            Title = "EGS publication",
+            Theme = new() { Tenant = "egs" },
+        };
+
+        var contentDbContextId = Guid.NewGuid().ToString();
+
+        await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+        {
+            await contentDbContext.Publications.AddRangeAsync(eesPublication, egsPublication);
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+        {
+            var service = BuildPublicationService(contentDbContext, tenantKey: "egs");
+
+            var result = await service.ListPublicationSummaries();
+
+            var publicationViewModel = Assert.Single(result.AssertRight());
+            Assert.Equal(egsPublication.Id, publicationViewModel.Id);
         }
     }
 
@@ -820,6 +953,32 @@ public class PublicationServiceTests
         );
 
         result.AssertBadRequest(ThemeDoesNotExist);
+    }
+
+    [Fact]
+    public async Task CreatePublication_FailsWithOtherTenantTheme()
+    {
+        var theme = new Theme { Title = "EES theme", Tenant = "ees" };
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var context = InMemoryApplicationDbContext(contextId))
+        {
+            context.Add(theme);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryApplicationDbContext(contextId))
+        {
+            var publicationService = BuildPublicationService(context, tenantKey: "egs");
+
+            var result = await publicationService.CreatePublication(
+                new PublicationCreateRequest { Title = "Test publication", ThemeId = theme.Id }
+            );
+
+            result.AssertBadRequest(ThemeDoesNotExist);
+            Assert.Empty(context.Publications);
+        }
     }
 
     [Fact]
@@ -1454,6 +1613,39 @@ public class PublicationServiceTests
         _publicationCacheServiceMockBuilder.Assert.CacheNotInvalidatedForPublicationAndReleases(publication.Slug);
         _publicationsTreeServiceMockBuilder.Assert.CacheNotInvalidatedForPublicationsTree();
         _methodologyCacheServiceMockBuilder.Assert.SummariesTreeNotUpdated();
+    }
+
+    [Fact]
+    public async Task UpdatePublication_FailsWithOtherTenantTheme()
+    {
+        var otherTenantTheme = new Theme { Title = "EES theme", Tenant = "ees" };
+        var publication = new Publication
+        {
+            Title = "Test publication",
+            Theme = new Theme { Title = "EGS theme", Tenant = "egs" },
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var context = InMemoryApplicationDbContext(contextId))
+        {
+            context.AddRange(otherTenantTheme, publication);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryApplicationDbContext(contextId))
+        {
+            var publicationService = BuildPublicationService(context, tenantKey: "egs");
+
+            var result = await publicationService.UpdatePublication(
+                publication.Id,
+                new PublicationSaveRequest { Title = "Test publication", ThemeId = otherTenantTheme.Id }
+            );
+
+            result.AssertBadRequest(ThemeDoesNotExist);
+        }
+
+        AssertOnPublicationChangedEventsNotRaised();
     }
 
     [Fact]
@@ -3211,7 +3403,8 @@ public class PublicationServiceTests
         IPublicationCacheService? publicationCacheService = null,
         IPublicationsTreeService? publicationsTreeService = null,
         IMethodologyCacheService? methodologyCacheService = null,
-        IRedirectsCacheService? redirectsCacheService = null
+        IRedirectsCacheService? redirectsCacheService = null,
+        string tenantKey = TenantOptions.DefaultKey
     )
     {
         return new(
@@ -3226,7 +3419,8 @@ public class PublicationServiceTests
             publicationsTreeService ?? _publicationsTreeServiceMockBuilder.Build(),
             methodologyCacheService ?? _methodologyCacheServiceMockBuilder.Build(),
             redirectsCacheService ?? Mock.Of<IRedirectsCacheService>(Strict),
-            _adminEventRaiserMockBuilder.Build()
+            _adminEventRaiserMockBuilder.Build(),
+            new TenantOptions { Key = tenantKey }.ToOptionsWrapper()
         );
     }
 

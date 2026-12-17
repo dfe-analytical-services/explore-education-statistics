@@ -1,5 +1,6 @@
 ﻿#nullable enable
 using GovUk.Education.ExploreEducationStatistics.Admin.Services;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
@@ -67,6 +68,42 @@ public class GlossaryServiceTests
     }
 
     [Fact]
+    public async Task GetGlossary_OnlyReturnsTenantEntries()
+    {
+        var eesEntry = new GlossaryEntry
+        {
+            Title = "Absence",
+            Slug = "absence-slug",
+            Body = "EES absence body",
+            Tenant = "ees",
+        };
+        var egsEntry = new GlossaryEntry
+        {
+            Title = "Attendance",
+            Slug = "attendance-slug",
+            Body = "EGS attendance body",
+            Tenant = "egs",
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            await context.GlossaryEntries.AddRangeAsync(eesEntry, egsEntry);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var glossaryService = BuildService(contentDbContext: context, tenantKey: "egs");
+
+            var result = await glossaryService.GetGlossary();
+
+            var entry = Assert.Single(result.SelectMany(category => category.Entries));
+            AssertGlossaryEntry(egsEntry, entry);
+        }
+    }
+
+    [Fact]
     public async Task GetGlossaryEntry()
     {
         var entry = new GlossaryEntry
@@ -96,6 +133,69 @@ public class GlossaryServiceTests
     }
 
     [Fact]
+    public async Task GetGlossaryEntry_SameSlugInEachTenant_ReturnsTenantEntry()
+    {
+        var eesEntry = new GlossaryEntry
+        {
+            Title = "Absence",
+            Slug = "absence-slug",
+            Body = "EES absence body",
+            Tenant = "ees",
+        };
+        var egsEntry = new GlossaryEntry
+        {
+            Title = "Absence",
+            Slug = "absence-slug",
+            Body = "EGS absence body",
+            Tenant = "egs",
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            await context.GlossaryEntries.AddRangeAsync(eesEntry, egsEntry);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var glossaryService = BuildService(contentDbContext: context, tenantKey: "egs");
+
+            var result = await glossaryService.GetGlossaryEntry("absence-slug");
+
+            AssertGlossaryEntry(egsEntry, result.AssertRight());
+        }
+    }
+
+    [Fact]
+    public async Task GetGlossaryEntry_OtherTenant_ReturnsNotFound()
+    {
+        var entry = new GlossaryEntry
+        {
+            Title = "Absence",
+            Slug = "absence-slug",
+            Body = "EES absence body",
+            Tenant = "ees",
+        };
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            await context.GlossaryEntries.AddAsync(entry);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var glossaryService = BuildService(contentDbContext: context, tenantKey: "egs");
+
+            var result = await glossaryService.GetGlossaryEntry("absence-slug");
+
+            result.AssertNotFound();
+        }
+    }
+
+    [Fact]
     public async Task GetGlossaryEntry_NotFound()
     {
         var glossaryService = BuildService();
@@ -112,8 +212,14 @@ public class GlossaryServiceTests
         Assert.Equal(glossaryEntry.Body, viewModel.Body);
     }
 
-    private static GlossaryService BuildService(ContentDbContext? contentDbContext = null)
+    private static GlossaryService BuildService(
+        ContentDbContext? contentDbContext = null,
+        string tenantKey = TenantOptions.DefaultKey
+    )
     {
-        return new GlossaryService(contentDbContext ?? InMemoryContentDbContext());
+        return new GlossaryService(
+            contentDbContext ?? InMemoryContentDbContext(),
+            new TenantOptions { Key = tenantKey }.ToOptionsWrapper()
+        );
     }
 }
