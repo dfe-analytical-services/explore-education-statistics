@@ -4,6 +4,7 @@ import { useReleaseVersionContext } from '@admin/pages/release/contexts/ReleaseV
 import releaseDataPageTabs from '@admin/pages/release/data/utils/releaseDataPageTabs';
 import releaseVersionQueries from '@admin/queries/releaseVersionQueries';
 import { releaseDataRoute } from '@admin/routes/releaseRoutes';
+import formatCount from '@admin/utils/formatCount';
 import {
   RolloverDependentsReviewSummary,
   RolloverReviewSummary,
@@ -38,10 +39,6 @@ const dependentsTabConfigs: Record<
     plural: 'footnotes',
   },
 };
-
-function formatCount(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
 
 interface Props {
   tab: RolloverReviewBannerTab;

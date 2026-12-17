@@ -329,14 +329,11 @@ public abstract class RolloverReviewServiceTests
         }
 
         [Fact]
-        public async Task NeedingReview_IncludesOnlyNeedsReviewItems()
+        public async Task CountNeedingReview_IncludesOnlyNeedsReviewItems()
         {
             await using var context = await SeedContext();
             var service = BuildService(context);
 
-            var items = await service.ListNeedingReview(ReleaseVersionId, RolloverReviewItemType.DataFile);
-
-            Assert.Equal(_needsReviewDataFile.Id, Assert.Single(items).Id);
             Assert.Equal(1, await service.CountNeedingReview(ReleaseVersionId, RolloverReviewItemType.DataFile));
         }
 

@@ -121,7 +121,10 @@ public record ReleaseVersionViewModel
             Amendment = releaseVersion.Amendment,
             PreviousVersionId = releaseVersion.PreviousVersionId,
             UpdatePublishedDisplayDate = releaseVersion.UpdatePublishedDisplayDate,
-            RolloverSourceReleaseLabel = releaseVersion.Release.RolloverSourceRelease?.Title,
+            // Amendments share the Release, so are excluded by checking the version itself is the rollover.
+            RolloverSourceReleaseLabel = releaseVersion.Rollover
+                ? releaseVersion.Release.RolloverSourceRelease?.Title
+                : null,
         };
 }
 

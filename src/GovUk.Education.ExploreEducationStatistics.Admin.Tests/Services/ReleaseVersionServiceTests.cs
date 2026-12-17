@@ -1538,6 +1538,52 @@ public abstract class ReleaseVersionServiceTests
         }
 
         [Fact]
+        public async Task Success_RolloverSourceReleaseLabel_NullForAmendment()
+        {
+            Release sourceRelease = _dataFixture.DefaultRelease();
+
+            Publication publication = _dataFixture
+                .DefaultPublication()
+                .WithReleases(_ =>
+                    [
+                        _dataFixture
+                            .DefaultRelease(publishedVersions: 1, draftVersion: true)
+                            .WithRolloverSourceRelease(sourceRelease),
+                    ]
+                );
+
+            var amendment = publication.Releases[0].Versions[1];
+
+            var contextId = Guid.NewGuid().ToString();
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                context.Releases.Add(sourceRelease);
+                context.ReleaseVersions.AddRange(publication.Releases[0].Versions);
+                await context.SaveChangesAsync();
+            }
+
+            var userPreReleaseRoleRepository = new Mock<IUserPreReleaseRoleRepository>(Strict);
+            userPreReleaseRoleRepository.SetupQuery(ResourceRoleFilter.AllButExpired, []);
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                var releaseVersionService = BuildService(
+                    context,
+                    userPreReleaseRoleRepository: userPreReleaseRoleRepository.Object
+                );
+
+                var result = await releaseVersionService.GetRelease(amendment.Id);
+
+                var viewModel = result.AssertRight();
+
+                Assert.Null(viewModel.RolloverSourceReleaseLabel);
+            }
+
+            VerifyAllMocks(userPreReleaseRoleRepository);
+        }
+
+        [Fact]
         public async Task WhenPublishingOrganisationsExist_ReturnsDepartmentForEducationFirstThenOthersOrderedByTitle()
         {
             var publishingOrganisations = _dataFixture

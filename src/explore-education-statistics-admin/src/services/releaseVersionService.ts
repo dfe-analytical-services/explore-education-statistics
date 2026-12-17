@@ -3,6 +3,7 @@ import {
   IdTitlePair,
   ValueLabelPair,
 } from '@admin/services/types/common';
+import RolloverChecklistErrorCode from '@admin/services/types/rolloverChecklistErrorCode';
 import client from '@admin/services/utils/service';
 import {
   PublicationSummaryPreview,
@@ -156,6 +157,7 @@ export const ReleaseVersionChecklistErrorCode = [
   'PublicApiDataSetCancellationsMustBeResolved',
   'PublicApiDataSetFailuresMustBeResolved',
   'PublicApiDataSetMappingsMustBeCompleted',
+  ...RolloverChecklistErrorCode,
 ] as const;
 
 export type ReleaseVersionChecklistError = {
@@ -189,10 +191,18 @@ export interface RolloverDependentsReviewSummary {
   readyToValidate: number;
 }
 
+export interface RolloverChecklistSummary {
+  dataFilesNotUpdated: number;
+  dataBlocksNeedingReview: number;
+  footnotesNeedingReview: number;
+  allResolved: boolean;
+}
+
 export interface RolloverReviewSummary {
   dataFilesNeedingReview: number;
   dataBlocks: RolloverDependentsReviewSummary;
   footnotes: RolloverDependentsReviewSummary;
+  checklist: RolloverChecklistSummary;
 }
 
 export interface ReleaseVersionChecklist {

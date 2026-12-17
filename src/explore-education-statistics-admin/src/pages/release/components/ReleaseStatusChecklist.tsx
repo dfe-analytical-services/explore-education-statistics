@@ -11,6 +11,8 @@ import {
   ReleaseRouteParams,
   releaseStatusRoute,
 } from '@admin/routes/releaseRoutes';
+import RolloverChecklistSummary from '@admin/pages/release/components/RolloverChecklistSummary';
+import RolloverChecklistErrorCode from '@admin/services/types/rolloverChecklistErrorCode';
 import {
   ReleaseVersion,
   ReleaseVersionChecklistError,
@@ -38,7 +40,21 @@ const ReleaseStatusChecklist = ({ releaseVersion }: Props) => {
     releaseVersionQueries.getChecklist(releaseVersion.id),
   );
 
-  const { errors = [], warnings = [] } = checklist ?? {};
+  const { errors: allErrors = [], warnings = [] } = checklist ?? {};
+
+  // The rollover errors are shown in their own box instead.
+  const errors = useMemo(
+    () =>
+      allErrors.filter(
+        error =>
+          !(RolloverChecklistErrorCode as readonly string[]).includes(
+            error.code,
+          ),
+      ),
+    [allErrors],
+  );
+
+  const hasRolloverErrors = errors.length < allErrors.length;
 
   const releaseRouteParams = useMemo<ReleaseRouteParams>(
     () => ({
@@ -273,7 +289,9 @@ const ReleaseStatusChecklist = ({ releaseVersion }: Props) => {
   return (
     <div className="govuk-!-width-two-thirds">
       <LoadingSpinner loading={isLoading}>
-        {errorDetails.length === 0 && warnings.length === 0 && (
+        <RolloverChecklistSummary releaseVersion={releaseVersion} />
+
+        {allErrors.length === 0 && warnings.length === 0 && (
           <InsetText variant="success" testId="releaseChecklist-success">
             <h3 className="govuk-heading-m">All checks passed</h3>
 
@@ -291,7 +309,8 @@ const ReleaseStatusChecklist = ({ releaseVersion }: Props) => {
                   errorDetails.length === 1 ? 'issue' : 'issues'
                 }`}
               </strong>{' '}
-              that must be resolved before this release can be published.
+              that must be resolved before this release can be published
+              {hasRolloverErrors && ', as well as the rollover actions above'}.
             </p>
 
             <ul>

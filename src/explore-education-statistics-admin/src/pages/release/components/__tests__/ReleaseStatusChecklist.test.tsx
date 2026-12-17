@@ -1,11 +1,13 @@
 import ReleaseStatusChecklist from '@admin/pages/release/components/ReleaseStatusChecklist';
 import { testRelease } from '@admin/pages/release/__data__/testRelease';
 import _releaseVersionService, {
+  ReleaseVersion,
   ReleaseVersionChecklist,
+  RolloverReviewSummary,
 } from '@admin/services/releaseVersionService';
 import { AuthContextTestProvider, User } from '@admin/contexts/AuthContext';
 import { GlobalPermissions } from '@admin/services/authService';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 import render from '@common-test/render';
@@ -490,5 +492,264 @@ describe('ReleaseStatusChecklist', () => {
     expect(
       screen.queryByRole('heading', { name: 'Warnings' }),
     ).not.toBeInTheDocument();
+  });
+
+  describe('rollover', () => {
+    const rolloverRelease: ReleaseVersion = {
+      ...testRelease,
+      rolloverSourceReleaseLabel: 'Academic year 2024/25',
+    };
+
+    const noDependents = {
+      awaitingDataFile: 0,
+      dataFilesAwaited: 0,
+      readyToValidate: 0,
+    };
+
+    function rolloverSummary(
+      checklist: RolloverReviewSummary['checklist'],
+    ): RolloverReviewSummary {
+      return {
+        dataFilesNeedingReview: 0,
+        dataBlocks: noDependents,
+        footnotes: noDependents,
+        checklist,
+      };
+    }
+
+    test('shows what is left in the action required box, and keeps the rollover errors out of the errors list', async () => {
+      releaseVersionService.getReleaseVersionChecklist.mockResolvedValue({
+        valid: false,
+        warnings: [],
+        errors: [
+          { code: 'EmptyContentSectionExists' },
+          { code: 'RolloverDataFilesRequireReview' },
+          { code: 'RolloverDataBlocksRequireReview' },
+          { code: 'RolloverFootnotesRequireReview' },
+        ],
+      });
+      releaseVersionService.getRolloverReviewSummary.mockResolvedValue(
+        rolloverSummary({
+          dataFilesNotUpdated: 2,
+          dataBlocksNeedingReview: 1,
+          footnotesNeedingReview: 3,
+          allResolved: false,
+        }),
+      );
+
+      renderChecklist(rolloverRelease);
+
+      const box = within(await screen.findByTestId('rollover-action-banner'));
+
+      expect(
+        box.getByRole('heading', {
+          name: 'Action required for creating a release rollover from Academic year 2024/25',
+        }),
+      ).toBeInTheDocument();
+
+      const bullets = box.getAllByRole('listitem');
+      expect(bullets).toHaveLength(3);
+
+      expect(
+        box.getByRole('link', {
+          name: '2 unchanged data files copied from Academic year 2024/25, please replace with latest data',
+        }),
+      ).toHaveAttribute(
+        'href',
+        '/publication/publication-1/release/release-1/data#data-uploads',
+      );
+      expect(
+        box.getByRole('link', {
+          name: '1 data block requires validating, update to include latest data, confirm as unchanged or delete',
+        }),
+      ).toHaveAttribute(
+        'href',
+        '/publication/publication-1/release/release-1/data-blocks',
+      );
+      expect(
+        box.getByRole('link', {
+          name: '3 footnotes require validating, please confirm as unchanged, edit or delete',
+        }),
+      ).toHaveAttribute(
+        'href',
+        '/publication/publication-1/release/release-1/footnotes',
+      );
+      const errors = within(screen.getByTestId('releaseChecklist-errors'));
+      expect(errors.getByText('1 issue')).toBeInTheDocument();
+      expect(
+        errors.getByText(/, as well as the rollover actions above\.$/),
+      ).toBeInTheDocument();
+      expect(
+        errors.getByRole('link', {
+          name: 'Release content should not contain any empty sections',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        errors.queryByText('RolloverDataFilesRequireReview'),
+      ).not.toBeInTheDocument();
+
+      expect(
+        screen.queryByRole('heading', { name: 'All checks passed' }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('only lists the categories with something left', async () => {
+      releaseVersionService.getReleaseVersionChecklist.mockResolvedValue({
+        valid: false,
+        warnings: [],
+        errors: [
+          { code: 'RolloverDataFilesRequireReview' },
+          { code: 'RolloverFootnotesRequireReview' },
+        ],
+      });
+      releaseVersionService.getRolloverReviewSummary.mockResolvedValue(
+        rolloverSummary({
+          dataFilesNotUpdated: 0,
+          dataBlocksNeedingReview: 0,
+          footnotesNeedingReview: 2,
+          allResolved: false,
+        }),
+      );
+
+      renderChecklist(rolloverRelease);
+
+      const box = within(await screen.findByTestId('rollover-action-banner'));
+
+      expect(box.getAllByRole('listitem')).toHaveLength(1);
+      expect(
+        box.getByRole('link', {
+          name: '2 footnotes require validating, please confirm as unchanged, edit or delete',
+        }),
+      ).toBeInTheDocument();
+
+      expect(
+        screen.queryByTestId('releaseChecklist-errors'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'All checks passed' }),
+      ).not.toBeInTheDocument();
+    });
+
+    test('keeps the box, in its completed form, once everything is resolved', async () => {
+      releaseVersionService.getReleaseVersionChecklist.mockResolvedValue({
+        valid: true,
+        warnings: [],
+        errors: [],
+      });
+      releaseVersionService.getRolloverReviewSummary.mockResolvedValue(
+        rolloverSummary({
+          dataFilesNotUpdated: 0,
+          dataBlocksNeedingReview: 0,
+          footnotesNeedingReview: 0,
+          allResolved: true,
+        }),
+      );
+
+      renderChecklist(rolloverRelease);
+
+      const box = within(
+        await screen.findByTestId('rollover-checklist-resolved'),
+      );
+
+      expect(
+        box.getByRole('heading', {
+          name: 'Actions successfully completed for this release rollover from Academic year 2024/25',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        box.getAllByRole('listitem').map(item => item.textContent),
+      ).toEqual([
+        'Data files updated',
+        'Data blocks updated',
+        'Footnotes confirmed',
+      ]);
+
+      expect(
+        screen.queryByTestId('rollover-action-banner'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'All checks passed' }),
+      ).toBeInTheDocument();
+    });
+
+    test('does not mention the rollover actions in the errors when none are left', async () => {
+      releaseVersionService.getReleaseVersionChecklist.mockResolvedValue({
+        valid: false,
+        warnings: [],
+        errors: [{ code: 'EmptyContentSectionExists' }],
+      });
+      releaseVersionService.getRolloverReviewSummary.mockResolvedValue(
+        rolloverSummary({
+          dataFilesNotUpdated: 0,
+          dataBlocksNeedingReview: 0,
+          footnotesNeedingReview: 0,
+          allResolved: true,
+        }),
+      );
+
+      renderChecklist(rolloverRelease);
+
+      const errors = within(
+        await screen.findByTestId('releaseChecklist-errors'),
+      );
+      expect(
+        errors.getByText(
+          /that must be resolved before this release can be published\.$/,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        errors.queryByText(/rollover actions above/),
+      ).not.toBeInTheDocument();
+    });
+
+    test('shows a warning if the rollover actions cannot be loaded', async () => {
+      releaseVersionService.getReleaseVersionChecklist.mockResolvedValue({
+        valid: false,
+        warnings: [],
+        errors: [{ code: 'RolloverDataFilesRequireReview' }],
+      });
+      releaseVersionService.getRolloverReviewSummary.mockRejectedValue(
+        new Error('Something went wrong'),
+      );
+
+      renderChecklist(rolloverRelease);
+
+      expect(
+        await screen.findByText('Could not load release rollover actions'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('rollover-action-banner'),
+      ).not.toBeInTheDocument();
+    });
+
+    test('shows no rollover box for a release that is not a rollover', async () => {
+      releaseVersionService.getReleaseVersionChecklist.mockResolvedValue({
+        valid: true,
+        warnings: [],
+        errors: [],
+      });
+
+      renderChecklist(testRelease);
+
+      expect(await screen.findByText('All checks passed')).toBeInTheDocument();
+
+      expect(
+        releaseVersionService.getRolloverReviewSummary,
+      ).not.toHaveBeenCalled();
+      expect(
+        screen.queryByTestId('rollover-action-banner'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId('rollover-checklist-resolved'),
+      ).not.toBeInTheDocument();
+    });
+
+    function renderChecklist(releaseVersion: ReleaseVersion) {
+      render(
+        <MemoryRouter>
+          <ReleaseStatusChecklist releaseVersion={releaseVersion} />
+        </MemoryRouter>,
+      );
+    }
   });
 });
