@@ -341,7 +341,7 @@ const ReleaseExploreDataPage = ({
                 <ReleaseDataPageCardLink
                   renderLink={
                     <Link
-                      to={`/data-catalogue?themeId=${publicationSummary.theme.id}&publicationId=${publicationSummary.id}&releaseVersionId=${releaseVersionSummary.id}`}
+                      to={`/data-catalogue?publicationId=${publicationSummary.id}&releaseVersionId=${releaseVersionSummary.id}`}
                       unvisited
                     >
                       Data catalogue

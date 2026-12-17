@@ -74,6 +74,7 @@ public class ContentDbContext : DbContext
     public virtual DbSet<EmbedBlock> EmbedBlocks { get; set; }
     public virtual DbSet<EmbedBlockLink> EmbedBlockLinks { get; set; }
     public virtual DbSet<FeaturedTable> FeaturedTables { get; set; }
+    public virtual DbSet<RolloverReviewItem> RolloverReviewItems { get; set; } = null!;
     public virtual DbSet<MethodologyNote> MethodologyNotes { get; set; }
     public virtual DbSet<Organisation> Organisations { get; set; } = null!;
     public virtual DbSet<Permalink> Permalinks { get; set; } = null!;

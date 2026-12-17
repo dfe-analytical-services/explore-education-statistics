@@ -385,13 +385,8 @@ public abstract class ReleaseServiceTests
                     .FirstAsync(rv => rv.Id == newReleaseVersionId);
 
                 Assert.Equal(organisations.Length, actualReleaseVersion.PublishingOrganisations.Count);
-                Assert.All(
-                    organisations,
-                    expectedOrganisation =>
-                        Assert.Contains(
-                            actualReleaseVersion.PublishingOrganisations,
-                            o => expectedOrganisation.Id == o.Id
-                        )
+                Assert.All(organisations, expectedOrganisation =>
+                    Assert.Contains(actualReleaseVersion.PublishingOrganisations, o => expectedOrganisation.Id == o.Id)
                 );
             }
         }

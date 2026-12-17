@@ -32,13 +32,10 @@ public class IndicatorUnitSchemaFilterTests
         Assert.NotNull(schema.Enum);
         Assert.Equal(indicatorUnits.Count, schema.Enum.Count);
 
-        Assert.All(
-            schema.Enum,
-            jsonNode =>
-            {
-                Assert.Contains(jsonNode.GetValue<string>(), indicatorUnits);
-            }
-        );
+        Assert.All(schema.Enum, jsonNode =>
+        {
+            Assert.Contains(jsonNode.GetValue<string>(), indicatorUnits);
+        });
     }
 
     private IOpenApiSchema GenerateSchema()

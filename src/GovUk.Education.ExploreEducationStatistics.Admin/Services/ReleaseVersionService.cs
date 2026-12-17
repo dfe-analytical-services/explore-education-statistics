@@ -62,6 +62,7 @@ public class ReleaseVersionService(
     IUserPreReleaseRoleRepository userPreReleaseRoleRepository,
     IUserPublicationRoleRepository userPublicationRoleRepository,
     IReleaseSlugValidator releaseSlugValidator,
+    IRolloverReviewService rolloverReviewService,
     ILogger<ReleaseVersionService> logger
 ) : IReleaseVersionService
 {
@@ -188,6 +189,8 @@ public class ReleaseVersionService(
                 forceDeleteAll: forceDeleteRelatedData,
                 cancellationToken: cancellationToken
             )
+            // The data sets are resolved from their data files, so resolve them before the files are deleted.
+            .OnSuccess(_ => releaseDataSetService.ResolveAll(releaseVersion.Id))
             .OnSuccessDo(async _ =>
                 await privateCacheService.DeleteCacheFolderAsync(
                     new PrivateReleaseContentFolderCacheKey(releaseVersion.Id)
@@ -204,7 +207,7 @@ public class ReleaseVersionService(
             )
             .OnSuccessDo(() => dataSetUploadRepository.DeleteAll(releaseVersion.Id, cancellationToken))
             .OnSuccessDo(() => DeletePermalinks(releaseVersion.Id, cancellationToken))
-            .OnSuccessDo(async _ =>
+            .OnSuccessVoid(async dataSets =>
             {
                 // Methodologies scheduled with this ReleaseVersion have to be unscheduled before it is
                 // deleted. ScheduledWithReleaseVersionId is an optional foreign key with no cascading
@@ -239,9 +242,9 @@ public class ReleaseVersionService(
                     releaseVersionIds: [releaseVersion.Id]
                 );
 
-                // TODO: This may be redundant (investigate as part of EES-1295)
                 await releaseDataSetService.DeleteAll(
                     releaseVersionId: releaseVersion.Id,
+                    dataSets: dataSets,
                     softDeleteOrphanedDataSets: !forceDeleteRelatedData
                 );
 
@@ -633,8 +636,8 @@ public class ReleaseVersionService(
                 }
 
                 context.ReleaseVersions.Update(releaseVersion);
-                releaseVersion.PublishedDisplayDate =
-                    request.PublishedDisplayDate?.ToUniversalTime() ?? DateTimeOffset.UtcNow;
+                releaseVersion.PublishedDisplayDate = request.PublishedDisplayDate?.ToUniversalTime()
+                    ?? DateTimeOffset.UtcNow;
                 await context.SaveChangesAsync();
 
                 return Unit.Instance;
@@ -904,6 +907,18 @@ public class ReleaseVersionService(
                 await releaseDataSetService.Delete(releaseVersionId: releaseVersionId, subjectId: deletePlan.SubjectId);
                 await privateCacheService.DeleteItemAsync(
                     new PrivateSubjectMetaCacheKey(releaseVersionId: releaseVersionId, subjectId: deletePlan.SubjectId)
+                );
+
+                // Deleting the data set only deletes footnotes that aren't also linked to another subject.
+                var remainingFootnoteIds = await statisticsDbContext
+                    .Footnote.Where(footnote => deletePlan.FootnoteIds.Contains(footnote.Id))
+                    .Select(footnote => footnote.Id)
+                    .ToListAsync();
+
+                await rolloverReviewService.RemoveReviewItems(
+                    releaseVersionId: releaseVersionId,
+                    itemType: RolloverReviewItemType.Footnote,
+                    itemIds: deletePlan.FootnoteIds.Except(remainingFootnoteIds).ToList()
                 );
             })
             .OnSuccessDo(DeleteDraftApiDataSetVersion)

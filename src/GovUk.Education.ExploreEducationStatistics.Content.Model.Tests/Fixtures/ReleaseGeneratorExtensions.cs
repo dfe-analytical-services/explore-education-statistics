@@ -27,25 +27,20 @@ public static class ReleaseGeneratorExtensions
                 fixture
                     .DefaultReleaseVersion()
                     .ForInstance(s => s.Set(p => p.Version, (_, _, context) => context.Index))
-                    .ForRange(
-                        ..publishedVersions,
-                        s =>
-                            s.SetApprovalStatus(ReleaseApprovalStatus.Approved)
-                                .Set(
-                                    p => p.Published,
-                                    (f, rv) =>
-                                        rv.Version == 0
-                                            ? f.Date.PastOffset()
-                                            : f.Date.BetweenOffset(
-                                                previousVersion!.Published!.Value,
-                                                DateTimeOffset.UtcNow
-                                            )
-                                )
-                                .Set(
-                                    p => p.PublishedDisplayDate,
-                                    (_, rv) => rv.Version == 0 ? rv.Published : previousVersion!.PublishedDisplayDate
-                                )
-                                .Set(rv => rv.PublishScheduled, (_, rv) => rv.Published!.Value.GetUkStartOfDayUtc())
+                    .ForRange(..publishedVersions, s =>
+                        s.SetApprovalStatus(ReleaseApprovalStatus.Approved)
+                            .Set(
+                                p => p.Published,
+                                (f, rv) =>
+                                    rv.Version == 0
+                                        ? f.Date.PastOffset()
+                                        : f.Date.BetweenOffset(previousVersion!.Published!.Value, DateTimeOffset.UtcNow)
+                            )
+                            .Set(
+                                p => p.PublishedDisplayDate,
+                                (_, rv) => rv.Version == 0 ? rv.Published : previousVersion!.PublishedDisplayDate
+                            )
+                            .Set(rv => rv.PublishScheduled, (_, rv) => rv.Published!.Value.GetUkStartOfDayUtc())
                     )
                     .ForRange(1.., s => s.SetPreviousVersion(previousVersion))
                     .FinishWith(releaseVersion => previousVersion = releaseVersion)

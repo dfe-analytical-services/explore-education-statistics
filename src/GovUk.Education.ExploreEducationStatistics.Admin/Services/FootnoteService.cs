@@ -3,6 +3,8 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Requests;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
+using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
+using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels.Statistics;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
@@ -11,45 +13,31 @@ using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using static GovUk.Education.ExploreEducationStatistics.Common.Utils.ComparerUtils;
 using static GovUk.Education.ExploreEducationStatistics.Common.Validators.ValidationUtils;
 using ReleaseVersion = GovUk.Education.ExploreEducationStatistics.Content.Model.ReleaseVersion;
+using RolloverReviewItemType = GovUk.Education.ExploreEducationStatistics.Content.Model.RolloverReviewItemType;
 using Unit = GovUk.Education.ExploreEducationStatistics.Common.Model.Unit;
 
 namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 
-public class FootnoteService : IFootnoteService
+public class FootnoteService(
+    StatisticsDbContext context,
+    IPersistenceHelper<ContentDbContext> contentPersistenceHelper,
+    IUserService userService,
+    IDataBlockService dataBlockService,
+    IFootnoteRepository footnoteRepository,
+    IReleaseSubjectRepository releaseSubjectRepository,
+    IPersistenceHelper<StatisticsDbContext> statisticsPersistenceHelper,
+    IStorageDataSetResolver storageDataSetResolver,
+    IRolloverReviewService rolloverReviewService,
+    IRolloverDependentsService rolloverDependentsService
+) : IFootnoteService
 {
-    private readonly StatisticsDbContext _context;
-    private readonly IPersistenceHelper<ContentDbContext> _contentPersistenceHelper;
-    private readonly IPersistenceHelper<StatisticsDbContext> _statisticsPersistenceHelper;
-    private readonly IUserService _userService;
-    private readonly IDataBlockService _dataBlockService;
-    private readonly IFootnoteRepository _footnoteRepository;
-    private readonly IReleaseSubjectRepository _releaseSubjectRepository;
-
-    public FootnoteService(
-        StatisticsDbContext context,
-        IPersistenceHelper<ContentDbContext> contentPersistenceHelper,
-        IUserService userService,
-        IDataBlockService dataBlockService,
-        IFootnoteRepository footnoteRepository,
-        IReleaseSubjectRepository releaseSubjectRepository,
-        IPersistenceHelper<StatisticsDbContext> statisticsPersistenceHelper
-    )
-    {
-        _context = context;
-        _contentPersistenceHelper = contentPersistenceHelper;
-        _userService = userService;
-        _dataBlockService = dataBlockService;
-        _footnoteRepository = footnoteRepository;
-        _releaseSubjectRepository = releaseSubjectRepository;
-        _statisticsPersistenceHelper = statisticsPersistenceHelper;
-    }
-
-    public async Task<Either<ActionResult, Footnote>> CreateFootnote(
+    public async Task<Either<ActionResult, FootnoteViewModel>> CreateFootnote(
         Guid releaseVersionId,
         string content,
         IReadOnlySet<Guid> filterIds,
@@ -59,9 +47,9 @@ public class FootnoteService : IFootnoteService
         IReadOnlySet<Guid> subjectIds
     )
     {
-        return await _contentPersistenceHelper
+        return await contentPersistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
-            .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
+            .OnSuccess(userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(_ =>
                 CreateFootnoteLinks(
                     releaseVersionId,
@@ -74,13 +62,13 @@ public class FootnoteService : IFootnoteService
             )
             .OnSuccess(async footnoteLinks =>
             {
-                var currentMaxOrder = await _context
+                var currentMaxOrder = await context
                     .Footnote.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
                     .MaxAsync(footnote => (int?)footnote.Order);
 
                 var order = currentMaxOrder.HasValue ? currentMaxOrder.Value + 1 : 0;
 
-                var footnote = await _footnoteRepository.CreateFootnote(
+                var footnote = await footnoteRepository.CreateFootnote(
                     releaseVersionId,
                     content,
                     filterLinks: footnoteLinks.Filters,
@@ -91,31 +79,36 @@ public class FootnoteService : IFootnoteService
                     order
                 );
 
-                await _dataBlockService.InvalidateCachedDataBlocks(releaseVersionId);
+                await dataBlockService.InvalidateCachedDataBlocks(releaseVersionId);
                 return await GetFootnote(releaseVersionId, footnote.Id);
             });
     }
 
     public async Task<Either<ActionResult, Unit>> DeleteFootnote(Guid releaseVersionId, Guid footnoteId)
     {
-        return await _contentPersistenceHelper
+        return await contentPersistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
-            .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
+            .OnSuccess(userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(_ =>
-                _statisticsPersistenceHelper.CheckEntityExists<Footnote>(
-                    footnoteId,
-                    query => query.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
+                statisticsPersistenceHelper.CheckEntityExists<Footnote>(footnoteId, query =>
+                    query.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
                 )
             )
             .OnSuccessVoid(async footnote =>
             {
-                await _footnoteRepository.DeleteFootnote(releaseVersionId: releaseVersionId, footnoteId: footnote.Id);
+                await footnoteRepository.DeleteFootnote(releaseVersionId: releaseVersionId, footnoteId: footnote.Id);
 
-                await _dataBlockService.InvalidateCachedDataBlocks(releaseVersionId);
+                await rolloverReviewService.RemoveReviewItems(
+                    releaseVersionId: releaseVersionId,
+                    itemType: RolloverReviewItemType.Footnote,
+                    itemIds: [footnote.Id]
+                );
+
+                await dataBlockService.InvalidateCachedDataBlocks(releaseVersionId);
             });
     }
 
-    public async Task<Either<ActionResult, Footnote>> UpdateFootnote(
+    public async Task<Either<ActionResult, FootnoteViewModel>> UpdateFootnote(
         Guid releaseVersionId,
         Guid footnoteId,
         string content,
@@ -126,9 +119,9 @@ public class FootnoteService : IFootnoteService
         IReadOnlySet<Guid> subjectIds
     )
     {
-        return await _contentPersistenceHelper
+        return await contentPersistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
-            .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
+            .OnSuccess(userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(_ =>
                 CreateFootnoteLinks(
                     releaseVersionId,
@@ -140,16 +133,15 @@ public class FootnoteService : IFootnoteService
                 )
             )
             .OnSuccessCombineWith(_ =>
-                _statisticsPersistenceHelper.CheckEntityExists<Footnote>(
-                    footnoteId,
-                    query => HydrateFootnote(query).Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
+                statisticsPersistenceHelper.CheckEntityExists<Footnote>(footnoteId, query =>
+                    HydrateFootnote(query).Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
                 )
             )
             .OnSuccess(async footnoteLinksAndFootnote =>
             {
                 var (footnoteLinks, footnote) = footnoteLinksAndFootnote;
 
-                _context.Update(footnote);
+                context.Update(footnote);
 
                 footnote.Content = content;
 
@@ -161,17 +153,18 @@ public class FootnoteService : IFootnoteService
                     .Select(subjectId => new SubjectFootnote { SubjectId = subjectId })
                     .ToList();
 
-                await _context.SaveChangesAsync();
-                return await _footnoteRepository.GetFootnote(footnoteId);
+                await context.SaveChangesAsync();
+                var updatedFootnote = await footnoteRepository.GetFootnote(footnoteId);
+                return BuildFootnoteViewModel(updatedFootnote);
             })
-            .OnSuccessDo(async _ => await _dataBlockService.InvalidateCachedDataBlocks(releaseVersionId));
+            .OnSuccessDo(async _ => await dataBlockService.InvalidateCachedDataBlocks(releaseVersionId));
     }
 
     public async Task<Either<ActionResult, Unit>> UpdateFootnotes(Guid releaseVersionId, FootnotesUpdateRequest request)
     {
-        return await _contentPersistenceHelper
+        return await contentPersistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
-            .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
+            .OnSuccess(userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(() => ValidateFootnoteIdsForRelease(releaseVersionId, request.FootnoteIds))
             .OnSuccessVoid(async _ =>
             {
@@ -181,40 +174,54 @@ public class FootnoteService : IFootnoteService
                     .ForEachAwaitAsync(
                         async (footnoteId, index) =>
                         {
-                            var footnote = await _context.Footnote.SingleAsync(footnote => footnote.Id == footnoteId);
-                            _context.Update(footnote);
+                            var footnote = await context.Footnote.SingleAsync(footnote => footnote.Id == footnoteId);
+                            context.Update(footnote);
                             footnote.Order = index;
                         }
                     );
-                await _context.SaveChangesAsync();
+                await context.SaveChangesAsync();
             })
-            .OnSuccessVoid(async _ => await _dataBlockService.InvalidateCachedDataBlocks(releaseVersionId));
+            .OnSuccessVoid(async _ => await dataBlockService.InvalidateCachedDataBlocks(releaseVersionId));
     }
 
-    public Task<Either<ActionResult, Footnote>> GetFootnote(Guid releaseVersionId, Guid footnoteId)
+    public Task<Either<ActionResult, FootnoteViewModel>> GetFootnote(Guid releaseVersionId, Guid footnoteId)
     {
-        return _contentPersistenceHelper
+        return contentPersistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
-            .OnSuccess(_userService.CheckCanViewReleaseVersion)
-            .OnSuccess<ActionResult, ReleaseVersion, Footnote>(async release =>
+            .OnSuccess(userService.CheckCanViewReleaseVersion)
+            .OnSuccess<ActionResult, ReleaseVersion, FootnoteViewModel>(async release =>
             {
-                var footnote = await _footnoteRepository.GetFootnote(footnoteId);
+                var footnote = await footnoteRepository.GetFootnote(footnoteId);
 
                 if (footnote.ReleaseVersionId != release.Id)
                 {
                     return new NotFoundResult();
                 }
 
-                return footnote;
+                return BuildFootnoteViewModel(footnote);
             });
     }
 
-    public async Task<Either<ActionResult, List<Footnote>>> GetFootnotes(Guid releaseVersionId)
+    public async Task<Either<ActionResult, List<FootnoteViewModel>>> GetFootnotes(Guid releaseVersionId)
     {
-        return await _contentPersistenceHelper
+        return await contentPersistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
-            .OnSuccess(_userService.CheckCanViewReleaseVersion)
-            .OnSuccess(async _ => await _footnoteRepository.GetFootnotes(releaseVersionId));
+            .OnSuccess(userService.CheckCanViewReleaseVersion)
+            .OnSuccess(async _ =>
+            {
+                var footnotes = await footnoteRepository.GetFootnotes(releaseVersionId);
+
+                var rolloverStatuses = await rolloverDependentsService.GetStatuses(
+                    releaseVersionId,
+                    RolloverReviewItemType.Footnote
+                );
+
+                return footnotes
+                    .Select(footnote =>
+                        BuildFootnoteViewModel(footnote, rolloverStatuses.GetValueOrDefault(footnote.Id))
+                    )
+                    .ToList();
+            });
     }
 
     private static IQueryable<Footnote> HydrateFootnote(IQueryable<Footnote> query)
@@ -232,7 +239,7 @@ public class FootnoteService : IFootnoteService
         IEnumerable<Guid> footnoteIds
     )
     {
-        var allReleaseFootnoteIds = await _context
+        var allReleaseFootnoteIds = await context
             .Footnote.Where(footnote => footnote.ReleaseVersionId == releaseVersionId)
             .Select(footnote => footnote.Id)
             .ToListAsync();
@@ -245,11 +252,6 @@ public class FootnoteService : IFootnoteService
         return Unit.Instance;
     }
 
-    /// <summary>
-    /// Finds the subject of each of the given filters, filter groups, filter items and indicators among the
-    /// release version's subjects, failing if any of them, or any of the given subjects, are not linked to the
-    /// release version.
-    /// </summary>
     private async Task<Either<ActionResult, FootnoteLinks>> CreateFootnoteLinks(
         Guid releaseVersionId,
         IReadOnlySet<Guid> subjectIds,
@@ -259,9 +261,10 @@ public class FootnoteService : IFootnoteService
         IReadOnlySet<Guid> indicatorIds
     )
     {
-        var releaseSubjects = await _releaseSubjectRepository.FindAll(releaseVersionId, HydrateReleaseSubjects);
+        var releaseSubjects = await releaseSubjectRepository.FindAll(releaseVersionId);
+        var releaseVersionSubjectIds = releaseSubjects.Select(rs => rs.SubjectId).ToList();
 
-        var unlinkedSubjectIds = subjectIds.Except(releaseSubjects.Select(rs => rs.SubjectId)).ToList();
+        var unlinkedSubjectIds = subjectIds.Except(releaseVersionSubjectIds).ToList();
         if (unlinkedSubjectIds.Count > 0)
         {
             return ValidationResult(
@@ -272,75 +275,39 @@ public class FootnoteService : IFootnoteService
             );
         }
 
-        var filters = releaseSubjects.SelectMany(rs => rs.Subject.Filters).ToList();
+        var footnoteLinks = new FootnoteLinks(Filters: [], FilterGroups: [], FilterItems: [], Indicators: []);
 
-        var footnoteLinks = new FootnoteLinks(
-            Filters: filters
-                .Where(filter => filterIds.Contains(filter.Id))
-                .Select(filter => new FilterFootnote { FilterId = filter.Id, SubjectId = filter.SubjectId })
-                .ToList(),
-            FilterGroups: filters
-                .SelectMany(
-                    filter => filter.FilterGroups,
-                    (filter, filterGroup) =>
-                        new FilterGroupFootnote
-                        {
-                            FilterGroupId = filterGroup.Id,
-                            FilterId = filter.Id,
-                            SubjectId = filter.SubjectId,
-                        }
-                )
-                .Where(link => filterGroupIds.Contains(link.FilterGroupId))
-                .ToList(),
-            FilterItems: filters
-                .SelectMany(filter =>
-                    filter.FilterGroups.SelectMany(
-                        filterGroup => filterGroup.FilterItems,
-                        (filterGroup, filterItem) =>
-                            new FilterItemFootnote
-                            {
-                                FilterItemId = filterItem.Id,
-                                FilterGroupId = filterGroup.Id,
-                                FilterId = filter.Id,
-                                SubjectId = filter.SubjectId,
-                            }
-                    )
-                )
-                .Where(link => filterItemIds.Contains(link.FilterItemId))
-                .ToList(),
-            Indicators: releaseSubjects
-                .SelectMany(rs => rs.Subject.IndicatorGroups)
-                .SelectMany(
-                    indicatorGroup => indicatorGroup.Indicators,
-                    (indicatorGroup, indicator) =>
-                        new IndicatorFootnote
-                        {
-                            IndicatorId = indicator.Id,
-                            IndicatorGroupId = indicatorGroup.Id,
-                            SubjectId = indicatorGroup.SubjectId,
-                        }
-                )
-                .Where(link => indicatorIds.Contains(link.IndicatorId))
-                .ToList()
-        );
+        // We look for these specified ids in the release's datasets, stopping when all have been found
+        var unlinkedFilterIds = filterIds.ToHashSet();
+        var unlinkedFilterGroupIds = filterGroupIds.ToHashSet();
+        var unlinkedFilterItemIds = filterItemIds.ToHashSet();
+        var unlinkedIndicatorIds = indicatorIds.ToHashSet();
 
-        var unlinkedFilterIds = filterIds.Except(footnoteLinks.Filters.Select(link => link.FilterId)).ToList();
-        var unlinkedFilterGroupIds = filterGroupIds
-            .Except(footnoteLinks.FilterGroups.Select(link => link.FilterGroupId))
-            .ToList();
-        var unlinkedFilterItemIds = filterItemIds
-            .Except(footnoteLinks.FilterItems.Select(link => link.FilterItemId))
-            .ToList();
-        var unlinkedIndicatorIds = indicatorIds
-            .Except(footnoteLinks.Indicators.Select(link => link.IndicatorId))
-            .ToList();
+        foreach (var subjectId in releaseVersionSubjectIds)
+        {
+            if (AllLinked())
+            {
+                break;
+            }
 
-        if (
-            unlinkedFilterIds.Count > 0
-            || unlinkedFilterGroupIds.Count > 0
-            || unlinkedFilterItemIds.Count > 0
-            || unlinkedIndicatorIds.Count > 0
-        )
+            var dataSet = await storageDataSetResolver.Resolve(subjectId);
+
+            var filterGroupsOrItemsUnlinked = unlinkedFilterGroupIds.Count > 0 || unlinkedFilterItemIds.Count > 0;
+
+            if (unlinkedFilterIds.Count > 0 || filterGroupsOrItemsUnlinked)
+            {
+                var filters = await dataSet.ListFilters(includeItems: filterGroupsOrItemsUnlinked);
+                LinkFilters(subjectId, filters);
+            }
+
+            if (unlinkedIndicatorIds.Count > 0)
+            {
+                var indicatorGroups = await dataSet.ListIndicatorGroups();
+                LinkIndicators(subjectId, indicatorGroups);
+            }
+        }
+
+        if (!AllLinked())
         {
             return ValidationResult(
                 ValidationMessages.GenerateErrorFootnoteFilterOrIndicatorNotAttachedToRelease(
@@ -354,18 +321,162 @@ public class FootnoteService : IFootnoteService
         }
 
         return footnoteLinks;
+
+        bool AllLinked() =>
+            unlinkedFilterIds.Count == 0
+            && unlinkedFilterGroupIds.Count == 0
+            && unlinkedFilterItemIds.Count == 0
+            && unlinkedIndicatorIds.Count == 0;
+
+        void LinkFilters(Guid subjectId, List<Filter> filters)
+        {
+            var filterGroups = filters.SelectMany(filter => filter.FilterGroups).ToList();
+
+            foreach (var filter in filters)
+            {
+                if (unlinkedFilterIds.Remove(filter.Id))
+                {
+                    footnoteLinks.Filters.Add(new FilterFootnote { FilterId = filter.Id, SubjectId = subjectId });
+                }
+            }
+
+            foreach (var filterGroup in filterGroups)
+            {
+                if (unlinkedFilterGroupIds.Remove(filterGroup.Id))
+                {
+                    footnoteLinks.FilterGroups.Add(
+                        new FilterGroupFootnote
+                        {
+                            FilterGroupId = filterGroup.Id,
+                            FilterId = filterGroup.FilterId,
+                            SubjectId = subjectId,
+                        }
+                    );
+                }
+            }
+
+            var filterItems = filterGroups.SelectMany(
+                filterGroup => filterGroup.FilterItems,
+                (filterGroup, filterItem) => (FilterGroup: filterGroup, FilterItem: filterItem)
+            );
+
+            foreach (var (filterGroup, filterItem) in filterItems)
+            {
+                if (unlinkedFilterItemIds.Remove(filterItem.Id))
+                {
+                    footnoteLinks.FilterItems.Add(
+                        new FilterItemFootnote
+                        {
+                            FilterItemId = filterItem.Id,
+                            FilterGroupId = filterGroup.Id,
+                            FilterId = filterGroup.FilterId,
+                            SubjectId = subjectId,
+                        }
+                    );
+                }
+            }
+        }
+
+        void LinkIndicators(Guid subjectId, List<IndicatorGroup> indicatorGroups)
+        {
+            var indicators = indicatorGroups.SelectMany(
+                indicatorGroup => indicatorGroup.Indicators,
+                (indicatorGroup, indicator) => (IndicatorGroup: indicatorGroup, Indicator: indicator)
+            );
+
+            foreach (var (indicatorGroup, indicator) in indicators)
+            {
+                if (unlinkedIndicatorIds.Remove(indicator.Id))
+                {
+                    footnoteLinks.Indicators.Add(
+                        new IndicatorFootnote
+                        {
+                            IndicatorId = indicator.Id,
+                            IndicatorGroupId = indicatorGroup.Id,
+                            SubjectId = subjectId,
+                        }
+                    );
+                }
+            }
+        }
     }
 
-    private IQueryable<ReleaseSubject> HydrateReleaseSubjects(IQueryable<ReleaseSubject> queryable)
+    private static FootnoteViewModel BuildFootnoteViewModel(
+        Footnote footnote,
+        RolloverItemStatusViewModel? rolloverStatus = null
+    )
     {
-        return queryable
-            .Include(rs => rs.Subject)
-                .ThenInclude(s => s.IndicatorGroups)
-                    .ThenInclude(ig => ig.Indicators)
-            .Include(rs => rs.Subject)
-                .ThenInclude(s => s.Filters)
-                    .ThenInclude(f => f.FilterGroups)
-                        .ThenInclude(fg => fg.FilterItems);
+        var subjects = new Dictionary<Guid, FootnoteSubjectViewModel>();
+
+        foreach (var subjectFootnote in footnote.Subjects)
+        {
+            GetOrAddSubject(subjects, subjectFootnote.SubjectId).Selected = true;
+        }
+
+        foreach (var filterFootnote in footnote.Filters)
+        {
+            GetOrAddFilter(subjects, filterFootnote.SubjectId, filterFootnote.FilterId).Selected = true;
+        }
+
+        foreach (var filterGroupFootnote in footnote.FilterGroups)
+        {
+            GetOrAddFilterGroup(
+                subjects,
+                filterGroupFootnote.SubjectId,
+                filterGroupFootnote.FilterId,
+                filterGroupFootnote.FilterGroupId
+            ).Selected = true;
+        }
+
+        foreach (var filterItemFootnote in footnote.FilterItems)
+        {
+            GetOrAddFilterGroup(
+                subjects,
+                filterItemFootnote.SubjectId,
+                filterItemFootnote.FilterId,
+                filterItemFootnote.FilterGroupId
+            )
+                .FilterItems.Add(filterItemFootnote.FilterItemId.ToString());
+        }
+
+        foreach (var indicatorFootnote in footnote.Indicators)
+        {
+            GetOrAddSubject(subjects, indicatorFootnote.SubjectId)
+                .IndicatorGroups.GetOrSet(indicatorFootnote.IndicatorGroupId, () =>
+                    new FootnoteIndicatorGroupViewModel { Indicators = [] }
+                )
+                .Indicators.Add(indicatorFootnote.IndicatorId.ToString());
+        }
+
+        return new FootnoteViewModel
+        {
+            Id = footnote.Id,
+            Content = footnote.Content,
+            Subjects = subjects,
+            RolloverStatus = rolloverStatus,
+        };
+
+        static FootnoteSubjectViewModel GetOrAddSubject(
+            Dictionary<Guid, FootnoteSubjectViewModel> subjects,
+            Guid subjectId
+        ) => subjects.GetOrSet(subjectId, () => new FootnoteSubjectViewModel { Filters = [], IndicatorGroups = [] });
+
+        static FootnoteFilterViewModel GetOrAddFilter(
+            Dictionary<Guid, FootnoteSubjectViewModel> subjects,
+            Guid subjectId,
+            Guid filterId
+        ) =>
+            GetOrAddSubject(subjects, subjectId)
+                .Filters.GetOrSet(filterId, () => new FootnoteFilterViewModel { FilterGroups = [] });
+
+        static FootnoteFilterGroupViewModel GetOrAddFilterGroup(
+            Dictionary<Guid, FootnoteSubjectViewModel> subjects,
+            Guid subjectId,
+            Guid filterId,
+            Guid filterGroupId
+        ) =>
+            GetOrAddFilter(subjects, subjectId, filterId)
+                .FilterGroups.GetOrSet(filterGroupId, () => new FootnoteFilterGroupViewModel { FilterItems = [] });
     }
 
     /// <summary>

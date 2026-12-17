@@ -288,15 +288,12 @@ public class InvalidRequestInputFilterTests(InvalidRequestInputFilterTestsFixtur
 
         Assert.Equal(unknownFields.Length, validationProblem.Errors.Count);
 
-        Assert.All(
-            unknownFields,
-            field =>
-            {
-                var error = validationProblem.AssertHasUnknownFieldError(field);
+        Assert.All(unknownFields, field =>
+        {
+            var error = validationProblem.AssertHasUnknownFieldError(field);
 
-                Assert.Equal(ValidationMessages.UnknownField.Message, error.Message);
-            }
-        );
+            Assert.Equal(ValidationMessages.UnknownField.Message, error.Message);
+        });
     }
 
     [Theory]
@@ -373,15 +370,12 @@ public class InvalidRequestInputFilterTests(InvalidRequestInputFilterTestsFixtur
 
         Assert.Equal(unknownFields.Length, validationProblem.Errors.Count);
 
-        Assert.All(
-            unknownFields,
-            field =>
-            {
-                var error = validationProblem.AssertHasUnknownFieldError(field);
+        Assert.All(unknownFields, field =>
+        {
+            var error = validationProblem.AssertHasUnknownFieldError(field);
 
-                Assert.Equal(ValidationMessages.UnknownField.Message, error.Message);
-            }
-        );
+            Assert.Equal(ValidationMessages.UnknownField.Message, error.Message);
+        });
     }
 
     [Theory]

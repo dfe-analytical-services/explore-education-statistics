@@ -550,9 +550,8 @@ public class ReleaseApprovalServiceTests
             // Email NOT SENT + Active User
             .ForIndex(0, s => s.SetUser(activeUser1).SetReleaseVersion(releaseVersion))
             // Email SENT + Active User
-            .ForIndex(
-                1,
-                s => s.SetUser(activeUser2).SetReleaseVersion(releaseVersion).SetEmailSent(DateTimeOffset.UtcNow)
+            .ForIndex(1, s =>
+                s.SetUser(activeUser2).SetReleaseVersion(releaseVersion).SetEmailSent(DateTimeOffset.UtcNow)
             )
             // Email NOT SENT + Pending Invite
             .ForIndex(2, s => s.SetUser(pendingUserInvite1).SetReleaseVersion(releaseVersion))
@@ -1493,50 +1492,42 @@ public class ReleaseApprovalServiceTests
         {
             var (release, otherRelease) = _fixture
                 .DefaultRelease()
-                .ForIndex(
-                    0,
-                    r =>
-                        r.SetVersions(
-                            _fixture
-                                .DefaultReleaseVersion()
-                                .ForIndex(
-                                    0,
-                                    rv =>
-                                        rv.SetVersion(0)
-                                            .SetReleaseStatuses(
-                                                _fixture
-                                                    .DefaultReleaseStatus()
-                                                    .WithCreatedBy(User)
-                                                    .ForIndex(0, rs => rs.SetCreated(DateTime.UtcNow.AddDays(-4)))
-                                                    .ForIndex(1, rs => rs.SetCreated(DateTime.UtcNow.AddDays(-3)))
-                                                    .Generate(2)
-                                            )
-                                )
-                                .ForIndex(
-                                    1,
-                                    rv =>
-                                        rv.SetVersion(1)
-                                            .SetReleaseStatuses(
-                                                _fixture
-                                                    .DefaultReleaseStatus()
-                                                    .WithCreatedBy(User)
-                                                    .ForIndex(0, rs => rs.SetCreated(DateTime.UtcNow.AddDays(-2)))
-                                                    .ForIndex(1, rs => rs.SetCreated(DateTime.UtcNow.AddDays(-1)))
-                                                    .Generate(2)
-                                            )
-                                )
-                                .Generate(2)
-                        )
+                .ForIndex(0, r =>
+                    r.SetVersions(
+                        _fixture
+                            .DefaultReleaseVersion()
+                            .ForIndex(0, rv =>
+                                rv.SetVersion(0)
+                                    .SetReleaseStatuses(
+                                        _fixture
+                                            .DefaultReleaseStatus()
+                                            .WithCreatedBy(User)
+                                            .ForIndex(0, rs => rs.SetCreated(DateTime.UtcNow.AddDays(-4)))
+                                            .ForIndex(1, rs => rs.SetCreated(DateTime.UtcNow.AddDays(-3)))
+                                            .Generate(2)
+                                    )
+                            )
+                            .ForIndex(1, rv =>
+                                rv.SetVersion(1)
+                                    .SetReleaseStatuses(
+                                        _fixture
+                                            .DefaultReleaseStatus()
+                                            .WithCreatedBy(User)
+                                            .ForIndex(0, rs => rs.SetCreated(DateTime.UtcNow.AddDays(-2)))
+                                            .ForIndex(1, rs => rs.SetCreated(DateTime.UtcNow.AddDays(-1)))
+                                            .Generate(2)
+                                    )
+                            )
+                            .Generate(2)
+                    )
                 )
-                .ForIndex(
-                    1,
-                    r =>
-                        r.SetVersions(
-                            _fixture
-                                .DefaultReleaseVersion()
-                                .WithReleaseStatuses(_fixture.DefaultReleaseStatus().WithCreatedBy(User).Generate(1))
-                                .Generate(1)
-                        )
+                .ForIndex(1, r =>
+                    r.SetVersions(
+                        _fixture
+                            .DefaultReleaseVersion()
+                            .WithReleaseStatuses(_fixture.DefaultReleaseStatus().WithCreatedBy(User).Generate(1))
+                            .Generate(1)
+                    )
                 )
                 .GenerateTuple2();
 
@@ -1560,22 +1551,19 @@ public class ReleaseApprovalServiceTests
                 var viewModels = result.AssertRight();
                 Assert.Equal(expectedReleaseStatuses.Count, viewModels.Count);
 
-                Assert.All(
-                    expectedReleaseStatuses.Zip(viewModels),
-                    tuple =>
-                    {
-                        var (releaseStatus, viewModel) = tuple;
+                Assert.All(expectedReleaseStatuses.Zip(viewModels), tuple =>
+                {
+                    var (releaseStatus, viewModel) = tuple;
 
-                        Assert.Multiple(
-                            () => Assert.Equal(releaseStatus.Id, viewModel.ReleaseStatusId),
-                            () => Assert.Equal(releaseStatus.InternalReleaseNote, viewModel.InternalReleaseNote),
-                            () => Assert.Equal(releaseStatus.ApprovalStatus, viewModel.ApprovalStatus),
-                            () => Assert.Equal(releaseStatus.Created, viewModel.Created),
-                            () => Assert.Equal(releaseStatus.CreatedBy!.Email, viewModel.CreatedByEmail),
-                            () => Assert.Equal(releaseStatus.ReleaseVersion.Version, viewModel.ReleaseVersion)
-                        );
-                    }
-                );
+                    Assert.Multiple(
+                        () => Assert.Equal(releaseStatus.Id, viewModel.ReleaseStatusId),
+                        () => Assert.Equal(releaseStatus.InternalReleaseNote, viewModel.InternalReleaseNote),
+                        () => Assert.Equal(releaseStatus.ApprovalStatus, viewModel.ApprovalStatus),
+                        () => Assert.Equal(releaseStatus.Created, viewModel.Created),
+                        () => Assert.Equal(releaseStatus.CreatedBy!.Email, viewModel.CreatedByEmail),
+                        () => Assert.Equal(releaseStatus.ReleaseVersion.Version, viewModel.ReleaseVersion)
+                    );
+                });
             }
         }
 

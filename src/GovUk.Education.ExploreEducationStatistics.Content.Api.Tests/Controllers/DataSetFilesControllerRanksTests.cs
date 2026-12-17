@@ -272,48 +272,45 @@ public abstract class DataSetFilesControllerRanksTests(DataSetFilesControllerRan
             // This is to verify matching order as well as content.
             var valueTuples = releaseFiles.Zip(viewModels);
 
-            Assert.All(
-                valueTuples,
-                tuple =>
-                {
-                    var (releaseFile, viewModel) = tuple;
+            Assert.All(valueTuples, tuple =>
+            {
+                var (releaseFile, viewModel) = tuple;
 
-                    var releaseVersion = releaseFile.ReleaseVersion;
-                    var release = releaseVersion.Release;
-                    var publication = release.Publication;
-                    var theme = publication.Theme;
+                var releaseVersion = releaseFile.ReleaseVersion;
+                var release = releaseVersion.Release;
+                var publication = release.Publication;
+                var theme = publication.Theme;
 
-                    Assert.Multiple(
-                        () => Assert.Equal(releaseFile.FileId, viewModel.FileId),
-                        () => Assert.Equal(releaseFile.File.Filename, viewModel.Filename),
-                        () => Assert.Equal(releaseFile.File.DisplaySize(), viewModel.FileSize),
-                        () => Assert.Equal("csv", viewModel.FileExtension),
-                        () => Assert.Equal(releaseFile.Name, viewModel.Title),
-                        () => Assert.Equal(releaseFile.Summary, viewModel.Content),
-                        () => Assert.Equal(releaseVersion.Id, viewModel.Release.Id),
-                        () => Assert.Equal(release.Title, viewModel.Release.Title),
-                        () => Assert.Equal(release.Slug, viewModel.Release.Slug),
-                        () => Assert.Equal(publication.Id, viewModel.Publication.Id),
-                        () => Assert.Equal(publication.Title, viewModel.Publication.Title),
-                        () => Assert.Equal(publication.Slug, viewModel.Publication.Slug),
-                        () => Assert.Equal(theme.Id, viewModel.Theme.Id),
-                        () => Assert.Equal(theme.Title, viewModel.Theme.Title),
-                        () =>
-                            Assert.Equal(
-                                releaseVersion.Id == publication.LatestPublishedReleaseVersionId,
-                                viewModel.LatestData
-                            ),
-                        () =>
-                            Assert.Equal(
-                                publication.SupersededBy is { LatestPublishedReleaseVersionId: not null },
-                                viewModel.IsSuperseded
-                            ),
-                        () => Assert.Equal(releaseFile.ReleaseVersion.Published!.Value, viewModel.Published),
-                        () => Assert.Equal(releaseFile.PublicApiDataSetId, viewModel.Api?.Id),
-                        () => Assert.Equal(releaseFile.PublicApiDataSetVersionString, viewModel.Api?.Version)
-                    );
-                }
-            );
+                Assert.Multiple(
+                    () => Assert.Equal(releaseFile.FileId, viewModel.FileId),
+                    () => Assert.Equal(releaseFile.File.Filename, viewModel.Filename),
+                    () => Assert.Equal(releaseFile.File.DisplaySize(), viewModel.FileSize),
+                    () => Assert.Equal("csv", viewModel.FileExtension),
+                    () => Assert.Equal(releaseFile.Name, viewModel.Title),
+                    () => Assert.Equal(releaseFile.Summary, viewModel.Content),
+                    () => Assert.Equal(releaseVersion.Id, viewModel.Release.Id),
+                    () => Assert.Equal(release.Title, viewModel.Release.Title),
+                    () => Assert.Equal(release.Slug, viewModel.Release.Slug),
+                    () => Assert.Equal(publication.Id, viewModel.Publication.Id),
+                    () => Assert.Equal(publication.Title, viewModel.Publication.Title),
+                    () => Assert.Equal(publication.Slug, viewModel.Publication.Slug),
+                    () => Assert.Equal(theme.Id, viewModel.Theme.Id),
+                    () => Assert.Equal(theme.Title, viewModel.Theme.Title),
+                    () =>
+                        Assert.Equal(
+                            releaseVersion.Id == publication.LatestPublishedReleaseVersionId,
+                            viewModel.LatestData
+                        ),
+                    () =>
+                        Assert.Equal(
+                            publication.SupersededBy is { LatestPublishedReleaseVersionId: not null },
+                            viewModel.IsSuperseded
+                        ),
+                    () => Assert.Equal(releaseFile.ReleaseVersion.Published!.Value, viewModel.Published),
+                    () => Assert.Equal(releaseFile.PublicApiDataSetId, viewModel.Api?.Id),
+                    () => Assert.Equal(releaseFile.PublicApiDataSetVersionString, viewModel.Api?.Version)
+                );
+            });
         }
 
         private static List<ReleaseFile> GenerateDataSetFilesForReleaseVersion(

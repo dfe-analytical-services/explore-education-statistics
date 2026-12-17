@@ -28,6 +28,7 @@ using GovUk.Education.ExploreEducationStatistics.Data.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Data.Services.Cache;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Model.Tests.Fixtures;
 using Microsoft.AspNetCore.Identity;
@@ -331,6 +332,226 @@ public abstract class ReleaseVersionServiceTests
                 );
 
                 result.AssertRight();
+            }
+        }
+
+        // DeleteDataBlockVersions removes the deleted data blocks' rollover review items (see DataBlockServiceTests),
+        // so this checks it's given the file's data blocks to delete.
+        [Fact]
+        public async Task DeletesTheDataBlocksInTheSubjectsDeletePlan()
+        {
+            ReleaseVersion releaseVersion = _dataFixture
+                .DefaultReleaseVersion()
+                .WithRelease(_dataFixture.DefaultRelease());
+
+            Subject subject = _dataFixture.DefaultSubject();
+
+            File file = _dataFixture.DefaultFile().WithSubjectId(subject.Id).WithType(FileType.Data);
+
+            ReleaseFile releaseFile = _dataFixture
+                .DefaultReleaseFile()
+                .WithReleaseVersion(releaseVersion)
+                .WithFile(file);
+
+            var dataBlockDeletePlan = new DeleteDataBlockPlanViewModel
+            {
+                ReleaseId = releaseVersion.Id,
+                DependentDataBlocks = [new DependentDataBlock { Id = Guid.NewGuid(), Name = "Data block" }],
+            };
+
+            var contextId = Guid.NewGuid().ToString();
+            await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+            {
+                contentDbContext.ReleaseVersions.Add(releaseVersion);
+                contentDbContext.ReleaseFiles.Add(releaseFile);
+                await contentDbContext.SaveChangesAsync();
+
+                statisticsDbContext.Subject.Add(subject);
+                await statisticsDbContext.SaveChangesAsync();
+            }
+
+            var privateCacheService = new Mock<IPrivateBlobCacheService>(Strict);
+            var dataBlockService = new Mock<IDataBlockService>(Strict);
+            var dataImportService = new Mock<IDataImportService>(Strict);
+            var footnoteRepository = new Mock<IFootnoteRepository>(Strict);
+            var releaseDataFileService = new Mock<IReleaseDataFileService>(Strict);
+            var releaseDataSetService = new Mock<IReleaseDataSetService>(Strict);
+
+            privateCacheService
+                .Setup(service =>
+                    service.DeleteItemAsync(new PrivateSubjectMetaCacheKey(releaseVersion.Id, subject.Id))
+                )
+                .Returns(Task.CompletedTask);
+
+            dataBlockService
+                .Setup(service => service.GetDeletePlan(releaseVersion.Id, It.Is<Subject>(s => s.Id == subject.Id)))
+                .ReturnsAsync(dataBlockDeletePlan);
+
+            dataBlockService
+                .Setup(service => service.DeleteDataBlockVersions(dataBlockDeletePlan))
+                .ReturnsAsync(Unit.Instance);
+
+            dataImportService
+                .Setup(service => service.GetImport(file.Id))
+                .ReturnsAsync(new DataImport { Status = DataImportStatus.COMPLETE });
+
+            footnoteRepository.Setup(service => service.GetFootnotes(releaseVersion.Id, subject.Id)).ReturnsAsync([]);
+
+            releaseDataFileService
+                .Setup(service => service.Delete(releaseVersion.Id, file.Id, false))
+                .ReturnsAsync(Unit.Instance);
+
+            releaseDataSetService
+                .Setup(service => service.Delete(releaseVersion.Id, subject.Id, true))
+                .Returns(Task.CompletedTask);
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+            {
+                var releaseVersionService = BuildService(
+                    context,
+                    statisticsDbContext,
+                    privateCacheService: privateCacheService.Object,
+                    dataBlockService: dataBlockService.Object,
+                    dataImportService: dataImportService.Object,
+                    footnoteRepository: footnoteRepository.Object,
+                    releaseDataFileService: releaseDataFileService.Object,
+                    releaseDataSetService: releaseDataSetService.Object
+                );
+
+                var result = await releaseVersionService.RemoveDataFiles(
+                    releaseVersionId: releaseVersion.Id,
+                    fileId: file.Id
+                );
+
+                VerifyAllMocks(dataBlockService);
+
+                result.AssertRight();
+            }
+        }
+
+        [Fact]
+        public async Task RemovesRolloverReviewItemsOnlyForFootnotesThatWereDeleted()
+        {
+            ReleaseVersion releaseVersion = _dataFixture
+                .DefaultReleaseVersion()
+                .WithRelease(_dataFixture.DefaultRelease());
+
+            Subject subject = _dataFixture.DefaultSubject();
+
+            File file = _dataFixture.DefaultFile().WithSubjectId(subject.Id).WithType(FileType.Data);
+
+            ReleaseFile releaseFile = _dataFixture
+                .DefaultReleaseFile()
+                .WithReleaseVersion(releaseVersion)
+                .WithFile(file);
+
+            var deletedFootnote = new Footnote { Id = Guid.NewGuid(), ReleaseVersionId = releaseVersion.Id };
+
+            // Also linked to another subject, so deleting the data set only unlinks it.
+            var sharedFootnote = new Footnote { Id = Guid.NewGuid(), ReleaseVersionId = releaseVersion.Id };
+
+            var sharedFootnoteReviewItem = new RolloverReviewItem
+            {
+                ReleaseVersionId = releaseVersion.Id,
+                ItemType = RolloverReviewItemType.Footnote,
+                ItemId = sharedFootnote.Id,
+            };
+
+            var contextId = Guid.NewGuid().ToString();
+            await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+            {
+                contentDbContext.ReleaseVersions.Add(releaseVersion);
+                contentDbContext.ReleaseFiles.Add(releaseFile);
+                contentDbContext.RolloverReviewItems.AddRange(
+                    new RolloverReviewItem
+                    {
+                        ReleaseVersionId = releaseVersion.Id,
+                        ItemType = RolloverReviewItemType.Footnote,
+                        ItemId = deletedFootnote.Id,
+                    },
+                    sharedFootnoteReviewItem
+                );
+                await contentDbContext.SaveChangesAsync();
+
+                statisticsDbContext.Subject.Add(subject);
+                statisticsDbContext.Footnote.AddRange(deletedFootnote, sharedFootnote);
+                await statisticsDbContext.SaveChangesAsync();
+            }
+
+            var privateCacheService = new Mock<IPrivateBlobCacheService>(Strict);
+            var dataBlockService = new Mock<IDataBlockService>(Strict);
+            var dataImportService = new Mock<IDataImportService>(Strict);
+            var footnoteRepository = new Mock<IFootnoteRepository>(Strict);
+            var releaseDataFileService = new Mock<IReleaseDataFileService>(Strict);
+            var releaseDataSetService = new Mock<IReleaseDataSetService>(Strict);
+
+            privateCacheService
+                .Setup(service =>
+                    service.DeleteItemAsync(new PrivateSubjectMetaCacheKey(releaseVersion.Id, subject.Id))
+                )
+                .Returns(Task.CompletedTask);
+
+            dataBlockService
+                .Setup(service => service.GetDeletePlan(releaseVersion.Id, It.Is<Subject>(s => s.Id == subject.Id)))
+                .ReturnsAsync(new DeleteDataBlockPlanViewModel());
+
+            dataBlockService
+                .Setup(service => service.DeleteDataBlockVersions(It.IsAny<DeleteDataBlockPlanViewModel>()))
+                .ReturnsAsync(Unit.Instance);
+
+            dataImportService
+                .Setup(service => service.GetImport(file.Id))
+                .ReturnsAsync(new DataImport { Status = DataImportStatus.COMPLETE });
+
+            footnoteRepository
+                .Setup(service => service.GetFootnotes(releaseVersion.Id, subject.Id))
+                .ReturnsAsync([deletedFootnote, sharedFootnote]);
+
+            releaseDataFileService
+                .Setup(service => service.Delete(releaseVersion.Id, file.Id, false))
+                .ReturnsAsync(Unit.Instance);
+
+            releaseDataSetService
+                .Setup(service => service.Delete(releaseVersion.Id, subject.Id, true))
+                .Returns(async () =>
+                {
+                    await using var statisticsDbContext = InMemoryStatisticsDbContext(contextId);
+                    statisticsDbContext.Footnote.Remove(
+                        await statisticsDbContext.Footnote.SingleAsync(footnote => footnote.Id == deletedFootnote.Id)
+                    );
+                    await statisticsDbContext.SaveChangesAsync();
+                });
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            await using (var statisticsDbContext = InMemoryStatisticsDbContext(contextId))
+            {
+                var releaseVersionService = BuildService(
+                    context,
+                    statisticsDbContext,
+                    privateCacheService: privateCacheService.Object,
+                    dataBlockService: dataBlockService.Object,
+                    dataImportService: dataImportService.Object,
+                    footnoteRepository: footnoteRepository.Object,
+                    releaseDataFileService: releaseDataFileService.Object,
+                    releaseDataSetService: releaseDataSetService.Object
+                );
+
+                var result = await releaseVersionService.RemoveDataFiles(
+                    releaseVersionId: releaseVersion.Id,
+                    fileId: file.Id
+                );
+
+                VerifyAllMocks(releaseDataSetService);
+
+                result.AssertRight();
+            }
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                Assert.Equal(sharedFootnoteReviewItem.Id, Assert.Single(context.RolloverReviewItems).Id);
             }
         }
 
@@ -870,10 +1091,8 @@ public abstract class ReleaseVersionServiceTests
                 var viewModel = result.AssertRight();
 
                 Assert.Equal(updatedOrganisations.Length, viewModel.PublishingOrganisations.Count);
-                Assert.All(
-                    updatedOrganisations,
-                    expectedOrganisation =>
-                        Assert.Contains(viewModel.PublishingOrganisations, ovm => expectedOrganisation.Id == ovm.Id)
+                Assert.All(updatedOrganisations, expectedOrganisation =>
+                    Assert.Contains(viewModel.PublishingOrganisations, ovm => expectedOrganisation.Id == ovm.Id)
                 );
             }
 
@@ -886,13 +1105,8 @@ public abstract class ReleaseVersionServiceTests
                     .FirstAsync(rv => rv.Id == releaseVersion.Id);
 
                 Assert.Equal(updatedOrganisations.Length, actualReleaseVersion.PublishingOrganisations.Count);
-                Assert.All(
-                    updatedOrganisations,
-                    expectedOrganisation =>
-                        Assert.Contains(
-                            actualReleaseVersion.PublishingOrganisations,
-                            o => expectedOrganisation.Id == o.Id
-                        )
+                Assert.All(updatedOrganisations, expectedOrganisation =>
+                    Assert.Contains(actualReleaseVersion.PublishingOrganisations, o => expectedOrganisation.Id == o.Id)
                 );
             }
         }
@@ -961,10 +1175,8 @@ public abstract class ReleaseVersionServiceTests
                 var viewModel = result.AssertRight();
 
                 Assert.Equal(updatedOrganisations.Length, viewModel.PublishingOrganisations.Count);
-                Assert.All(
-                    updatedOrganisations,
-                    expectedOrganisation =>
-                        Assert.Contains(viewModel.PublishingOrganisations, ovm => expectedOrganisation.Id == ovm.Id)
+                Assert.All(updatedOrganisations, expectedOrganisation =>
+                    Assert.Contains(viewModel.PublishingOrganisations, ovm => expectedOrganisation.Id == ovm.Id)
                 );
             }
 
@@ -977,13 +1189,8 @@ public abstract class ReleaseVersionServiceTests
                     .FirstAsync(rv => rv.Id == releaseVersion.Id);
 
                 Assert.Equal(updatedOrganisations.Length, actualReleaseVersion.PublishingOrganisations.Count);
-                Assert.All(
-                    updatedOrganisations,
-                    expectedOrganisation =>
-                        Assert.Contains(
-                            actualReleaseVersion.PublishingOrganisations,
-                            o => expectedOrganisation.Id == o.Id
-                        )
+                Assert.All(updatedOrganisations, expectedOrganisation =>
+                    Assert.Contains(actualReleaseVersion.PublishingOrganisations, o => expectedOrganisation.Id == o.Id)
                 );
             }
         }
@@ -1251,16 +1458,13 @@ public abstract class ReleaseVersionServiceTests
                 Assert.Equal(releaseVersion.UpdatePublishedDisplayDate, viewModel.UpdatePublishedDisplayDate);
 
                 Assert.Equal(releaseVersion.PublishingOrganisations.Count, viewModel.PublishingOrganisations.Count);
-                Assert.All(
-                    releaseVersion.PublishingOrganisations,
-                    (expectedOrganisation, index) =>
-                    {
-                        var actualOrganisation = viewModel.PublishingOrganisations[index];
-                        Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
-                        Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
-                        Assert.Equal(expectedOrganisation.Url, actualOrganisation.Url);
-                    }
-                );
+                Assert.All(releaseVersion.PublishingOrganisations, (expectedOrganisation, index) =>
+                {
+                    var actualOrganisation = viewModel.PublishingOrganisations[index];
+                    Assert.Equal(expectedOrganisation.Id, actualOrganisation.Id);
+                    Assert.Equal(expectedOrganisation.Title, actualOrganisation.Title);
+                    Assert.Equal(expectedOrganisation.Url, actualOrganisation.Url);
+                });
 
                 Assert.Null(viewModel.PreviousVersionId);
                 Assert.True(viewModel.LatestRelease);
@@ -1774,8 +1978,18 @@ public abstract class ReleaseVersionServiceTests
                 .Setup(mock => mock.DeleteAll(releaseVersion.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Unit.Instance);
 
+            IReadOnlyDictionary<Guid, IStorageDataSet> dataSets = new Dictionary<Guid, IStorageDataSet>();
+
+            releaseDataSetService.Setup(mock => mock.ResolveAll(releaseVersion.Id)).ReturnsAsync(dataSets);
+
             releaseDataSetService
-                .Setup(mock => mock.DeleteAll(releaseVersion.Id, !forceDeleteRelatedData))
+                .Setup(mock => mock.DeleteAll(releaseVersion.Id, dataSets, !forceDeleteRelatedData))
+                .Callback(() =>
+                    releaseDataFilesService.Verify(
+                        mock => mock.DeleteAll(releaseVersion.Id, forceDeleteRelatedData),
+                        Times.Once
+                    )
+                )
                 .Returns(Task.CompletedTask);
 
             releasePublishingStatusRepository
@@ -1859,7 +2073,7 @@ public abstract class ReleaseVersionServiceTests
                 dataSetUploadRepository.Verify(mock => mock.DeleteAll(releaseVersion.Id, default), Times.Once);
 
                 releaseDataSetService.Verify(
-                    mock => mock.DeleteAll(releaseVersion.Id, !forceDeleteRelatedData),
+                    mock => mock.DeleteAll(releaseVersion.Id, dataSets, !forceDeleteRelatedData),
                     Times.Once
                 );
 
@@ -2019,8 +2233,18 @@ public abstract class ReleaseVersionServiceTests
                 .Setup(mock => mock.DeleteAll(releaseVersion.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Unit.Instance);
 
+            IReadOnlyDictionary<Guid, IStorageDataSet> dataSets = new Dictionary<Guid, IStorageDataSet>();
+
+            releaseDataSetService.Setup(mock => mock.ResolveAll(releaseVersion.Id)).ReturnsAsync(dataSets);
+
             releaseDataSetService
-                .Setup(mock => mock.DeleteAll(releaseVersion.Id, !forceDeleteRelatedData))
+                .Setup(mock => mock.DeleteAll(releaseVersion.Id, dataSets, !forceDeleteRelatedData))
+                .Callback(() =>
+                    releaseDataFilesService.Verify(
+                        mock => mock.DeleteAll(releaseVersion.Id, forceDeleteRelatedData),
+                        Times.Once
+                    )
+                )
                 .Returns(Task.CompletedTask);
 
             releasePublishingStatusRepository
@@ -2198,8 +2422,18 @@ public abstract class ReleaseVersionServiceTests
                 .Setup(mock => mock.DeleteAll(releaseVersion.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Unit.Instance);
 
+            IReadOnlyDictionary<Guid, IStorageDataSet> dataSets = new Dictionary<Guid, IStorageDataSet>();
+
+            releaseDataSetService.Setup(mock => mock.ResolveAll(releaseVersion.Id)).ReturnsAsync(dataSets);
+
             releaseDataSetService
-                .Setup(mock => mock.DeleteAll(releaseVersion.Id, !forceDeleteRelatedData))
+                .Setup(mock => mock.DeleteAll(releaseVersion.Id, dataSets, !forceDeleteRelatedData))
+                .Callback(() =>
+                    releaseDataFilesService.Verify(
+                        mock => mock.DeleteAll(releaseVersion.Id, forceDeleteRelatedData),
+                        Times.Once
+                    )
+                )
                 .Returns(Task.CompletedTask);
 
             releasePublishingStatusRepository
@@ -2471,8 +2705,18 @@ public abstract class ReleaseVersionServiceTests
                 .Setup(mock => mock.DeleteAll(releaseVersion.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Unit.Instance);
 
+            IReadOnlyDictionary<Guid, IStorageDataSet> dataSets = new Dictionary<Guid, IStorageDataSet>();
+
+            releaseDataSetService.Setup(mock => mock.ResolveAll(releaseVersion.Id)).ReturnsAsync(dataSets);
+
             releaseDataSetService
-                .Setup(mock => mock.DeleteAll(releaseVersion.Id, !forceDeleteRelatedData))
+                .Setup(mock => mock.DeleteAll(releaseVersion.Id, dataSets, !forceDeleteRelatedData))
+                .Callback(() =>
+                    releaseDataFilesService.Verify(
+                        mock => mock.DeleteAll(releaseVersion.Id, forceDeleteRelatedData),
+                        Times.Once
+                    )
+                )
                 .Returns(Task.CompletedTask);
 
             releasePublishingStatusRepository
@@ -2663,8 +2907,18 @@ public abstract class ReleaseVersionServiceTests
                 .Setup(mock => mock.DeleteAll(releaseVersion.Id, forceDeleteRelatedData))
                 .ReturnsAsync(Unit.Instance);
 
+            IReadOnlyDictionary<Guid, IStorageDataSet> dataSets = new Dictionary<Guid, IStorageDataSet>();
+
+            releaseDataSetService.Setup(mock => mock.ResolveAll(releaseVersion.Id)).ReturnsAsync(dataSets);
+
             releaseDataSetService
-                .Setup(mock => mock.DeleteAll(releaseVersion.Id, !forceDeleteRelatedData))
+                .Setup(mock => mock.DeleteAll(releaseVersion.Id, dataSets, !forceDeleteRelatedData))
+                .Callback(() =>
+                    releaseDataFilesService.Verify(
+                        mock => mock.DeleteAll(releaseVersion.Id, forceDeleteRelatedData),
+                        Times.Once
+                    )
+                )
                 .Returns(Task.CompletedTask);
 
             releasePublishingStatusRepository
@@ -2735,7 +2989,7 @@ public abstract class ReleaseVersionServiceTests
                 );
 
                 releaseDataSetService.Verify(
-                    mock => mock.DeleteAll(releaseVersion.Id, !forceDeleteRelatedData),
+                    mock => mock.DeleteAll(releaseVersion.Id, dataSets, !forceDeleteRelatedData),
                     Times.Once
                 );
 
@@ -3300,6 +3554,7 @@ public abstract class ReleaseVersionServiceTests
         IUserPreReleaseRoleRepository? userPreReleaseRoleRepository = null,
         IUserPublicationRoleRepository? userPublicationRoleRepository = null,
         IReleaseSlugValidator? releaseSlugValidator = null,
+        IRolloverReviewService? rolloverReviewService = null,
         ILogger<ReleaseVersionService>? logger = null
     )
     {
@@ -3333,6 +3588,7 @@ public abstract class ReleaseVersionServiceTests
             userPreReleaseRoleRepository ?? Mock.Of<IUserPreReleaseRoleRepository>(Strict),
             userPublicationRoleRepository ?? Mock.Of<IUserPublicationRoleRepository>(Strict),
             releaseSlugValidator ?? new ReleaseSlugValidatorMockBuilder().Build(),
+            rolloverReviewService ?? new RolloverReviewService(contentDbContext),
             logger ?? Mock.Of<ILogger<ReleaseVersionService>>(Strict)
         );
     }

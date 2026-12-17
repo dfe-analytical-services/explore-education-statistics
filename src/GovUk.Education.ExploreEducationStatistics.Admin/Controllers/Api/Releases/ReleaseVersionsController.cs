@@ -27,9 +27,16 @@ public class ReleaseVersionsController(
     IReleaseChecklistService releaseChecklistService,
     IDataImportService dataImportService,
     IDataSetFileStorage dataSetFileStorage,
-    IDataSetScreenerService dataSetScreenerService
+    IDataSetScreenerService dataSetScreenerService,
+    IRolloverReviewSummaryService rolloverReviewSummaryService
 ) : ControllerBase
 {
+    [HttpGet("releaseVersions/{releaseVersionId:guid}/rollover-review-summary")]
+    public async Task<ActionResult<RolloverReviewSummaryViewModel>> GetRolloverReviewSummary(Guid releaseVersionId)
+    {
+        return await rolloverReviewSummaryService.GetSummary(releaseVersionId).HandleFailuresOrOk();
+    }
+
     // We intend to change this route, to make these endpoints more consistent, as per EES-5895
     [HttpDelete("release/{releaseVersionId:guid}")]
     public async Task<ActionResult> DeleteReleaseVersion(Guid releaseVersionId, CancellationToken cancellationToken)

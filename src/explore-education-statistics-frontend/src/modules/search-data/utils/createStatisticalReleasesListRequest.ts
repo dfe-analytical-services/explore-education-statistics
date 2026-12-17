@@ -8,9 +8,9 @@ import getFirst from '@common/utils/getFirst';
 import parseNumber from '@common/utils/number/parseNumber';
 import isOneOf from '@common/utils/type-guards/isOneOf';
 import {
-  PublicationSortOption,
-  publicationSortOptions,
-} from '@frontend/modules/find-statistics/utils/publicationSortOptions';
+  SearchDataSortOption,
+  searchDataSortOptions,
+} from '@frontend/modules/search-data/utils/searchDataSortOptions';
 import { SearchDataPageQuery } from '@frontend/modules/search-data/SearchDataPage';
 import { AzureDataSetListRequest } from '@frontend/services/azureDataSetService';
 import { AzureOrderByParam } from '@frontend/services/azurePublicationService';
@@ -106,16 +106,16 @@ function buildODataFilter(filters: SearchFilters): string | undefined {
   return conditions.length > 0 ? conditions.join(' and ') : undefined;
 }
 
-function getSortParam(sortBy: PublicationSortOption): AzureOrderByParam {
+function getSortParam(sortBy: SearchDataSortOption): AzureOrderByParam {
   switch (sortBy) {
     case 'relevance':
       return undefined;
     case 'title':
-      return 'title asc';
+      return 'title asc, published desc';
     case 'oldest':
-      return 'published asc';
+      return 'published asc, title asc';
     default:
-      return 'published desc';
+      return 'published desc, title asc';
   }
 }
 
@@ -132,7 +132,7 @@ export function getParamsFromQuery(query: SearchDataPageQuery) {
     releaseTypes: validReleaseTypes.length > 0 ? validReleaseTypes : undefined,
     search: getFirst(query.search),
     sortBy:
-      query.sortBy && isOneOf(query.sortBy, publicationSortOptions)
+      query.sortBy && isOneOf(query.sortBy, searchDataSortOptions)
         ? query.sortBy
         : 'newest',
     themeIds: getAsArray(query.themeId),

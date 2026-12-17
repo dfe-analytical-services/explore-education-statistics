@@ -15,7 +15,10 @@ user navigates to public release page
 user navigates to public find statistics page
     environment variable should be set    PUBLIC_URL
     user navigates to    %{PUBLIC_URL}/find-statistics
-    user waits until h1 is visible    Find statistics and data
+    user waits until h1 is visible    Explore our education statistics
+    user waits until element contains
+    ...    css:nav[aria-label="Search mode"] a[aria-current="page"]
+    ...    Statistical releases
 
 user navigates to data tables page on public frontend
     environment variable should be set    PUBLIC_URL
@@ -25,8 +28,10 @@ user navigates to data tables page on public frontend
 user navigates to data catalogue page on public frontend
     environment variable should be set    PUBLIC_URL
     user navigates to    %{PUBLIC_URL}/data-catalogue
-    user waits until h1 is visible    Data catalogue
-    user waits until page contains    Find and download data sets with associated guidance files.
+    user waits until h1 is visible    Explore our education statistics
+    user waits until element contains
+    ...    css:nav[aria-label="Search mode"] a[aria-current="page"]
+    ...    Data sets
 
 user navigates to public methodologies page
     environment variable should be set    PUBLIC_URL

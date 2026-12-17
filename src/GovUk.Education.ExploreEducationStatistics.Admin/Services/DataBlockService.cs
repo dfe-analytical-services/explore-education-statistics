@@ -22,46 +22,35 @@ using Unit = GovUk.Education.ExploreEducationStatistics.Common.Model.Unit;
 
 namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 
-public class DataBlockService : IDataBlockService
+public class DataBlockService(
+    ContentDbContext context,
+    IPersistenceHelper<ContentDbContext> persistenceHelper,
+    IReleaseFileService releaseFileService,
+    IUserService userService,
+    IMapper mapper,
+    IPrivateBlobCacheService privateCacheService,
+    ICacheKeyService cacheKeyService,
+    IRolloverReviewService rolloverReviewService,
+    IRolloverDependentsService rolloverDependentsService
+) : IDataBlockService
 {
-    private readonly ContentDbContext _context;
-    private readonly IPersistenceHelper<ContentDbContext> _persistenceHelper;
-    private readonly IReleaseFileService _releaseFileService;
-    private readonly IUserService _userService;
-    private readonly IMapper _mapper;
-    private readonly IPrivateBlobCacheService _privateCacheService;
-    private readonly ICacheKeyService _cacheKeyService;
-
-    public DataBlockService(
-        ContentDbContext context,
-        IPersistenceHelper<ContentDbContext> persistenceHelper,
-        IReleaseFileService releaseFileService,
-        IUserService userService,
-        IMapper mapper,
-        IPrivateBlobCacheService privateCacheService,
-        ICacheKeyService cacheKeyService
-    )
-    {
-        _context = context;
-        _persistenceHelper = persistenceHelper;
-        _releaseFileService = releaseFileService;
-        _userService = userService;
-        _mapper = mapper;
-        _privateCacheService = privateCacheService;
-        _cacheKeyService = cacheKeyService;
-    }
-
     public async Task<Either<ActionResult, DataBlockVersionViewModel>> Create(
         Guid releaseVersionId,
         DataBlockCreateRequest createRequest
     )
     {
-        return await _persistenceHelper
+        return await persistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
-            .OnSuccess(_userService.CheckCanUpdateReleaseVersion)
+            .OnSuccess(userService.CheckCanUpdateReleaseVersion)
+            .OnSuccessDo(_ =>
+                CheckDataSetAttachedToReleaseVersion(
+                    releaseVersionId: releaseVersionId,
+                    subjectId: createRequest.Query.SubjectId
+                )
+            )
             .OnSuccess(async _ =>
             {
-                var dataBlockVersion = _mapper.Map<DataBlockVersion>(createRequest);
+                var dataBlockVersion = mapper.Map<DataBlockVersion>(createRequest);
                 dataBlockVersion.Id = Guid.NewGuid();
                 dataBlockVersion.Created = DateTime.UtcNow;
                 dataBlockVersion.ReleaseVersionId = releaseVersionId;
@@ -71,14 +60,14 @@ public class DataBlockService : IDataBlockService
                 // without its LatestDraftVersion first, then point it at the newly inserted version.
                 dataBlockVersion.DataBlock = new DataBlock { LatestDraftVersionId = null };
 
-                await _context.RequireTransaction(async () =>
+                await context.RequireTransaction(async () =>
                 {
-                    await _context.AddAsync(dataBlockVersion);
-                    await _context.SaveChangesAsync();
+                    await context.AddAsync(dataBlockVersion);
+                    await context.SaveChangesAsync();
 
                     dataBlockVersion.DataBlock.LatestDraftVersion = dataBlockVersion;
                     dataBlockVersion.DataBlock.LatestDraftVersionId = dataBlockVersion.Id;
-                    await _context.SaveChangesAsync();
+                    await context.SaveChangesAsync();
                 });
 
                 return await Get(dataBlockVersion.Id);
@@ -87,9 +76,9 @@ public class DataBlockService : IDataBlockService
 
     public async Task<Either<ActionResult, Unit>> Delete(Guid releaseVersionId, Guid dataBlockVersionId)
     {
-        return await _persistenceHelper
+        return await persistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
-            .OnSuccessDo(_userService.CheckCanUpdateReleaseVersion)
+            .OnSuccessDo(userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(releaseVersion =>
                 GetDeletePlan(releaseVersionId: releaseVersion.Id, dataBlockVersionId: dataBlockVersionId)
             )
@@ -103,65 +92,69 @@ public class DataBlockService : IDataBlockService
             {
                 var dataBlockVersionIds = deletePlan.DependentDataBlocks.Select(db => db.Id).ToList();
 
-                var keyStats = _context.KeyStatisticsDataBlock.Where(ks =>
+                var keyStats = context.KeyStatisticsDataBlock.Where(ks =>
                     dataBlockVersionIds.Contains(ks.DataBlockVersionId)
                 );
-                _context.KeyStatisticsDataBlock.RemoveRange(keyStats);
+                context.KeyStatisticsDataBlock.RemoveRange(keyStats);
 
-                var featuredTables = _context.FeaturedTables.Where(ft =>
+                var featuredTables = context.FeaturedTables.Where(ft =>
                     dataBlockVersionIds.Contains(ft.DataBlockVersionId)
                 );
-                _context.FeaturedTables.RemoveRange(featuredTables);
+                context.FeaturedTables.RemoveRange(featuredTables);
 
-                await _context.SaveChangesAsync();
+                await context.SaveChangesAsync();
 
                 await RemoveChartFileReleaseLinks(deletePlan);
             })
-            .OnSuccess(() => DeleteDependentDataBlocks(deletePlan));
+            .OnSuccess(() => DeleteDependentDataBlocks(deletePlan))
+            .OnSuccessDo(() =>
+                rolloverReviewService.RemoveReviewItems(
+                    releaseVersionId: deletePlan.ReleaseId,
+                    itemType: RolloverReviewItemType.DataBlock,
+                    itemIds: deletePlan.DependentDataBlocks.Select(ddb => ddb.Id).ToList()
+                )
+            );
     }
 
     public async Task<Either<ActionResult, Unit>> RemoveChartFile(Guid releaseVersionId, Guid fileId)
     {
         return await RemoveInfographicChartFromDataBlock(releaseVersionId: releaseVersionId, fileId: fileId)
-            .OnSuccess(async () =>
-                await _releaseFileService.Delete(releaseVersionId: releaseVersionId, fileId: fileId)
-            );
+            .OnSuccess(async () => await releaseFileService.Delete(releaseVersionId: releaseVersionId, fileId: fileId));
     }
 
     public async Task<Either<ActionResult, DataBlockVersionViewModel>> Get(Guid dataBlockVersionId)
     {
         return await GetDataBlockVersion(dataBlockVersionId)
-            .OnSuccessDo(dataBlockVersion => _userService.CheckCanViewReleaseVersion(dataBlockVersion.ReleaseVersion))
+            .OnSuccessDo(dataBlockVersion => userService.CheckCanViewReleaseVersion(dataBlockVersion.ReleaseVersion))
             .OnSuccess(async dataBlockVersion =>
             {
                 var releaseVersionId = dataBlockVersion.ReleaseVersionId;
 
                 // Only a data block that is placed in a content section has a DataBlockVersionLink. An unattached
                 // one has no positional or locking state, so it is mapped straight from its DataBlockVersion.
-                var link = await _context.DataBlockVersionLinks.SingleOrDefaultAsync(link =>
+                var link = await context.DataBlockVersionLinks.SingleOrDefaultAsync(link =>
                     link.DataBlockVersionId == dataBlockVersionId
                 );
 
                 var viewModel = link is not null
-                    ? _mapper.Map<DataBlockVersionViewModel>(link)
-                    : _mapper.Map<DataBlockVersionViewModel>(dataBlockVersion);
+                    ? mapper.Map<DataBlockVersionViewModel>(link)
+                    : mapper.Map<DataBlockVersionViewModel>(dataBlockVersion);
 
                 var subjectId = dataBlockVersion.Query.SubjectId;
 
                 viewModel.DataSetId = subjectId;
 
-                viewModel.DataSetName =
-                    await _context
-                        .ReleaseFiles.Where(rf =>
-                            rf.ReleaseVersionId == releaseVersionId
-                            && rf.File.SubjectId == subjectId
-                            && rf.File.Type == FileType.Data
-                        )
-                        .Select(rf => rf.Name)
-                        .SingleAsync()
+                viewModel.DataSetName = await context
+                    .ReleaseFiles.Where(rf =>
+                        rf.ReleaseVersionId == releaseVersionId
+                        && rf.File.SubjectId == subjectId
+                        && rf.File.Type == FileType.Data
+                    )
+                    .Select(rf => rf.Name)
+                    .SingleAsync()
                     ?? "";
 
-                var featuredTable = await _context.FeaturedTables.SingleOrDefaultAsync(ft =>
+                var featuredTable = await context.FeaturedTables.SingleOrDefaultAsync(ft =>
                     ft.DataBlockVersionId == dataBlockVersionId
                 );
 
@@ -177,30 +170,35 @@ public class DataBlockService : IDataBlockService
 
     public async Task<Either<ActionResult, List<DataBlockSummaryViewModel>>> List(Guid releaseVersionId)
     {
-        return await _persistenceHelper
+        return await persistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
-            .OnSuccess(_userService.CheckCanViewReleaseVersion)
+            .OnSuccess(userService.CheckCanViewReleaseVersion)
             .OnSuccess(async releaseVersion =>
             {
                 var dataBlocks = await ListDataBlocks(releaseVersion.Id);
 
-                var dataBlockVersionIdsAttachedToKeyStats = await _context
+                var dataBlockVersionIdsAttachedToKeyStats = await context
                     .KeyStatisticsDataBlock.Where(ks => ks.ReleaseVersionId == releaseVersion.Id)
                     .Select(ks => ks.DataBlockVersionId)
                     .ToListAsync();
 
-                var featuredTables = await _context
+                var featuredTables = await context
                     .FeaturedTables.Where(ks => ks.ReleaseVersionId == releaseVersion.Id)
                     .ToListAsync();
 
                 // A DataBlockVersionLink exists only for as long as its DataBlockVersion is placed in a content
                 // section, so the presence of a link is what makes a data block "in content".
-                var dataBlockVersionIdsInContent = await _context
+                var dataBlockVersionIdsInContent = await context
                     .DataBlockVersionLinks.Where(link => link.ReleaseVersionId == releaseVersion.Id)
                     .Select(link => link.DataBlockVersionId)
                     .ToListAsync();
 
                 var dataSetTitlesBySubjectId = await GetDataSetTitlesBySubjectId(releaseVersion.Id);
+
+                var rolloverStatuses = await rolloverDependentsService.GetStatuses(
+                    releaseVersion.Id,
+                    RolloverReviewItemType.DataBlock
+                );
 
                 return dataBlocks
                     .Select(block =>
@@ -222,6 +220,7 @@ public class DataBlockService : IDataBlockService
                             DataSetTitle = dataSetTitlesBySubjectId[block.Query.SubjectId],
                             ChartsCount = block.Charts.Count,
                             InContent = inContent,
+                            RolloverStatus = rolloverStatuses.GetValueOrDefault(block.Id),
                         };
                     })
                     .OrderBy(model => model.Name)
@@ -235,7 +234,13 @@ public class DataBlockService : IDataBlockService
     )
     {
         return await GetDataBlockVersion(dataBlockVersionId)
-            .OnSuccessDo(dataBlockVersion => _userService.CheckCanUpdateReleaseVersion(dataBlockVersion.ReleaseVersion))
+            .OnSuccessDo(dataBlockVersion => userService.CheckCanUpdateReleaseVersion(dataBlockVersion.ReleaseVersion))
+            .OnSuccessDo(dataBlockVersion =>
+                CheckDataSetAttachedToReleaseVersion(
+                    releaseVersionId: dataBlockVersion.ReleaseVersionId,
+                    subjectId: updateRequest.Query.SubjectId
+                )
+            )
             .OnSuccessDo(async dataBlockVersion =>
             {
                 // Remove old infographic file if using a new file
@@ -244,7 +249,7 @@ public class DataBlockService : IDataBlockService
 
                 if (infographicChart != null && infographicChart.FileId != updatedInfographicChart?.FileId)
                 {
-                    await _releaseFileService.Delete(
+                    await releaseFileService.Delete(
                         releaseVersionId: dataBlockVersion.ReleaseVersionId,
                         fileId: new Guid(infographicChart.FileId)
                     );
@@ -254,16 +259,16 @@ public class DataBlockService : IDataBlockService
                 var mapChart = dataBlockVersion.Charts.OfType<MapChart>().FirstOrDefault();
                 if (mapChart != null)
                 {
-                    await _privateCacheService.DeleteItemAsync(
+                    await privateCacheService.DeleteItemAsync(
                         new LocationsForDataBlockCacheKey(dataBlockVersion, mapChart.BoundaryLevel)
                     );
                 }
 
-                _mapper.Map(updateRequest, dataBlockVersion);
+                mapper.Map(updateRequest, dataBlockVersion);
 
-                _context.DataBlockVersions.Update(dataBlockVersion);
+                context.DataBlockVersions.Update(dataBlockVersion);
 
-                await _context.SaveChangesAsync();
+                await context.SaveChangesAsync();
             })
             .OnSuccessDo(dataBlockVersion =>
                 InvalidateCachedDataBlock(dataBlockVersion.ReleaseVersionId, dataBlockVersion.Id)
@@ -276,7 +281,7 @@ public class DataBlockService : IDataBlockService
         Guid dataBlockVersionId
     )
     {
-        return await _persistenceHelper
+        return await persistenceHelper
             .CheckEntityExists<DataBlockVersion>(query =>
                 query
                     .Include(dataBlockVersion => dataBlockVersion.ReleaseVersion)
@@ -286,7 +291,7 @@ public class DataBlockService : IDataBlockService
                         && dataBlockVersion.Id == dataBlockVersionId
                     )
             )
-            .OnSuccessDo(dataBlockVersion => _userService.CheckCanUpdateReleaseVersion(dataBlockVersion.ReleaseVersion))
+            .OnSuccessDo(dataBlockVersion => userService.CheckCanUpdateReleaseVersion(dataBlockVersion.ReleaseVersion))
             .OnSuccess(async dataBlockVersion => new DeleteDataBlockPlanViewModel
             {
                 ReleaseId = releaseVersionId,
@@ -299,7 +304,7 @@ public class DataBlockService : IDataBlockService
         Guid dataBlockId
     )
     {
-        return _context
+        return context
             .DataBlockVersions.Include(dataBlockVersion => dataBlockVersion.ReleaseVersion)
                 .ThenInclude(rv => rv.Release)
             .SingleOrDefaultAsync(dataBlockVersion =>
@@ -328,9 +333,9 @@ public class DataBlockService : IDataBlockService
             .Select(chart => new Guid(chart.FileId))
             .ToList();
 
-        var files = await _context.Files.AsQueryable().Where(f => fileIds.Contains(f.Id)).ToListAsync();
+        var files = await context.Files.AsQueryable().Where(f => fileIds.Contains(f.Id)).ToListAsync();
 
-        var featuredTable = await _context.FeaturedTables.SingleOrDefaultAsync(ft =>
+        var featuredTable = await context.FeaturedTables.SingleOrDefaultAsync(ft =>
             ft.DataBlockVersionId == dataBlockVersion.Id
         );
 
@@ -344,7 +349,7 @@ public class DataBlockService : IDataBlockService
             InfographicFilesInfo = files
                 .Select(f => new InfographicFileInfo { Id = f.Id, Filename = f.Filename })
                 .ToList(),
-            IsKeyStatistic = await _context.KeyStatisticsDataBlock.AnyAsync(ks =>
+            IsKeyStatistic = await context.KeyStatisticsDataBlock.AnyAsync(ks =>
                 ks.DataBlockVersionId == dataBlockVersion.Id
             ),
             FeaturedTable =
@@ -356,7 +361,7 @@ public class DataBlockService : IDataBlockService
 
     private Task<ContentSection?> GetContentSectionForDataBlockVersion(Guid dataBlockVersionId)
     {
-        return _context
+        return context
             .DataBlockVersionLinks.Where(link => link.DataBlockVersionId == dataBlockVersionId)
             .Select(link => link.ContentSection)
             .SingleOrDefaultAsync();
@@ -392,8 +397,8 @@ public class DataBlockService : IDataBlockService
             if (infoGraphicChart != null && infoGraphicChart.FileId == fileId.ToString())
             {
                 dataBlockVersion.Charts.Remove(infoGraphicChart);
-                _context.DataBlockVersions.Update(dataBlockVersion);
-                await _context.SaveChangesAsync();
+                context.DataBlockVersions.Update(dataBlockVersion);
+                await context.SaveChangesAsync();
                 return true;
             }
         }
@@ -407,14 +412,14 @@ public class DataBlockService : IDataBlockService
             block.InfographicFilesInfo.Select(f => f.Id)
         );
 
-        await _releaseFileService.Delete(deletePlan.ReleaseId, chartFileIds);
+        await releaseFileService.Delete(deletePlan.ReleaseId, chartFileIds);
     }
 
     private async Task<Either<ActionResult, Unit>> DeleteDependentDataBlocks(DeleteDataBlockPlanViewModel deletePlan)
     {
         var blockIdsToDelete = deletePlan.DependentDataBlocks.Select(block => block.Id);
 
-        var dependentDataBlockVersions = await _context
+        var dependentDataBlockVersions = await context
             .DataBlockVersions.Include(dataBlockVersion => dataBlockVersion.DataBlock)
             .Where(dataBlockVersion => blockIdsToDelete.Contains(dataBlockVersion.Id))
             .ToListAsync();
@@ -425,7 +430,7 @@ public class DataBlockService : IDataBlockService
         // Blocks are no longer a part of this Release (or amendment).
         dataBlocks.ForEach(dataBlock => dataBlock.LatestDraftVersionId = null);
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
 
         // Delete the DataBlockVersion and its associated DataBlockVersionLink (a ContentBlock). As the link -> version
         // relationship is NoAction (see ContentDbContext.ConfigureDataBlockVersionLink), the link must be removed
@@ -433,25 +438,25 @@ public class DataBlockService : IDataBlockService
         var dependentDataBlockVersionIds = dependentDataBlockVersions
             .Select(dataBlockVersion => dataBlockVersion.Id)
             .ToList();
-        var dependentDataBlockVersionLinks = await _context
+        var dependentDataBlockVersionLinks = await context
             .DataBlockVersionLinks.Where(link => dependentDataBlockVersionIds.Contains(link.DataBlockVersionId))
             .ToListAsync();
-        _context.ContentBlocks.RemoveRange(dependentDataBlockVersionLinks);
-        _context.DataBlockVersions.RemoveRange(dependentDataBlockVersions);
+        context.ContentBlocks.RemoveRange(dependentDataBlockVersionLinks);
+        context.DataBlockVersions.RemoveRange(dependentDataBlockVersions);
 
         // If the DataBlockVersion that has just been deleted is the only version under its DataBlock (i.e.
         // it's the LatestVersion but there isn't another already-published version), also delete its parent.
         var orphanedDataBlocks = dataBlocks.Where(dataBlock => dataBlock.LatestPublishedVersionId == null).ToList();
 
-        _context.DataBlocks.RemoveRange(orphanedDataBlocks);
+        context.DataBlocks.RemoveRange(orphanedDataBlocks);
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
         return Unit.Instance;
     }
 
     private List<DataBlockVersion> GetDataBlockVersions(Guid releaseVersionId, Guid? subjectId = null)
     {
-        return _context
+        return context
             .DataBlockVersions.Where(dataBlockVersion => dataBlockVersion.ReleaseVersionId == releaseVersionId)
             // Pull these results into memory so that the Query field (which is JSON) can be queried.
             .ToList()
@@ -459,9 +464,26 @@ public class DataBlockService : IDataBlockService
             .ToList();
     }
 
+    private async Task CheckDataSetAttachedToReleaseVersion(Guid releaseVersionId, Guid subjectId)
+    {
+        var dataSetAttached = await context.ReleaseFiles.AnyAsync(rf =>
+            rf.ReleaseVersionId == releaseVersionId
+            && rf.File.SubjectId == subjectId
+            && rf.File.Type == FileType.Data
+            && rf.File.ReplacingId == null // just a safeguard: during a replacement, the replacing data set should never have datablocks attached - only the original data set
+        );
+
+        if (!dataSetAttached)
+        {
+            throw new InvalidOperationException(
+                $"Data set with subject id {subjectId} is not attached to release version {releaseVersionId}"
+            );
+        }
+    }
+
     private async Task<Either<ActionResult, DataBlockVersion>> GetDataBlockVersion(Guid dataBlockVersionId)
     {
-        return await _persistenceHelper.CheckEntityExists<DataBlockVersion>(query =>
+        return await persistenceHelper.CheckEntityExists<DataBlockVersion>(query =>
             query
                 .Include(dataBlockVersion => dataBlockVersion.ReleaseVersion)
                     .ThenInclude(rv => rv.Release)
@@ -489,28 +511,28 @@ public class DataBlockService : IDataBlockService
 
     private Task<Either<ActionResult, Unit>> InvalidateCachedDataBlock(Guid releaseVersionId, Guid dataBlockVersionId)
     {
-        return _cacheKeyService
+        return cacheKeyService
             .CreateCacheKeyForDataBlock(releaseVersionId: releaseVersionId, dataBlockVersionId: dataBlockVersionId)
-            .OnSuccessVoid(_privateCacheService.DeleteItemAsync);
+            .OnSuccessVoid(privateCacheService.DeleteItemAsync);
     }
 
     public async Task<Either<ActionResult, List<DataBlockVersionViewModel>>> GetUnattachedDataBlocks(
         Guid releaseVersionId
     )
     {
-        return await _persistenceHelper
+        return await persistenceHelper
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
-            .OnSuccess(_userService.CheckCanViewReleaseVersion)
+            .OnSuccess(userService.CheckCanViewReleaseVersion)
             .OnSuccess(async releaseVersion =>
             {
-                var dataBlockVersionIdsAttachedToKeyStats = await _context
+                var dataBlockVersionIdsAttachedToKeyStats = await context
                     .KeyStatisticsDataBlock.Where(ks => ks.ReleaseVersionId == releaseVersion.Id)
                     .Select(ks => ks.DataBlockVersionId)
                     .ToListAsync();
 
                 // A DataBlockVersion that is placed in a content section has a DataBlockVersionLink, so the versions
                 // without one are the unattached data blocks.
-                var dataBlockVersionIdsInContent = await _context
+                var dataBlockVersionIdsInContent = await context
                     .DataBlockVersionLinks.Where(link => link.ReleaseVersionId == releaseVersion.Id)
                     .Select(link => link.DataBlockVersionId)
                     .ToListAsync();
@@ -519,7 +541,7 @@ public class DataBlockService : IDataBlockService
                     .Concat(dataBlockVersionIdsInContent)
                     .ToList();
 
-                var unattachedDataBlockVersions = await _context
+                var unattachedDataBlockVersions = await context
                     .DataBlockVersions.Where(dataBlockVersion =>
                         dataBlockVersion.ReleaseVersionId == releaseVersion.Id
                         && !attachedDataBlockVersionIds.Contains(dataBlockVersion.Id)
@@ -528,7 +550,7 @@ public class DataBlockService : IDataBlockService
 
                 return unattachedDataBlockVersions
                     .OrderBy(dataBlockVersion => dataBlockVersion.Name)
-                    .Select(dataBlockVersion => _mapper.Map<DataBlockVersionViewModel>(dataBlockVersion))
+                    .Select(dataBlockVersion => mapper.Map<DataBlockVersionViewModel>(dataBlockVersion))
                     .ToList();
             });
     }
@@ -536,19 +558,19 @@ public class DataBlockService : IDataBlockService
     public async Task<bool> IsUnattachedDataBlock(Guid releaseVersionId, DataBlockVersion dataBlockVersion)
     {
         // A DataBlockVersion only has a DataBlockVersionLink for as long as it is placed in a content section.
-        var isInContent = await _context.DataBlockVersionLinks.AnyAsync(link =>
+        var isInContent = await context.DataBlockVersionLinks.AnyAsync(link =>
             link.DataBlockVersionId == dataBlockVersion.Id
         );
 
         return !isInContent
-            && await _context
+            && await context
                 .KeyStatisticsDataBlock.Where(ks => ks.ReleaseVersionId == releaseVersionId)
                 .AllAsync(ks => ks.DataBlockVersionId != dataBlockVersion.Id);
     }
 
     private async Task<Dictionary<Guid, string>> GetDataSetTitlesBySubjectId(Guid releaseVersionId)
     {
-        return await _context
+        return await context
             .ReleaseFiles.Where(rf =>
                 rf.ReleaseVersionId == releaseVersionId
                 && rf.File.Type == FileType.Data
@@ -561,7 +583,7 @@ public class DataBlockService : IDataBlockService
 
     public async Task<List<DataBlockVersion>> ListDataBlocks(Guid releaseVersionId)
     {
-        return await _context
+        return await context
             .DataBlockVersions.Where(dataBlockVersion => dataBlockVersion.ReleaseVersionId == releaseVersionId)
             .ToListAsync();
     }

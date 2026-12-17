@@ -11,8 +11,9 @@ Force Tags          GeneralPublic    Local    Dev    Test    Preprod    Prod
 *** Test Cases ***
 Validate service name
     user navigates to public site homepage
-    user waits until page contains element    css:.govuk-header__service-name    %{WAIT_MEDIUM}
-    user checks element should contain    css:.govuk-header__service-name    Explore education statistics
+    user waits until page contains element    css:.govuk-service-navigation__service-name    %{WAIT_MEDIUM}
+    user checks element should contain    css:.govuk-service-navigation__service-name
+    ...    Explore education statistics
 
     ${title}=    get title
     should contain    ${title}    Explore education statistics - GOV.UK
@@ -27,7 +28,7 @@ Validate footer organisation
     ...    css:footer
 
 Validate homepage contact details
-    user waits until h2 is visible    Contact us for help and support
+    user waits until h2 is visible    Contact us
     user checks page contains
     ...    The explore education statistics service is operated by the Department for Education (DfE).
     user checks page contains    For any further queries, contact the explore education statistics team:
@@ -42,8 +43,6 @@ Validate homepage contact details
 
 Validate related services section
     user waits until h2 is visible    Related services
-    user checks page contains
-    ...    Use these services to find related information and other statistical services provided by the Department for Education (DfE)
     user checks page contains link with text and url    Statistics at DfE
     ...    https://www.gov.uk/government/organisations/department-for-education/about/statistics
     user checks page contains link with text and url    Find and compare school and college profiles service

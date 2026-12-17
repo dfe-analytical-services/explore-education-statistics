@@ -49,16 +49,13 @@ public abstract class RelatedInformationServiceTests
                 // Assert
                 var result = outcome.AssertRight();
                 Assert.Equal(relatedInformation.Length, result.Length);
-                Assert.All(
-                    relatedInformation,
-                    (expected, index) =>
-                    {
-                        var actual = result[index];
-                        Assert.Equal(expected.Id, actual.Id);
-                        Assert.Equal(expected.Description, actual.Title);
-                        Assert.Equal(expected.Url, actual.Url);
-                    }
-                );
+                Assert.All(relatedInformation, (expected, index) =>
+                {
+                    var actual = result[index];
+                    Assert.Equal(expected.Id, actual.Id);
+                    Assert.Equal(expected.Description, actual.Title);
+                    Assert.Equal(expected.Url, actual.Url);
+                });
             }
         }
 

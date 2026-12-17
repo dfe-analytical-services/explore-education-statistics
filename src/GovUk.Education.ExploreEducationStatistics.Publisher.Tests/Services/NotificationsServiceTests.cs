@@ -136,23 +136,17 @@ public abstract class NotificationsServiceTests
             var affectedPublicationTeam = _dataFixture
                 .DefaultUserPublicationRole()
                 .WithPublication(affectedPublication)
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetRole(PublicationRole.Drafter)
-                            .SetUser(_dataFixture.DefaultUser().WithEmail("affected-publication-drafter@example.com"))
+                .ForIndex(0, s =>
+                    s.SetRole(PublicationRole.Drafter)
+                        .SetUser(_dataFixture.DefaultUser().WithEmail("affected-publication-drafter@example.com"))
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetRole(PublicationRole.Approver)
-                            .SetUser(_dataFixture.DefaultUser().WithEmail("affected-publication-approver1@example.com"))
+                .ForIndex(1, s =>
+                    s.SetRole(PublicationRole.Approver)
+                        .SetUser(_dataFixture.DefaultUser().WithEmail("affected-publication-approver1@example.com"))
                 )
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetRole(PublicationRole.Approver)
-                            .SetUser(_dataFixture.DefaultUser().WithEmail("affected-publication-approver2@example.com"))
+                .ForIndex(2, s =>
+                    s.SetRole(PublicationRole.Approver)
+                        .SetUser(_dataFixture.DefaultUser().WithEmail("affected-publication-approver2@example.com"))
                 )
                 .GenerateList();
 
@@ -161,44 +155,36 @@ public abstract class NotificationsServiceTests
                 .DefaultUserPublicationRole()
                 .WithRole(PublicationRole.Drafter)
                 // Active user, but different publication
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublication(otherPublication)
-                            .SetUser(_dataFixture.DefaultUser().WithEmail("other-publication-drafter@example.com"))
+                .ForIndex(0, s =>
+                    s.SetPublication(otherPublication)
+                        .SetUser(_dataFixture.DefaultUser().WithEmail("other-publication-drafter@example.com"))
                 )
                 // Affected publication, but Pending User Invite
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublication(affectedPublication)
-                            .SetUser(
-                                _dataFixture
-                                    .DefaultUserWithPendingInvite()
-                                    .WithEmail("affected-publication-pending-invite@example.com")
-                            )
+                .ForIndex(1, s =>
+                    s.SetPublication(affectedPublication)
+                        .SetUser(
+                            _dataFixture
+                                .DefaultUserWithPendingInvite()
+                                .WithEmail("affected-publication-pending-invite@example.com")
+                        )
                 )
                 // Affected publication, but Expired User Invite
-                .ForIndex(
-                    2,
-                    s =>
-                        s.SetPublication(affectedPublication)
-                            .SetUser(
-                                _dataFixture
-                                    .DefaultUserWithExpiredInvite()
-                                    .WithEmail("affected-publication-expired-invite@example.com")
-                            )
+                .ForIndex(2, s =>
+                    s.SetPublication(affectedPublication)
+                        .SetUser(
+                            _dataFixture
+                                .DefaultUserWithExpiredInvite()
+                                .WithEmail("affected-publication-expired-invite@example.com")
+                        )
                 )
                 // Affected publication, but Soft Deleted User
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetPublication(affectedPublication)
-                            .SetUser(
-                                _dataFixture
-                                    .DefaultSoftDeletedUser()
-                                    .WithEmail("affected-publication-soft-deleted-user@example.com")
-                            )
+                .ForIndex(3, s =>
+                    s.SetPublication(affectedPublication)
+                        .SetUser(
+                            _dataFixture
+                                .DefaultSoftDeletedUser()
+                                .WithEmail("affected-publication-soft-deleted-user@example.com")
+                        )
                 )
                 .GenerateList(4);
 
@@ -399,19 +385,13 @@ public abstract class NotificationsServiceTests
             var filteredOutPublicationRoles = _dataFixture
                 .DefaultUserPublicationRole()
                 .WithPublication(publication)
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetRole(PublicationRole.Approver)
-                            .SetUser(
-                                _dataFixture.DefaultUser().WithEmail("affected-publication-old-approver@example.com")
-                            )
+                .ForIndex(0, s =>
+                    s.SetRole(PublicationRole.Approver)
+                        .SetUser(_dataFixture.DefaultUser().WithEmail("affected-publication-old-approver@example.com"))
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetRole(PublicationRole.Drafter)
-                            .SetUser(_dataFixture.DefaultUser().WithEmail("affected-publication-drafter@example.com"))
+                .ForIndex(1, s =>
+                    s.SetRole(PublicationRole.Drafter)
+                        .SetUser(_dataFixture.DefaultUser().WithEmail("affected-publication-drafter@example.com"))
                 )
                 .Generate();
 

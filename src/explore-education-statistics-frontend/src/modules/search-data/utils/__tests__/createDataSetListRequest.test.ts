@@ -29,7 +29,7 @@ describe('createDataSetListRequest', () => {
       expect(result).toEqual({
         page: 1,
         search: '',
-        orderBy: 'published desc',
+        orderBy: 'published desc, title asc',
         filter: 'isSuperseded eq false and latestData eq true',
       });
     });
@@ -141,9 +141,9 @@ describe('createDataSetListRequest', () => {
       );
     });
 
-    test('when latestDataOnly is undefined', () => {
+    test('when latestOnly is undefined', () => {
       const testQuery: SearchDataPageQuery = {
-        latestDataOnly: undefined,
+        latestOnly: undefined,
       };
 
       const result = createDataSetListRequest(testQuery);
@@ -153,9 +153,9 @@ describe('createDataSetListRequest', () => {
       );
     });
 
-    test('excludes latestdata filter when latestDataOnly is false', () => {
+    test('excludes latestdata filter when latestOnly is false', () => {
       const testQuery: SearchDataPageQuery = {
-        latestDataOnly: 'false',
+        latestOnly: 'false',
       };
 
       const result = createDataSetListRequest(testQuery);
@@ -226,10 +226,10 @@ describe('createDataSetListRequest', () => {
       expect(result.filter).toBe("releaseVersionId eq 'release-version-1'");
     });
 
-    test('excludes latest data filter when latestDataOnly is true and releaseVersionId provided', () => {
+    test('excludes latest data filter when latestOnly is true and releaseVersionId provided', () => {
       const testQuery: SearchDataPageQuery = {
         releaseVersionId: 'release-version-1',
-        latestDataOnly: 'true',
+        latestOnly: 'true',
       };
 
       const result = createDataSetListRequest(testQuery);
@@ -266,7 +266,7 @@ describe('createDataSetListRequest', () => {
         releaseType: 'AccreditedOfficialStatistics',
         geographicLevel: 'NAT',
         dataSetType: 'api',
-        latestDataOnly: 'true',
+        latestOnly: 'true',
       };
 
       const result = createDataSetListRequest(testQuery);
@@ -274,7 +274,7 @@ describe('createDataSetListRequest', () => {
       expect(result).toEqual({
         page: 2,
         search: 'test search',
-        orderBy: 'title asc',
+        orderBy: 'title asc, published desc',
         filter:
           "(search.in(themeId, 'theme-1', '|') or search.in(publicationId, 'pub-3', '|')) and publishingOrganisationIds/any(g: search.in(g, 'organisation-1', '|')) and search.in(releaseType, 'AccreditedOfficialStatistics', '|') and geographicLevelDetails/any(g: search.in(g/code, 'NAT', '|')) and latestData eq true and api/id ne null and api/id ne ''",
       });
@@ -292,7 +292,7 @@ describe('createDataSetSuggestRequest', () => {
     expect(result).toEqual({
       page: 1,
       search: 'test search',
-      orderBy: 'published desc',
+      orderBy: 'published desc, title asc',
       filter: 'isSuperseded eq false and latestData eq true',
     });
   });
@@ -317,7 +317,7 @@ describe('getParamsFromQuery', () => {
     expect(result).toEqual({
       dataSetType: 'all',
       geographicLevels: undefined,
-      latestDataOnly: true,
+      latestOnly: true,
       organisationIds: undefined,
       page: undefined,
       publicationIds: undefined,
@@ -372,32 +372,32 @@ describe('getParamsFromQuery', () => {
     expect(result.themeIds).toEqual(['theme-1', 'theme-2']);
   });
 
-  test('returns latestDataOnly as true by default', () => {
+  test('returns latestOnly as true by default', () => {
     const testQuery: SearchDataPageQuery = {};
 
     const result = getParamsFromQuery(testQuery);
 
-    expect(result.latestDataOnly).toBe(true);
+    expect(result.latestOnly).toBe(true);
   });
 
-  test('returns latestDataOnly as true when not false', () => {
+  test('returns latestOnly as true when not false', () => {
     const testQuery: SearchDataPageQuery = {
-      latestDataOnly: 'true',
+      latestOnly: 'true',
     };
 
     const result = getParamsFromQuery(testQuery);
 
-    expect(result.latestDataOnly).toBe(true);
+    expect(result.latestOnly).toBe(true);
   });
 
-  test('returns latestDataOnly as false when explicitly false', () => {
+  test('returns latestOnly as false when explicitly false', () => {
     const testQuery: SearchDataPageQuery = {
-      latestDataOnly: 'false',
+      latestOnly: 'false',
     };
 
     const result = getParamsFromQuery(testQuery);
 
-    expect(result.latestDataOnly).toBe(false);
+    expect(result.latestOnly).toBe(false);
   });
 
   test('returns dataSetType as api when specified', () => {

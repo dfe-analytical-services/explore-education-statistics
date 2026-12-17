@@ -4,8 +4,8 @@ using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Model;
-using GovUk.Education.ExploreEducationStatistics.Data.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Services;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.ViewModels.Meta;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,29 +18,14 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Controllers.Api.Stati
 [Route("api")]
 [ApiController]
 [Authorize]
-public class FootnoteController : ControllerBase
+public class FootnoteController(
+    IFootnoteService footnoteService,
+    IStorageDataSetResolver storageDataSetResolver,
+    IReleaseService releaseService,
+    IReleaseDataFileRepository releaseDataFileRepository
+) : ControllerBase
 {
-    private readonly IFilterRepository _filterRepository;
-    private readonly IFootnoteService _footnoteService;
-    private readonly IIndicatorGroupRepository _indicatorGroupRepository;
-    private readonly IReleaseService _releaseService;
-    private readonly IReleaseDataFileRepository _releaseDataFileRepository;
     private static IComparer<string> LabelComparer { get; } = new LabelRelationalComparer();
-
-    public FootnoteController(
-        IFilterRepository filterRepository,
-        IFootnoteService footnoteService,
-        IIndicatorGroupRepository indicatorGroupRepository,
-        IReleaseService releaseService,
-        IReleaseDataFileRepository releaseDataFileRepository
-    )
-    {
-        _filterRepository = filterRepository;
-        _footnoteService = footnoteService;
-        _indicatorGroupRepository = indicatorGroupRepository;
-        _releaseService = releaseService;
-        _releaseDataFileRepository = releaseDataFileRepository;
-    }
 
     [HttpPost("releases/{releaseVersionId:guid}/footnotes")]
     public async Task<ActionResult<FootnoteViewModel>> CreateFootnote(
@@ -48,7 +33,7 @@ public class FootnoteController : ControllerBase
         FootnoteCreateRequest footnote
     )
     {
-        return await _footnoteService
+        return await footnoteService
             .CreateFootnote(
                 releaseVersionId,
                 footnote.Content,
@@ -58,14 +43,13 @@ public class FootnoteController : ControllerBase
                 footnote.Indicators,
                 footnote.Subjects
             )
-            .OnSuccess(BuildFootnoteViewModel)
             .HandleFailuresOrOk();
     }
 
     [HttpDelete("releases/{releaseVersionId:guid}/footnotes/{footnoteId:guid}")]
     public async Task<ActionResult> DeleteFootnote(Guid releaseVersionId, Guid footnoteId)
     {
-        return await _footnoteService
+        return await footnoteService
             .DeleteFootnote(releaseVersionId: releaseVersionId, footnoteId: footnoteId)
             .HandleFailuresOrNoContent();
     }
@@ -73,19 +57,15 @@ public class FootnoteController : ControllerBase
     [HttpGet("releases/{releaseVersionId:guid}/footnotes/{footnoteId:guid}")]
     public async Task<ActionResult<FootnoteViewModel>> GetFootnote(Guid releaseVersionId, Guid footnoteId)
     {
-        return await _footnoteService
+        return await footnoteService
             .GetFootnote(releaseVersionId: releaseVersionId, footnoteId: footnoteId)
-            .OnSuccess(BuildFootnoteViewModel)
             .HandleFailuresOrOk();
     }
 
     [HttpGet("releases/{releaseVersionId:guid}/footnotes")]
-    public async Task<ActionResult<IEnumerable<FootnoteViewModel>>> GetFootnotes(Guid releaseVersionId)
+    public async Task<ActionResult<List<FootnoteViewModel>>> GetFootnotes(Guid releaseVersionId)
     {
-        return await _footnoteService
-            .GetFootnotes(releaseVersionId)
-            .OnSuccess(footnotes => footnotes.Select(BuildFootnoteViewModel))
-            .HandleFailuresOrOk();
+        return await footnoteService.GetFootnotes(releaseVersionId).HandleFailuresOrOk();
     }
 
     [HttpPut("releases/{releaseVersionId:guid}/footnotes/{footnoteId:guid}")]
@@ -95,7 +75,7 @@ public class FootnoteController : ControllerBase
         FootnoteUpdateRequest footnote
     )
     {
-        return await _footnoteService
+        return await footnoteService
             .UpdateFootnote(
                 releaseVersionId: releaseVersionId,
                 footnoteId: footnoteId,
@@ -106,27 +86,30 @@ public class FootnoteController : ControllerBase
                 indicatorIds: footnote.Indicators,
                 subjectIds: footnote.Subjects
             )
-            .OnSuccess(BuildFootnoteViewModel)
             .HandleFailuresOrOk();
     }
 
     [HttpGet("releases/{releaseVersionId:guid}/footnotes-meta")]
     public async Task<ActionResult<FootnotesMetaViewModel>> GetFootnotesMeta(Guid releaseVersionId)
     {
-        return await _releaseService
+        return await releaseService
             .ListSubjects(releaseVersionId)
             .OnSuccess(async subjects =>
             {
                 var subjectMetaViewModels = await subjects
                     .ToAsyncEnumerable()
-                    .SelectAwait(async subject => new FootnotesSubjectMetaViewModel
+                    .SelectAwait(async subject =>
                     {
-                        Filters = await GetFilters(subject.Id),
-                        Indicators = await GetIndicators(subject.Id),
-                        SubjectId = subject.Id,
-                        SubjectName = (
-                            await _releaseDataFileRepository.GetBySubject(releaseVersionId, subject.Id)
-                        ).Name,
+                        var releaseFile = await releaseDataFileRepository.GetBySubject(releaseVersionId, subject.Id);
+                        var dataSet = storageDataSetResolver.Resolve(releaseFile.File);
+
+                        return new FootnotesSubjectMetaViewModel
+                        {
+                            Filters = await GetFilters(dataSet),
+                            Indicators = await GetIndicators(dataSet),
+                            SubjectId = subject.Id,
+                            SubjectName = releaseFile.Name,
+                        };
                     })
                     .ToListAsync();
 
@@ -141,12 +124,12 @@ public class FootnoteController : ControllerBase
     [HttpPatch("releases/{releaseVersionId:guid}/footnotes")]
     public async Task<ActionResult<Unit>> UpdateFootnotes(Guid releaseVersionId, FootnotesUpdateRequest request)
     {
-        return await _footnoteService.UpdateFootnotes(releaseVersionId, request).HandleFailuresOrOk();
+        return await footnoteService.UpdateFootnotes(releaseVersionId, request).HandleFailuresOrOk();
     }
 
-    private async Task<Dictionary<Guid, FootnotesIndicatorsMetaViewModel>> GetIndicators(Guid subjectId)
+    private static async Task<Dictionary<Guid, FootnotesIndicatorsMetaViewModel>> GetIndicators(IStorageDataSet dataSet)
     {
-        return (await _indicatorGroupRepository.GetIndicatorGroups(subjectId))
+        return (await dataSet.ListIndicatorGroups())
             .OrderBy(group => group.Label, LabelComparer)
             .ToDictionary(
                 group => group.Id,
@@ -161,9 +144,9 @@ public class FootnoteController : ControllerBase
             );
     }
 
-    private async Task<Dictionary<Guid, FootnotesFilterMetaViewModel>> GetFilters(Guid subjectId)
+    private static async Task<Dictionary<Guid, FootnotesFilterMetaViewModel>> GetFilters(IStorageDataSet dataSet)
     {
-        return (await _filterRepository.GetFiltersIncludingItems(subjectId)).ToDictionary(
+        return (await dataSet.ListFilters(includeItems: true)).ToDictionary(
             filter => filter.Id,
             filter => new FootnotesFilterMetaViewModel
             {
@@ -192,80 +175,5 @@ public class FootnoteController : ControllerBase
                 .Select(item => new LabelValue(item.Label, item.Id.ToString()))
                 .ToList(),
         };
-    }
-
-    private static FootnoteViewModel BuildFootnoteViewModel(Footnote footnote)
-    {
-        var subjects = new Dictionary<Guid, FootnoteSubjectViewModel>();
-
-        foreach (var subjectFootnote in footnote.Subjects)
-        {
-            GetOrAddSubject(subjects, subjectFootnote.SubjectId).Selected = true;
-        }
-
-        foreach (var filterFootnote in footnote.Filters)
-        {
-            GetOrAddFilter(subjects, filterFootnote.SubjectId, filterFootnote.FilterId).Selected = true;
-        }
-
-        foreach (var filterGroupFootnote in footnote.FilterGroups)
-        {
-            GetOrAddFilterGroup(
-                subjects,
-                filterGroupFootnote.SubjectId,
-                filterGroupFootnote.FilterId,
-                filterGroupFootnote.FilterGroupId
-            ).Selected = true;
-        }
-
-        foreach (var filterItemFootnote in footnote.FilterItems)
-        {
-            GetOrAddFilterGroup(
-                subjects,
-                filterItemFootnote.SubjectId,
-                filterItemFootnote.FilterId,
-                filterItemFootnote.FilterGroupId
-            )
-                .FilterItems.Add(filterItemFootnote.FilterItemId.ToString());
-        }
-
-        foreach (var indicatorFootnote in footnote.Indicators)
-        {
-            GetOrAddSubject(subjects, indicatorFootnote.SubjectId)
-                .IndicatorGroups.GetOrSet(
-                    indicatorFootnote.IndicatorGroupId,
-                    () => new FootnoteIndicatorGroupViewModel { Indicators = [] }
-                )
-                .Indicators.Add(indicatorFootnote.IndicatorId.ToString());
-        }
-
-        return new FootnoteViewModel
-        {
-            Id = footnote.Id,
-            Content = footnote.Content,
-            Subjects = subjects,
-        };
-
-        static FootnoteSubjectViewModel GetOrAddSubject(
-            Dictionary<Guid, FootnoteSubjectViewModel> subjects,
-            Guid subjectId
-        ) => subjects.GetOrSet(subjectId, () => new FootnoteSubjectViewModel { Filters = [], IndicatorGroups = [] });
-
-        static FootnoteFilterViewModel GetOrAddFilter(
-            Dictionary<Guid, FootnoteSubjectViewModel> subjects,
-            Guid subjectId,
-            Guid filterId
-        ) =>
-            GetOrAddSubject(subjects, subjectId)
-                .Filters.GetOrSet(filterId, () => new FootnoteFilterViewModel { FilterGroups = [] });
-
-        static FootnoteFilterGroupViewModel GetOrAddFilterGroup(
-            Dictionary<Guid, FootnoteSubjectViewModel> subjects,
-            Guid subjectId,
-            Guid filterId,
-            Guid filterGroupId
-        ) =>
-            GetOrAddFilter(subjects, subjectId, filterId)
-                .FilterGroups.GetOrSet(filterGroupId, () => new FootnoteFilterGroupViewModel { FilterItems = [] });
     }
 }

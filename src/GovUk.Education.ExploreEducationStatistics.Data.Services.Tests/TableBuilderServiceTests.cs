@@ -18,6 +18,8 @@ using GovUk.Education.ExploreEducationStatistics.Data.Model.Utils;
 using GovUk.Education.ExploreEducationStatistics.Data.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.Services.Options;
 using GovUk.Education.ExploreEducationStatistics.Data.Services.Utils;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.Interfaces;
+using GovUk.Education.ExploreEducationStatistics.Data.Storage.StatsDb.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Data.ViewModels.Meta;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -28,6 +30,7 @@ using static GovUk.Education.ExploreEducationStatistics.Common.Model.TimeIdentif
 using static GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils.MockUtils;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Utils.ContentDbUtils;
 using static GovUk.Education.ExploreEducationStatistics.Data.Model.Tests.Utils.StatisticsDbUtils;
+using static GovUk.Education.ExploreEducationStatistics.Data.Storage.Tests.Utils.StorageDataSetTestUtils;
 using static Moq.MockBehavior;
 
 namespace GovUk.Education.ExploreEducationStatistics.Data.Services.Tests;
@@ -148,7 +151,15 @@ public class TableBuilderServiceTests
             var tableBuilderQueryOptimiser = new Mock<ITableBuilderQueryOptimiser>(Strict);
 
             observationService
-                .Setup(s => s.GetMatchedObservations(query, It.IsAny<CancellationToken>()))
+                .Setup(s =>
+                    s.GetMatchedObservations(
+                        query.SubjectId,
+                        ItIs.EnumerableSequenceEqualTo(query.GetFilterItemIds()),
+                        query.LocationIds,
+                        query.TimePeriod,
+                        It.IsAny<CancellationToken>()
+                    )
+                )
                 .ReturnsAsync(matchedObservationsTable);
 
             subjectResultMetaService
@@ -157,15 +168,31 @@ public class TableBuilderServiceTests
                 )
                 .ReturnsAsync(subjectMeta);
 
-            tableBuilderQueryOptimiser.Setup(mock => mock.IsCroppingRequired(query)).ReturnsAsync(true);
             tableBuilderQueryOptimiser
-                .Setup(mock => mock.CropQuery(query, It.IsAny<CancellationToken>()))
+                .Setup(mock =>
+                    mock.IsCroppingRequired(
+                        It.Is<IStorageDataSet>(dataSet => dataSet.SubjectId == query.SubjectId),
+                        query
+                    )
+                )
+                .ReturnsAsync(true);
+            tableBuilderQueryOptimiser
+                .Setup(mock =>
+                    mock.CropQuery(
+                        It.Is<IStorageDataSet>(dataSet => dataSet.SubjectId == query.SubjectId),
+                        query,
+                        It.IsAny<CancellationToken>()
+                    )
+                )
                 .ReturnsAsync(query);
 
             var service = BuildTableBuilderService(
                 statisticsDbContext: statisticsDbContext,
                 contentDbContext: contentDbContext,
-                observationService: observationService.Object,
+                storageDataSetResolver: BuildStatisticsDbDataSetResolver(
+                    statisticsDbContext,
+                    observationService.Object
+                ),
                 subjectResultMetaService: subjectResultMetaService.Object,
                 tableBuilderQueryOptimiser: tableBuilderQueryOptimiser.Object
             );
@@ -419,7 +446,15 @@ public class TableBuilderServiceTests
             var tableBuilderQueryOptimiser = new Mock<ITableBuilderQueryOptimiser>(Strict);
 
             observationService
-                .Setup(s => s.GetMatchedObservations(query, It.IsAny<CancellationToken>()))
+                .Setup(s =>
+                    s.GetMatchedObservations(
+                        query.SubjectId,
+                        ItIs.EnumerableSequenceEqualTo(query.GetFilterItemIds()),
+                        query.LocationIds,
+                        query.TimePeriod,
+                        It.IsAny<CancellationToken>()
+                    )
+                )
                 .ReturnsAsync(matchedObservationsTable);
 
             subjectResultMetaService
@@ -433,14 +468,30 @@ public class TableBuilderServiceTests
                 )
                 .ReturnsAsync(subjectMeta);
 
-            tableBuilderQueryOptimiser.Setup(s => s.IsCroppingRequired(query)).ReturnsAsync(true);
             tableBuilderQueryOptimiser
-                .Setup(mock => mock.CropQuery(query, It.IsAny<CancellationToken>()))
+                .Setup(mock =>
+                    mock.IsCroppingRequired(
+                        It.Is<IStorageDataSet>(dataSet => dataSet.SubjectId == query.SubjectId),
+                        query
+                    )
+                )
+                .ReturnsAsync(true);
+            tableBuilderQueryOptimiser
+                .Setup(mock =>
+                    mock.CropQuery(
+                        It.Is<IStorageDataSet>(dataSet => dataSet.SubjectId == query.SubjectId),
+                        query,
+                        It.IsAny<CancellationToken>()
+                    )
+                )
                 .ReturnsAsync(query);
 
             var service = BuildTableBuilderService(
                 statisticsDbContext: statisticsDbContext,
-                observationService: observationService.Object,
+                storageDataSetResolver: BuildStatisticsDbDataSetResolver(
+                    statisticsDbContext,
+                    observationService.Object
+                ),
                 subjectResultMetaService: subjectResultMetaService.Object,
                 tableBuilderQueryOptimiser: tableBuilderQueryOptimiser.Object
             );
@@ -564,37 +615,33 @@ public class TableBuilderServiceTests
 
         var filters = _fixture
             .DefaultFilter()
-            .ForIndex(
-                0,
-                s =>
-                    s.SetGroupCsvColumn("filter_0_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(setters =>
-                                    setters.Set(
-                                        fg => fg.Label,
-                                        (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
-                                    )
+            .ForIndex(0, s =>
+                s.SetGroupCsvColumn("filter_0_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(setters =>
+                                setters.Set(
+                                    fg => fg.Label,
+                                    (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
                                 )
-                                .Generate(2)
-                        )
+                            )
+                            .Generate(2)
+                    )
             )
-            .ForIndex(
-                1,
-                s =>
-                    s.SetGroupCsvColumn("filter_1_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(setters =>
-                                    setters.Set(
-                                        fg => fg.Label,
-                                        (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
-                                    )
+            .ForIndex(1, s =>
+                s.SetGroupCsvColumn("filter_1_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(setters =>
+                                setters.Set(
+                                    fg => fg.Label,
+                                    (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
                                 )
-                                .Generate(2)
-                        )
+                            )
+                            .Generate(2)
+                    )
             )
             .ForIndex(2, s => s.SetFilterGroups(_fixture.DefaultFilterGroup(filterItemCount: 2).Generate(1)))
             .GenerateList();
@@ -616,42 +663,33 @@ public class TableBuilderServiceTests
         var locations = _fixture
             .DefaultLocation()
             .ForRange(..2, l => l.SetPresetRegion().SetGeographicLevel(GeographicLevel.Region))
-            .ForRange(
-                2..4,
-                l => l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
+            .ForRange(2..4, l =>
+                l.SetPresetRegionAndLocalAuthority().SetGeographicLevel(GeographicLevel.LocalAuthority)
             )
             .GenerateList();
 
         var observations = _fixture
             .DefaultObservation()
             .WithMeasures(indicators)
-            .ForRange(
-                ..2,
-                o =>
-                    o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
-                        .SetLocation(locations[0])
-                        .SetTimePeriod(2022, AcademicYear)
+            .ForRange(..2, o =>
+                o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
+                    .SetLocation(locations[0])
+                    .SetTimePeriod(2022, AcademicYear)
             )
-            .ForRange(
-                2..4,
-                o =>
-                    o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
-                        .SetLocation(locations[1])
-                        .SetTimePeriod(2022, AcademicYear)
+            .ForRange(2..4, o =>
+                o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
+                    .SetLocation(locations[1])
+                    .SetTimePeriod(2022, AcademicYear)
             )
-            .ForRange(
-                4..6,
-                o =>
-                    o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
-                        .SetLocation(locations[2])
-                        .SetTimePeriod(2023, AcademicYear)
+            .ForRange(4..6, o =>
+                o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
+                    .SetLocation(locations[2])
+                    .SetTimePeriod(2023, AcademicYear)
             )
-            .ForRange(
-                6..8,
-                o =>
-                    o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
-                        .SetLocation(locations[3])
-                        .SetTimePeriod(2023, AcademicYear)
+            .ForRange(6..8, o =>
+                o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
+                    .SetLocation(locations[3])
+                    .SetTimePeriod(2023, AcademicYear)
             )
             .GenerateList();
 
@@ -709,7 +747,15 @@ public class TableBuilderServiceTests
             var subjectCsvMetaService = new Mock<ISubjectCsvMetaService>(Strict);
 
             observationService
-                .Setup(s => s.GetMatchedObservations(query, It.IsAny<CancellationToken>()))
+                .Setup(s =>
+                    s.GetMatchedObservations(
+                        query.SubjectId,
+                        ItIs.EnumerableSequenceEqualTo(query.GetFilterItemIds()),
+                        query.LocationIds,
+                        query.TimePeriod,
+                        It.IsAny<CancellationToken>()
+                    )
+                )
                 .ReturnsAsync(matchedObservationsTable);
 
             var subjectCsvMeta = new SubjectCsvMetaViewModel
@@ -749,6 +795,7 @@ public class TableBuilderServiceTests
                             rs.ReleaseVersionId == releaseSubject.ReleaseVersionId
                             && rs.SubjectId == releaseSubject.SubjectId
                         ),
+                        It.Is<IStorageDataSet>(ds => ds.SubjectId == releaseSubject.SubjectId),
                         query,
                         It.IsAny<CancellationToken>()
                     )
@@ -758,7 +805,10 @@ public class TableBuilderServiceTests
             var service = BuildTableBuilderService(
                 statisticsDbContext,
                 contentDbContext,
-                observationService: observationService.Object,
+                storageDataSetResolver: BuildStatisticsDbDataSetResolver(
+                    statisticsDbContext,
+                    observationService.Object
+                ),
                 subjectCsvMetaService: subjectCsvMetaService.Object
             );
 
@@ -862,37 +912,33 @@ public class TableBuilderServiceTests
 
         var filters = _fixture
             .DefaultFilter()
-            .ForIndex(
-                0,
-                s =>
-                    s.SetGroupCsvColumn("filter_0_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(setters =>
-                                    setters.Set(
-                                        fg => fg.Label,
-                                        (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
-                                    )
+            .ForIndex(0, s =>
+                s.SetGroupCsvColumn("filter_0_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(setters =>
+                                setters.Set(
+                                    fg => fg.Label,
+                                    (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
                                 )
-                                .Generate(2)
-                        )
+                            )
+                            .Generate(2)
+                    )
             )
-            .ForIndex(
-                1,
-                s =>
-                    s.SetGroupCsvColumn("filter_1_grouping")
-                        .SetFilterGroups(
-                            _fixture
-                                .DefaultFilterGroup(filterItemCount: 1)
-                                .ForInstance(setters =>
-                                    setters.Set(
-                                        fg => fg.Label,
-                                        (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
-                                    )
+            .ForIndex(1, s =>
+                s.SetGroupCsvColumn("filter_1_grouping")
+                    .SetFilterGroups(
+                        _fixture
+                            .DefaultFilterGroup(filterItemCount: 1)
+                            .ForInstance(setters =>
+                                setters.Set(
+                                    fg => fg.Label,
+                                    (_, _, context) => $"Filter group {context.FixtureTypeIndex}"
                                 )
-                                .Generate(2)
-                        )
+                            )
+                            .Generate(2)
+                    )
             )
             .ForIndex(2, s => s.SetFilterGroups(_fixture.DefaultFilterGroup(filterItemCount: 2).Generate(1)))
             .GenerateList();
@@ -920,19 +966,15 @@ public class TableBuilderServiceTests
         var observations = _fixture
             .DefaultObservation()
             .WithMeasures(indicators)
-            .ForRange(
-                ..2,
-                o =>
-                    o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
-                        .SetLocation(locations[0])
-                        .SetTimePeriod(2022, AcademicYear)
+            .ForRange(..2, o =>
+                o.SetFilterItems(filter0Items[0], filter1Items[0], filter2Items[0])
+                    .SetLocation(locations[0])
+                    .SetTimePeriod(2022, AcademicYear)
             )
-            .ForRange(
-                2..4,
-                o =>
-                    o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
-                        .SetLocation(locations[1])
-                        .SetTimePeriod(2023, AcademicYear)
+            .ForRange(2..4, o =>
+                o.SetFilterItems(filter0Items[1], filter1Items[1], filter2Items[1])
+                    .SetLocation(locations[1])
+                    .SetTimePeriod(2023, AcademicYear)
             )
             .GenerateList();
 
@@ -987,7 +1029,15 @@ public class TableBuilderServiceTests
             var subjectCsvMetaService = new Mock<ISubjectCsvMetaService>(Strict);
 
             observationService
-                .Setup(s => s.GetMatchedObservations(query, It.IsAny<CancellationToken>()))
+                .Setup(s =>
+                    s.GetMatchedObservations(
+                        query.SubjectId,
+                        ItIs.EnumerableSequenceEqualTo(query.GetFilterItemIds()),
+                        query.LocationIds,
+                        query.TimePeriod,
+                        It.IsAny<CancellationToken>()
+                    )
+                )
                 .ReturnsAsync(matchedObservationsTable);
 
             var subjectCsvMeta = new SubjectCsvMetaViewModel
@@ -1024,6 +1074,7 @@ public class TableBuilderServiceTests
                             rs.ReleaseVersionId == releaseSubject.ReleaseVersionId
                             && rs.SubjectId == releaseSubject.SubjectId
                         ),
+                        It.Is<IStorageDataSet>(ds => ds.SubjectId == releaseSubject.SubjectId),
                         query,
                         It.IsAny<CancellationToken>()
                     )
@@ -1033,7 +1084,10 @@ public class TableBuilderServiceTests
             var service = BuildTableBuilderService(
                 statisticsDbContext,
                 contentDbContext,
-                observationService: observationService.Object,
+                storageDataSetResolver: BuildStatisticsDbDataSetResolver(
+                    statisticsDbContext,
+                    observationService.Object
+                ),
                 subjectCsvMetaService: subjectCsvMetaService.Object
             );
 
@@ -1123,7 +1177,15 @@ public class TableBuilderServiceTests
             var subjectCsvMetaService = new Mock<ISubjectCsvMetaService>(Strict);
 
             observationService
-                .Setup(s => s.GetMatchedObservations(query, It.IsAny<CancellationToken>()))
+                .Setup(s =>
+                    s.GetMatchedObservations(
+                        query.SubjectId,
+                        ItIs.EnumerableSequenceEqualTo(query.GetFilterItemIds()),
+                        query.LocationIds,
+                        query.TimePeriod,
+                        It.IsAny<CancellationToken>()
+                    )
+                )
                 .ReturnsAsync(matchedObservationsTable);
 
             var subjectCsvMeta = new SubjectCsvMetaViewModel
@@ -1151,6 +1213,7 @@ public class TableBuilderServiceTests
                             rs.ReleaseVersionId == releaseSubject.ReleaseVersionId
                             && rs.SubjectId == releaseSubject.SubjectId
                         ),
+                        It.Is<IStorageDataSet>(ds => ds.SubjectId == releaseSubject.SubjectId),
                         query,
                         It.IsAny<CancellationToken>()
                     )
@@ -1160,7 +1223,10 @@ public class TableBuilderServiceTests
             var service = BuildTableBuilderService(
                 statisticsDbContext,
                 contentDbContext,
-                observationService: observationService.Object,
+                storageDataSetResolver: BuildStatisticsDbDataSetResolver(
+                    statisticsDbContext,
+                    observationService.Object
+                ),
                 subjectCsvMetaService: subjectCsvMetaService.Object
             );
 
@@ -1284,7 +1350,7 @@ public class TableBuilderServiceTests
         StatisticsDbContext statisticsDbContext,
         ContentDbContext? contentDbContext = null,
         ILocationService? locationService = null,
-        IObservationService? observationService = null,
+        IStorageDataSetResolver? storageDataSetResolver = null,
         IPersistenceHelper<StatisticsDbContext>? statisticsPersistenceHelper = null,
         ISubjectResultMetaService? subjectResultMetaService = null,
         ISubjectCsvMetaService? subjectCsvMetaService = null,
@@ -1296,10 +1362,9 @@ public class TableBuilderServiceTests
     )
     {
         return new(
-            statisticsDbContext,
             contentDbContext ?? InMemoryContentDbContext(),
             locationService ?? Mock.Of<ILocationService>(Strict),
-            observationService ?? Mock.Of<IObservationService>(Strict),
+            storageDataSetResolver ?? BuildStatisticsDbDataSetResolver(statisticsDbContext),
             statisticsPersistenceHelper ?? new PersistenceHelper<StatisticsDbContext>(statisticsDbContext),
             subjectResultMetaService ?? Mock.Of<ISubjectResultMetaService>(Strict),
             subjectCsvMetaService ?? Mock.Of<ISubjectCsvMetaService>(Strict),

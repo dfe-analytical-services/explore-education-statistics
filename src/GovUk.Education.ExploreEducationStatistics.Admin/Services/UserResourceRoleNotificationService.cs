@@ -30,15 +30,23 @@ public class UserResourceRoleNotificationService(
             throw new ArgumentException($"User with ID {userId} is already active and does not need notifying.");
         }
 
+        // Pre-release roles for release versions which are not yet approved are intentionally excluded from the
+        // invite email, and are not marked as sent. This mirrors adding a pre-release user via the pre-release access
+        // page, where no email is sent until the release version is approved. At that point, ReleaseApprovalService
+        // sends the full pre-release email (with the pre-release day and time) to each pre-release role that has not
+        // yet been sent an email. Marking them as sent here would cause those users to be skipped.
         var pendingUserPreReleaseRoles = await userPreReleaseRoleRepository
             .Query(ResourceRoleFilter.PendingOnly)
             .AsNoTracking()
             .WhereForUser(user.Id)
+            .Where(uprr => uprr.ReleaseVersion.ApprovalStatus == ReleaseApprovalStatus.Approved)
             .Select(uprr => new
             {
                 uprr.Id,
                 PublicationTitle = uprr.ReleaseVersion.Release.Publication.Title,
                 ReleaseTitle = uprr.ReleaseVersion.Release.Title,
+                uprr.ReleaseVersion.Release.PublicationId,
+                uprr.ReleaseVersionId,
             })
             .ToListAsync(cancellationToken);
 
@@ -55,7 +63,7 @@ public class UserResourceRoleNotificationService(
             .ToListAsync(cancellationToken);
 
         var preReleaseRolesInfo = pendingUserPreReleaseRoles
-            .Select(uprr => (uprr.PublicationTitle, uprr.ReleaseTitle))
+            .Select(uprr => (uprr.PublicationTitle, uprr.ReleaseTitle, uprr.PublicationId, uprr.ReleaseVersionId))
             .ToHashSet();
 
         var publicationRolesInfo = pendingUserPublicationRoles
@@ -214,11 +222,11 @@ public class UserResourceRoleNotificationService(
     )
     {
         return await userPublicationRoleRepository
-                .Query(ResourceRoleFilter.AllButExpired)
-                .AsNoTracking()
-                .Include(upr => upr.User)
-                .Include(upr => upr.Publication)
-                .SingleOrDefaultAsync(upr => upr.Id == userPublicationRoleId, cancellationToken)
+            .Query(ResourceRoleFilter.AllButExpired)
+            .AsNoTracking()
+            .Include(upr => upr.User)
+            .Include(upr => upr.Publication)
+            .SingleOrDefaultAsync(upr => upr.Id == userPublicationRoleId, cancellationToken)
             ?? throw new KeyNotFoundException(
                 $"A non-expired publication role with ID {userPublicationRoleId} does not exist."
             );
@@ -237,12 +245,12 @@ public class UserResourceRoleNotificationService(
         // Reordering to notify after SaveChanges would avoid this, but breaks
         // unit tests because the in-memory provider does not support transactions.
         return await userPreReleaseRoleRepository
-                .Query(ResourceRoleFilter.AllButExpired)
-                .Include(uprr => uprr.User)
-                .Include(uprr => uprr.ReleaseVersion)
-                    .ThenInclude(rv => rv.Release)
-                        .ThenInclude(r => r.Publication)
-                .SingleOrDefaultAsync(uprr => uprr.Id == userPreReleaseRoleId, cancellationToken)
+            .Query(ResourceRoleFilter.AllButExpired)
+            .Include(uprr => uprr.User)
+            .Include(uprr => uprr.ReleaseVersion)
+                .ThenInclude(rv => rv.Release)
+                    .ThenInclude(r => r.Publication)
+            .SingleOrDefaultAsync(uprr => uprr.Id == userPreReleaseRoleId, cancellationToken)
             ?? throw new KeyNotFoundException(
                 $"A non-expired pre-release role with ID {userPreReleaseRoleId} does not exist."
             );

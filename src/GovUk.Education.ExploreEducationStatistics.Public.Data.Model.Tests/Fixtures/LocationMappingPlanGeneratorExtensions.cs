@@ -39,8 +39,9 @@ public static class LocationMappingPlanGeneratorExtensions
                 var sourceKey = MappingKeyGenerators.LocationOptionMeta(sourceLocation);
                 var sourceLink = sourceLevel?.OptionLinks.SingleOrDefault(l => l.OptionId == sourceLocation.Id);
 
-                var autoMappedOption =
-                    matchingTargetLevel?.Options.Any(o => MappingKeyGenerators.LocationOptionMeta(o) == sourceKey)
+                var autoMappedOption = matchingTargetLevel?.Options.Any(o =>
+                    MappingKeyGenerators.LocationOptionMeta(o) == sourceKey
+                )
                     ?? false;
 
                 levelGenerator.AddMapping(

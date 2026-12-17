@@ -884,8 +884,8 @@ internal class DataSetVersionService(
             Status = DataSetVersionStatus.Processing,
             Release = new Release
             {
-                DataSetFileId =
-                    releaseFile.File.DataSetFileId ?? throw new NullReferenceException("DataSetFileId cannot be null"),
+                DataSetFileId = releaseFile.File.DataSetFileId
+                    ?? throw new NullReferenceException("DataSetFileId cannot be null"),
                 ReleaseFileId = releaseFile.Id,
                 Slug = releaseFile.ReleaseVersion.Release.Slug,
                 Title = releaseFile.ReleaseVersion.Release.Title,

@@ -45,15 +45,7 @@ const HomePageRedesign = ({ latestReleases }: Props) => {
       {/* eslint-disable-next-line jsx-a11y/anchor-has-content */}
       <a id="top" />
       <CookieBanner width="wide" />
-      <PageMeta
-        title="Explore our statistics and data"
-        additionalMeta={[
-          {
-            type: 'meta',
-            attributes: { name: 'robots', content: 'noindex,nofollow' },
-          },
-        ]}
-      />
+      <PageMeta title="Explore our statistics and data" />
       <HomePageHeader />
       <main
         className="govuk-main-wrapper govuk-!-padding-top-0 app-main-class"
@@ -100,7 +92,10 @@ const HomePageRedesign = ({ latestReleases }: Props) => {
             )}
             {latestReleases?.length === 0 && <p>No releases found.</p>}
             {!!latestReleases?.length && (
-              <ol className="govuk-grid-row govuk-list">
+              <ol
+                aria-labelledby="latest-releases"
+                className="govuk-grid-row govuk-list"
+              >
                 {latestReleases.map(release => (
                   <li className="govuk-grid-column-one-third" key={release.id}>
                     <HomeReleaseLink release={release} onClick={logLinkClick} />
@@ -108,9 +103,8 @@ const HomePageRedesign = ({ latestReleases }: Props) => {
                 ))}
               </ol>
             )}
-            {/* TODO: remove ?prototype=true when making prototype live */}
             <Link
-              to="/search-releases?prototype=true"
+              to="/find-statistics"
               onClick={() => logLinkClick('Find statistics')}
             >
               Explore all of our statistical releases
@@ -202,11 +196,7 @@ const HomePageRedesign = ({ latestReleases }: Props) => {
                 If you have any specific statistical or subject-related queries,
                 contact the team or named statistician listed in the 'Contact
                 us' sections of the pages found under{' '}
-                {/* TODO: remove ?prototype=true when making prototype live */}
-                <Link to="/search-releases?prototype=true">
-                  Find statistics and data
-                </Link>
-                .
+                <Link to="/find-statistics">Find statistics and data</Link>.
               </p>
               <p>
                 For any further queries, contact the {nameMidSentence} team:
@@ -284,7 +274,6 @@ export const getServerSideProps: GetServerSideProps<Props> = async () => {
         sortBy: 'newest',
       }),
       pageSize: 3,
-
       latestReleases: true,
     });
 

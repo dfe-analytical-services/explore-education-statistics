@@ -35,13 +35,11 @@ public class ReleaseVersionSummaryRetrieverTests
 
         // Assert
         Assert.Equal(publications.Select(p => p.PublicationSlug), actual.Select(r => r.PublicationSlug));
-        Assert.All(
-            publications,
-            publication =>
-                _contentApiClient.Assert.ReleaseVersionSummaryRequestedForPublication(
-                    publication.PublicationSlug,
-                    publication.LatestReleaseSlug
-                )
+        Assert.All(publications, publication =>
+            _contentApiClient.Assert.ReleaseVersionSummaryRequestedForPublication(
+                publication.PublicationSlug,
+                publication.LatestReleaseSlug
+            )
         );
     }
 
@@ -76,13 +74,11 @@ public class ReleaseVersionSummaryRetrieverTests
         var validPublications = publications.Except([publications[1]]).ToArray();
         Assert.Equal(validPublications.Select(p => p.PublicationSlug), actual.Select(r => r.PublicationSlug));
 
-        Assert.All(
-            publications,
-            publication =>
-                _contentApiClient.Assert.ReleaseVersionSummaryRequestedForPublication(
-                    publication.PublicationSlug,
-                    publication.LatestReleaseSlug
-                )
+        Assert.All(publications, publication =>
+            _contentApiClient.Assert.ReleaseVersionSummaryRequestedForPublication(
+                publication.PublicationSlug,
+                publication.LatestReleaseSlug
+            )
         );
     }
 }

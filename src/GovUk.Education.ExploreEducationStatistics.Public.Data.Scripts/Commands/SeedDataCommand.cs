@@ -315,7 +315,10 @@ public class SeedDataCommand : ICommand
                         """
                     )
                     .QueryAsync<string>(cancellationToken: _cancellationToken)
-            ).Select(EnumToEnumLabelConverter<GeographicLevel>.FromProvider).OrderBy(EnumToEnumLabelConverter<GeographicLevel>.ToProvider).ToList();
+            )
+                .Select(EnumToEnumLabelConverter<GeographicLevel>.FromProvider)
+                .OrderBy(EnumToEnumLabelConverter<GeographicLevel>.ToProvider)
+                .ToList();
 
             var timePeriods = (
                 await _duckDbConnection
@@ -330,7 +333,16 @@ public class SeedDataCommand : ICommand
                         """
                     )
                     .QueryAsync<(string TimePeriod, string TimeIdentifier)>(cancellationToken: _cancellationToken)
-            ).Select(row => (Period: TimePeriodFormatter.FormatFromCsv(row.TimePeriod), Identifier: EnumToEnumLabelConverter<TimeIdentifier>.FromProvider(row.TimeIdentifier))).OrderBy(tuple => tuple.Period).ThenBy(tuple => tuple.Identifier).ToList();
+            )
+                .Select(row =>
+                    (
+                        Period: TimePeriodFormatter.FormatFromCsv(row.TimePeriod),
+                        Identifier: EnumToEnumLabelConverter<TimeIdentifier>.FromProvider(row.TimeIdentifier)
+                    )
+                )
+                .OrderBy(tuple => tuple.Period)
+                .ThenBy(tuple => tuple.Identifier)
+                .ToList();
 
             var dataSetVersion = new DataSetVersion
             {
@@ -476,7 +488,9 @@ public class SeedDataCommand : ICommand
                             """
                         )
                         .QueryAsync<string>(cancellationToken: _cancellationToken)
-                ).Select(label => new FilterOptionMeta { Label = label }).ToList();
+                )
+                    .Select(label => new FilterOptionMeta { Label = label })
+                    .ToList();
 
                 var optionTable = _dbContext.GetTable<FilterOptionMeta>();
 
@@ -600,7 +614,11 @@ public class SeedDataCommand : ICommand
                             """
                         )
                         .QueryAsync(cancellationToken: _cancellationToken)
-                ).Cast<IDictionary<string, object?>>().Select(row => row.ToDictionary(kv => kv.Key, kv => (string)kv.Value!)).Select(row => MapLocationOptionMeta(row, meta.Level).ToRow()).ToList();
+                )
+                    .Cast<IDictionary<string, object?>>()
+                    .Select(row => row.ToDictionary(kv => kv.Key, kv => (string)kv.Value!))
+                    .Select(row => MapLocationOptionMeta(row, meta.Level).ToRow())
+                    .ToList();
 
                 var optionTable = _dbContext
                     .GetTable<LocationOptionMetaRow>()
@@ -851,18 +869,17 @@ public class SeedDataCommand : ICommand
                         ON {conditions.JoinToString(" AND ")}
                         """;
                 }),
-                .. version.FilterMetas.Select(filter =>
-                    $"""
-                        LEFT JOIN {FilterOptionsTable.TableName} AS {FilterOptionsTable.Alias(filter)}
-                        ON {FilterOptionsTable.Ref(filter).FilterColumn} = '{filter.Column}'
-                        AND {FilterOptionsTable.Ref(filter).Label} = {DataSourceTable.Ref.Col(filter.Column)}
-                        """
+                .. version.FilterMetas.Select(filter => $"""
+                    LEFT JOIN {FilterOptionsTable.TableName} AS {FilterOptionsTable.Alias(filter)}
+                    ON {FilterOptionsTable.Ref(filter).FilterColumn} = '{filter.Column}'
+                    AND {FilterOptionsTable.Ref(filter).Label} = {DataSourceTable.Ref.Col(filter.Column)}
+                    """
                 ),
                 $"""
-                    JOIN {TimePeriodsTable.TableName}
-                    ON {TimePeriodsTable.Ref().Period} = {DataSourceTable.Ref.TimePeriod}
-                    AND {TimePeriodsTable.Ref().Identifier} = {DataSourceTable.Ref.TimeIdentifier}
-                    """,
+                JOIN {TimePeriodsTable.TableName}
+                ON {TimePeriodsTable.Ref().Period} = {DataSourceTable.Ref.TimePeriod}
+                AND {TimePeriodsTable.Ref().Identifier} = {DataSourceTable.Ref.TimeIdentifier}
+                """,
             ];
 
             await _duckDbConnection

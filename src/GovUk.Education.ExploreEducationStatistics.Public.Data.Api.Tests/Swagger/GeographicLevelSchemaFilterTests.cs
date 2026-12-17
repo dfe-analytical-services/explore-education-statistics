@@ -32,13 +32,10 @@ public class GeographicLevelSchemaFilterTests
         Assert.NotNull(schema.Enum);
         Assert.Equal(geographicLevels.Count, schema.Enum.Count);
 
-        Assert.All(
-            schema.Enum,
-            jsonNode =>
-            {
-                Assert.Contains(jsonNode.GetValue<string>(), geographicLevels);
-            }
-        );
+        Assert.All(schema.Enum, jsonNode =>
+        {
+            Assert.Contains(jsonNode.GetValue<string>(), geographicLevels);
+        });
     }
 
     private IOpenApiSchema GenerateSchema()

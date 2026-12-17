@@ -36,8 +36,7 @@ public class LocationService(StatisticsDbContext context, IBoundaryDataRepositor
             return [];
         }
 
-        var boundaryLevel =
-            await context.BoundaryLevel.FindAsync(boundaryLevelId)
+        var boundaryLevel = await context.BoundaryLevel.FindAsync(boundaryLevelId)
             ?? throw new ArgumentOutOfRangeException(nameof(boundaryLevelId));
 
         var locationsMatchingLevel = locations.Where(location => location.GeographicLevel == boundaryLevel.Level);

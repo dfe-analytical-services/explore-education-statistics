@@ -14,7 +14,7 @@ public interface IFootnoteRepository
         int order
     );
 
-    Task CopyFootnotes(Guid sourceReleaseVersionId, Guid targetReleaseVersionId);
+    Task<Dictionary<Guid, Guid>> CopyFootnotes(Guid sourceReleaseVersionId, Guid targetReleaseVersionId);
 
     Task<List<Footnote>> GetFootnotesForSelection(
         Guid releaseVersionId,

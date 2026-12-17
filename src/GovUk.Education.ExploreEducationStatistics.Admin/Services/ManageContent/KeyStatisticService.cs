@@ -110,9 +110,8 @@ public class KeyStatisticService(
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(async releaseVersion =>
-                await persistenceHelper.CheckEntityExists<KeyStatisticDataBlock>(
-                    keyStatisticId,
-                    query => query.Where(keyStat => keyStat.ReleaseVersionId == releaseVersion.Id)
+                await persistenceHelper.CheckEntityExists<KeyStatisticDataBlock>(keyStatisticId, query =>
+                    query.Where(keyStat => keyStat.ReleaseVersionId == releaseVersion.Id)
                 )
             )
             .OnSuccess(async keyStat =>
@@ -138,9 +137,8 @@ public class KeyStatisticService(
             .CheckEntityExists<ReleaseVersion>(releaseVersionId, query => query.Include(rv => rv.Release))
             .OnSuccess(userService.CheckCanUpdateReleaseVersion)
             .OnSuccess(async releaseVersion =>
-                await persistenceHelper.CheckEntityExists<KeyStatisticText>(
-                    keyStatisticId,
-                    query => query.Where(keyStat => keyStat.ReleaseVersionId == releaseVersion.Id)
+                await persistenceHelper.CheckEntityExists<KeyStatisticText>(keyStatisticId, query =>
+                    query.Where(keyStat => keyStat.ReleaseVersionId == releaseVersion.Id)
                 )
             )
             .OnSuccess(async keyStat =>

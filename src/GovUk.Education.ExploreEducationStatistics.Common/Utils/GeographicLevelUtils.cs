@@ -69,20 +69,17 @@ public static class GeographicLevelUtils
 
     private static readonly Lazy<IReadOnlyDictionary<string, GeographicLevel>> CsvColumnsToGeographicLevelLazy = new(
         () =>
-            GeographicLevelCsvColumns.Value.Aggregate(
-                new Dictionary<string, GeographicLevel>(),
-                (acc, pair) =>
+            GeographicLevelCsvColumns.Value.Aggregate(new Dictionary<string, GeographicLevel>(), (acc, pair) =>
+            {
+                var columns = new List<string>(pair.Value.Codes) { pair.Value.Name };
+
+                foreach (var column in columns)
                 {
-                    var columns = new List<string>(pair.Value.Codes) { pair.Value.Name };
-
-                    foreach (var column in columns)
-                    {
-                        acc[column] = pair.Key;
-                    }
-
-                    return acc;
+                    acc[column] = pair.Key;
                 }
-            )
+
+                return acc;
+            })
     );
 
     public static readonly IReadOnlyList<GeographicLevel> Levels = EnumUtil.GetEnums<GeographicLevel>();

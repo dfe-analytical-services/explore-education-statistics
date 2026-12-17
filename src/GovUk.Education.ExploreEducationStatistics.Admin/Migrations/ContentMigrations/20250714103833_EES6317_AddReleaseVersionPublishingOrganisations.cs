@@ -41,10 +41,11 @@ public partial class EES6317_AddReleaseVersionPublishingOrganisations : Migratio
             },
             constraints: table =>
             {
-                table.PrimaryKey(
-                    "PK_ReleaseVersionPublishingOrganisations",
-                    x => new { x.OrganisationId, x.ReleaseVersionId }
-                );
+                table.PrimaryKey("PK_ReleaseVersionPublishingOrganisations", x => new
+                {
+                    x.OrganisationId,
+                    x.ReleaseVersionId,
+                });
                 table.ForeignKey(
                     name: "FK_ReleaseVersionPublishingOrganisations_Organisations_OrganisationId",
                     column: x => x.OrganisationId,

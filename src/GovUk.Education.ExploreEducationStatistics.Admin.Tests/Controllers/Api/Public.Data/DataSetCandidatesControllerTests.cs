@@ -72,14 +72,12 @@ public abstract class DataSetCandidatesControllerTests(DataSetCandidatesControll
 
             Assert.NotNull(candidates);
             Assert.Equal(3, candidates.Count);
-            Assert.Contains(
-                releaseFiles,
-                releaseFile =>
-                    candidates.Any(candidate =>
-                        candidate.ReleaseFileId == releaseFile.Id
-                        && candidate.Title == releaseFile.Name
-                        && candidate.PublicApiCompatible == true
-                    )
+            Assert.Contains(releaseFiles, releaseFile =>
+                candidates.Any(candidate =>
+                    candidate.ReleaseFileId == releaseFile.Id
+                    && candidate.Title == releaseFile.Name
+                    && candidate.PublicApiCompatible == true
+                )
             );
         }
 
