@@ -10,6 +10,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels.Methodology;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Common.ViewModels;
@@ -21,6 +22,7 @@ using GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces.Cac
 using GovUk.Education.ExploreEducationStatistics.Content.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationErrorMessages;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationUtils;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.NamingUtils;
@@ -40,7 +42,8 @@ public class MethodologyService(
     IMethodologyCacheService methodologyCacheService,
     IRedirectsCacheService redirectsCacheService,
     IUserService userService,
-    IUserPublicationRoleRepository userPublicationRoleRepository
+    IUserPublicationRoleRepository userPublicationRoleRepository,
+    IOptions<TenantOptions> tenantOptions
 ) : IMethodologyService
 {
     public async Task<Either<ActionResult, Unit>> AdoptMethodology(Guid publicationId, Guid methodologyId)
@@ -114,7 +117,10 @@ public class MethodologyService(
             .OnSuccess(async publication =>
             {
                 var publishedMethodologies =
-                    await methodologyRepository.GetPublishedMethodologiesUnrelatedToPublication(publication.Id);
+                    await methodologyRepository.GetPublishedMethodologiesUnrelatedToPublication(
+                        publication.Id,
+                        tenantOptions.Value.Key
+                    );
                 var latestPublishedVersions = publishedMethodologies
                     .ToAsyncEnumerable()
                     .SelectAwait(async methodology =>

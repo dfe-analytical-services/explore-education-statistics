@@ -6,6 +6,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Services.Methodologies;
 using GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels.Methodology;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
@@ -684,7 +685,9 @@ public class MethodologyServiceTests
         var methodologyVersionRepository = new Mock<IMethodologyVersionRepository>(Strict);
 
         methodologyRepository
-            .Setup(mock => mock.GetPublishedMethodologiesUnrelatedToPublication(adoptingPublication.Id))
+            .Setup(mock =>
+                mock.GetPublishedMethodologiesUnrelatedToPublication(adoptingPublication.Id, TenantOptions.DefaultKey)
+            )
             .ReturnsAsync(ListOf(methodology));
 
         methodologyVersionRepository
@@ -766,7 +769,9 @@ public class MethodologyServiceTests
 
         var methodologyRepository = new Mock<IMethodologyRepository>(Strict);
         methodologyRepository
-            .Setup(mock => mock.GetPublishedMethodologiesUnrelatedToPublication(adoptingPublication.Id))
+            .Setup(mock =>
+                mock.GetPublishedMethodologiesUnrelatedToPublication(adoptingPublication.Id, TenantOptions.DefaultKey)
+            )
             .ReturnsAsync(new List<Methodology>());
 
         await using (var context = InMemoryApplicationDbContext(contentDbContextId))
@@ -802,7 +807,9 @@ public class MethodologyServiceTests
         var methodologyRepository = new Mock<IMethodologyRepository>(Strict);
 
         methodologyRepository
-            .Setup(mock => mock.GetPublishedMethodologiesUnrelatedToPublication(publication.Id))
+            .Setup(mock =>
+                mock.GetPublishedMethodologiesUnrelatedToPublication(publication.Id, TenantOptions.DefaultKey)
+            )
             .ReturnsAsync(new List<Methodology>());
 
         await using (var context = InMemoryApplicationDbContext(contentDbContextId))
@@ -810,6 +817,41 @@ public class MethodologyServiceTests
             var service = SetupMethodologyService(
                 contentDbContext: context,
                 methodologyRepository: methodologyRepository.Object
+            );
+
+            var result = (await service.GetAdoptableMethodologies(publication.Id)).AssertRight();
+
+            VerifyAllMocks(methodologyRepository);
+
+            Assert.Empty(result);
+        }
+    }
+
+    [Fact]
+    public async Task GetAdoptableMethodologies_PassesTenantToRepository()
+    {
+        var publication = new Publication();
+
+        var contentDbContextId = Guid.NewGuid().ToString();
+
+        await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+        {
+            await context.Publications.AddAsync(publication);
+            await context.SaveChangesAsync();
+        }
+
+        var methodologyRepository = new Mock<IMethodologyRepository>(Strict);
+
+        methodologyRepository
+            .Setup(mock => mock.GetPublishedMethodologiesUnrelatedToPublication(publication.Id, "egs"))
+            .ReturnsAsync(new List<Methodology>());
+
+        await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+        {
+            var service = SetupMethodologyService(
+                contentDbContext: context,
+                methodologyRepository: methodologyRepository.Object,
+                tenantKey: "egs"
             );
 
             var result = (await service.GetAdoptableMethodologies(publication.Id)).AssertRight();
@@ -3629,7 +3671,8 @@ public class MethodologyServiceTests
         IMethodologyCacheService? methodologyCacheService = null,
         IRedirectsCacheService? redirectsCacheService = null,
         IUserService? userService = null,
-        IUserPublicationRoleRepository? userPublicationRoleRepository = null
+        IUserPublicationRoleRepository? userPublicationRoleRepository = null,
+        string tenantKey = TenantOptions.DefaultKey
     )
     {
         return new(
@@ -3643,7 +3686,8 @@ public class MethodologyServiceTests
             methodologyCacheService ?? Mock.Of<IMethodologyCacheService>(Strict),
             redirectsCacheService ?? Mock.Of<IRedirectsCacheService>(Strict),
             userService ?? AlwaysTrueUserService(User.Id).Object,
-            userPublicationRoleRepository ?? Mock.Of<IUserPublicationRoleRepository>(Strict)
+            userPublicationRoleRepository ?? Mock.Of<IUserPublicationRoleRepository>(Strict),
+            new TenantOptions { Key = tenantKey }.ToOptionsWrapper()
         );
     }
 }
