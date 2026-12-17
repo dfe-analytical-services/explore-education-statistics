@@ -211,7 +211,7 @@ public class FootnoteService(
             {
                 var footnotes = await footnoteRepository.GetFootnotes(releaseVersionId);
 
-                var rolloverStatuses = await rolloverDependentsService.GetStatuses(
+                var rolloverStatuses = await rolloverDependentsService.GetStatusesByDependentId(
                     releaseVersionId,
                     RolloverReviewItemType.Footnote
                 );

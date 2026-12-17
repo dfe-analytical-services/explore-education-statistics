@@ -1,10 +1,12 @@
 #nullable enable
 using System.Diagnostics.CodeAnalysis;
+using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Converters;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Extensions;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
 using FileInfo = GovUk.Education.ExploreEducationStatistics.Common.Model.FileInfo;
 
 namespace GovUk.Education.ExploreEducationStatistics.Admin.Models;
@@ -40,6 +42,10 @@ public record DataFileInfo : FileInfo
 
     public Guid? PublicApiDataSetId { get; set; }
 
+    /// <summary>Null unless it's a rolled-over data file that hasn't graduated yet.</summary>
+    [JsonConverter(typeof(StringEnumConverter))]
+    public RolloverDataFileStatus? RolloverStatus { get; set; }
+
     public string? PublicApiDataSetVersion { get; set; }
 
     public DataFileInfo() { }
@@ -49,7 +55,8 @@ public record DataFileInfo : FileInfo
         ReleaseFile releaseFile,
         DataImport dataImport,
         DataSetUpload? replacingDataSetUpload,
-        DataFilePermissions permissions
+        DataFilePermissions permissions,
+        RolloverDataFileStatus? rolloverStatus
     )
     {
         Id = releaseFile.FileId;
@@ -69,6 +76,7 @@ public record DataFileInfo : FileInfo
         PublicApiCompatible = releaseFile.PublicApiCompatible;
         PublicApiDataSetId = releaseFile.PublicApiDataSetId;
         PublicApiDataSetVersion = releaseFile.PublicApiDataSetVersionString;
+        RolloverStatus = rolloverStatus;
     }
 }
 
@@ -84,7 +92,8 @@ public record ReplacementDataFileInfo : DataFileInfo
         DataFilePermissions permissions,
         bool hasValidReplacementPlan
     )
-        : base(releaseFile, dataImport, replacingDataSetUpload, permissions)
+        // A replacement is never rolled over itself: only the file it's replacing can have a review item.
+        : base(releaseFile, dataImport, replacingDataSetUpload, permissions, rolloverStatus: null)
     {
         HasValidReplacementPlan = hasValidReplacementPlan;
     }

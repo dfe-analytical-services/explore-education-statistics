@@ -32,6 +32,9 @@ public interface IRolloverReviewService
     /// </summary>
     Task RemoveReviewItems(Guid releaseVersionId, RolloverReviewItemType itemType, IReadOnlyCollection<Guid> itemIds);
 
+    /// <summary>The item's row, whatever its status, or null if it has none.</summary>
+    Task<RolloverReviewItem?> Find(Guid releaseVersionId, RolloverReviewItemType itemType, Guid itemId);
+
     /// <summary>Every row, whatever its status. Rows are deleted when their item graduates.</summary>
     Task<List<RolloverReviewItem>> List(Guid releaseVersionId, RolloverReviewItemType itemType);
 

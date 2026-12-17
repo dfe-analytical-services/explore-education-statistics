@@ -31,12 +31,12 @@ public class RolloverReviewSummaryService(
                     RolloverReviewItemType.DataFile
                 );
 
-                var dataBlockStatuses = await rolloverDependentsService.GetStatuses(
+                var dataBlockStatuses = await rolloverDependentsService.GetStatusesByDependentId(
                     releaseVersionId,
                     RolloverReviewItemType.DataBlock
                 );
 
-                var footnoteStatuses = await rolloverDependentsService.GetStatuses(
+                var footnoteStatuses = await rolloverDependentsService.GetStatusesByDependentId(
                     releaseVersionId,
                     RolloverReviewItemType.Footnote
                 );

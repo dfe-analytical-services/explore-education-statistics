@@ -297,6 +297,47 @@ public abstract class RolloverReviewServiceTests
         }
     }
 
+    public class FindTests : RolloverReviewServiceTests
+    {
+        [Fact]
+        public async Task ReturnsTheItemsRowWhateverItsStatus()
+        {
+            var contextId = Guid.NewGuid().ToString();
+            var dataFile = Item(RolloverReviewItemType.DataFile, RolloverReviewStatus.MappingConfirmed);
+            var sameItemIdOtherType = Item(RolloverReviewItemType.Footnote, itemId: dataFile.ItemId);
+            var sameItemIdOtherReleaseVersion = Item(
+                RolloverReviewItemType.DataFile,
+                itemId: dataFile.ItemId,
+                releaseVersionId: Guid.NewGuid()
+            );
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                context.RolloverReviewItems.AddRange(dataFile, sameItemIdOtherType, sameItemIdOtherReleaseVersion);
+                await context.SaveChangesAsync();
+            }
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                var found = await BuildService(context)
+                    .Find(ReleaseVersionId, RolloverReviewItemType.DataFile, dataFile.ItemId);
+
+                Assert.Equal(dataFile.Id, found?.Id);
+            }
+        }
+
+        [Fact]
+        public async Task GivenNoRow_ReturnsNull()
+        {
+            await using var context = InMemoryApplicationDbContext();
+
+            var found = await BuildService(context)
+                .Find(ReleaseVersionId, RolloverReviewItemType.DataFile, Guid.NewGuid());
+
+            Assert.Null(found);
+        }
+    }
+
     public class ListAndCountTests : RolloverReviewServiceTests
     {
         private readonly RolloverReviewItem _needsReviewDataFile = Item(RolloverReviewItemType.DataFile);

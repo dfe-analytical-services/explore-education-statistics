@@ -2104,7 +2104,7 @@ public class FootnoteServiceTests
         var rolloverDependentsService = new Mock<IRolloverDependentsService>(Strict);
 
         rolloverDependentsService
-            .Setup(s => s.GetStatuses(releaseVersion.Id, RolloverReviewItemType.Footnote))
+            .Setup(s => s.GetStatusesByDependentId(releaseVersion.Id, RolloverReviewItemType.Footnote))
             .ReturnsAsync(
                 new Dictionary<Guid, RolloverItemStatusViewModel> { { rolledOverFootnote.Id, rolloverStatus } }
             );

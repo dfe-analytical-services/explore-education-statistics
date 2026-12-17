@@ -78,7 +78,7 @@ public class RolloverDependentsServiceTests
             await contentDbContext.SaveChangesAsync();
         }
 
-        var statuses = await GetStatuses(contextId, releaseVersion.Id, RolloverReviewItemType.DataBlock);
+        var statuses = await GetStatusesByDependentId(contextId, releaseVersion.Id, RolloverReviewItemType.DataBlock);
 
         Assert.Equal(4, statuses.Count);
         Assert.DoesNotContain(graduatedDataBlock.LatestDraftVersionId!.Value, statuses.Keys);
@@ -148,7 +148,7 @@ public class RolloverDependentsServiceTests
             await statisticsDbContext.SaveChangesAsync();
         }
 
-        var statuses = await GetStatuses(contextId, releaseVersion.Id, RolloverReviewItemType.Footnote);
+        var statuses = await GetStatusesByDependentId(contextId, releaseVersion.Id, RolloverReviewItemType.Footnote);
 
         var sharedBetweenAAndBStatus = statuses[sharedBetweenAAndB.Id];
         Assert.Equal(RolloverDependentStatus.DataFilePending, sharedBetweenAAndBStatus.Status);
@@ -196,7 +196,7 @@ public class RolloverDependentsServiceTests
             await statisticsDbContext.SaveChangesAsync();
         }
 
-        var statuses = await GetStatuses(contextId, releaseVersion.Id, RolloverReviewItemType.Footnote);
+        var statuses = await GetStatusesByDependentId(contextId, releaseVersion.Id, RolloverReviewItemType.Footnote);
 
         var sharedWithNewFileStatus = statuses[sharedWithNewFile.Id];
         Assert.Equal(RolloverDependentStatus.DataFilePending, sharedWithNewFileStatus.Status);
@@ -214,7 +214,7 @@ public class RolloverDependentsServiceTests
         await using var statisticsDbContext = InMemoryStatisticsDbContext();
 
         var statuses = await BuildService(contentDbContext, statisticsDbContext)
-            .GetStatuses(Guid.NewGuid(), RolloverReviewItemType.Footnote);
+            .GetStatusesByDependentId(Guid.NewGuid(), RolloverReviewItemType.Footnote);
 
         Assert.Empty(statuses);
     }
@@ -237,7 +237,7 @@ public class RolloverDependentsServiceTests
 
         await Assert.ThrowsAsync<ArgumentException>(() =>
             BuildService(contentDbContext, statisticsDbContext)
-                .GetStatuses(releaseVersion.Id, RolloverReviewItemType.DataFile)
+                .GetStatusesByDependentId(releaseVersion.Id, RolloverReviewItemType.DataFile)
         );
     }
 
@@ -270,7 +270,7 @@ public class RolloverDependentsServiceTests
             Created = DateTime.UtcNow,
         };
 
-    private static async Task<Dictionary<Guid, RolloverItemStatusViewModel>> GetStatuses(
+    private static async Task<Dictionary<Guid, RolloverItemStatusViewModel>> GetStatusesByDependentId(
         string contextId,
         Guid releaseVersionId,
         RolloverReviewItemType itemType
@@ -279,7 +279,8 @@ public class RolloverDependentsServiceTests
         await using var contentDbContext = InMemoryApplicationDbContext(contextId);
         await using var statisticsDbContext = InMemoryStatisticsDbContext(contextId);
 
-        return await BuildService(contentDbContext, statisticsDbContext).GetStatuses(releaseVersionId, itemType);
+        return await BuildService(contentDbContext, statisticsDbContext)
+            .GetStatusesByDependentId(releaseVersionId, itemType);
     }
 
     private static RolloverDependentsService BuildService(

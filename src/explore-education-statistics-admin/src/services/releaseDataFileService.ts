@@ -17,6 +17,7 @@ interface DataFileInfo extends FileInfo {
   replacedByDataFile?: ReplacementDataFileInfo; // additional info about the replacement file - although not always returned by the backend, even if it exists!
   permissions: DataFilePermissions;
   publicApiCompatible?: boolean;
+  rolloverStatus?: RolloverDataFileStatus;
 }
 
 interface ReplacementDataFileInfo extends DataFileInfo {
@@ -58,6 +59,11 @@ export interface DeleteDataFilePlan {
   footnoteIds: string[];
 }
 
+/**
+ * Only set for a rolled-over data file that hasn't graduated yet.
+ */
+export type RolloverDataFileStatus = 'NeedsReview' | 'MappingConfirmed';
+
 // Mapped from DataFileInfo - see mapFile function below
 export interface DataFile {
   id: string;
@@ -83,6 +89,7 @@ export interface DataFile {
   publicApiCompatible?: boolean;
   publicApiDataSetId?: string;
   publicApiDataSetVersion?: string;
+  rolloverStatus?: RolloverDataFileStatus;
 }
 
 export interface ReplacementDataFile extends DataFile {
@@ -274,6 +281,14 @@ const releaseDataFileService = {
   ): Promise<DeleteDataFilePlan> {
     return client.get<DeleteDataFilePlan>(
       `/release/${releaseId}/data/${dataFileId}/delete-plan`,
+    );
+  },
+  confirmDataFileUnchanged(
+    releaseVersionId: string,
+    fileId: string,
+  ): Promise<void> {
+    return client.post(
+      `/releaseVersions/${releaseVersionId}/data/${fileId}/confirm-unchanged`,
     );
   },
   deleteDataFiles(releaseId: string, fileId: string): Promise<void> {
