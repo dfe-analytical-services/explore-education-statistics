@@ -92,6 +92,12 @@ resource adminSubnet 'Microsoft.Network/virtualNetworks/subnets@2023-11-01' exis
   parent: vNet
 }
 
+var dataFilesFileShareMountPath = '/mounts/data-files'
+
+resource dataFilesStorageAccount 'Microsoft.Storage/storageAccounts@2026-04-01' existing = {
+  name: resourceNames.storageAccounts.dataFiles
+}
+
 module functionAppModule '../common/components/function-app/function-app.bicep' = {
   name: 'importerFunctionAppModuleDeploy'
   params: {
@@ -153,6 +159,15 @@ module functionAppModule '../common/components/function-app/function-app.bicep' 
       alertsGroupName: resourceNames.alertsGroup
     } : null
     diagnosticSettingsLogAnalyticsWorkspaceId: logAnalyticsWorkspaceId
+    azureFileShares: [
+      {
+        storageName: dataFilesStorageAccount.name
+        storageAccountKey: dataFilesStorageAccount.listKeys().keys[0].value
+        storageAccountName: dataFilesStorageAccount.name
+        fileShareName: resourceNames.fileShares.dataFiles
+        mountPath: dataFilesFileShareMountPath
+      }
+    ]
     appSettings: []
     existingAppSettings: existingAppSettings
     tagValues: tagValues
