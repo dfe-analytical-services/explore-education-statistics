@@ -54,6 +54,8 @@ const ReleaseStatusChecklist = ({ releaseVersion }: Props) => {
     [allErrors],
   );
 
+  const hasRolloverErrors = errors.length < allErrors.length;
+
   const releaseRouteParams = useMemo<ReleaseRouteParams>(
     () => ({
       releaseVersionId: releaseVersion.id,
@@ -307,7 +309,8 @@ const ReleaseStatusChecklist = ({ releaseVersion }: Props) => {
                   errorDetails.length === 1 ? 'issue' : 'issues'
                 }`}
               </strong>{' '}
-              that must be resolved before this release can be published.
+              that must be resolved before this release can be published
+              {hasRolloverErrors && ', as well as the rollover actions above'}.
             </p>
 
             <ul>

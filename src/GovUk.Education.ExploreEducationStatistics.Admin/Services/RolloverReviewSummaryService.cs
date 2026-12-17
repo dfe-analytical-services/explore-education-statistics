@@ -13,7 +13,6 @@ using Microsoft.EntityFrameworkCore;
 namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 
 public class RolloverReviewSummaryService(
-    ContentDbContext contentDbContext,
     IPersistenceHelper<ContentDbContext> persistenceHelper,
     IRolloverReviewService rolloverReviewService,
     IRolloverDependentsService rolloverDependentsService,
@@ -47,16 +46,6 @@ public class RolloverReviewSummaryService(
                     RolloverReviewItemType.DataFile
                 );
 
-                // Rollover copies every text block with its text cleared, so a section still needs text while any
-                // of its text blocks is empty.
-                var contentSectionsNeedingText = await contentDbContext.ContentSections.CountAsync(section =>
-                    section.ReleaseVersionId == releaseVersionId
-                    && (
-                        section.Content.OfType<HtmlBlock>().Any(htmlBlock => string.IsNullOrEmpty(htmlBlock.Body))
-                        || (section.Type == ContentSectionType.Generic && section.Content.Count == 0)
-                    )
-                );
-
                 return new RolloverReviewSummaryViewModel
                 {
                     DataFilesNeedingReview = dataFilesNeedingReview,
@@ -65,8 +54,7 @@ public class RolloverReviewSummaryService(
                     Checklist = SummariseChecklist(
                         dataFilesNotUpdated,
                         dataBlockStatuses.Values,
-                        footnoteStatuses.Values,
-                        contentSectionsNeedingText
+                        footnoteStatuses.Values
                     ),
                 };
             });
@@ -91,20 +79,14 @@ public class RolloverReviewSummaryService(
     private static RolloverChecklistSummaryViewModel SummariseChecklist(
         int dataFilesNotUpdated,
         ICollection<RolloverItemStatusViewModel> dataBlockStatuses,
-        ICollection<RolloverItemStatusViewModel> footnoteStatuses,
-        int contentSectionsNeedingText
+        ICollection<RolloverItemStatusViewModel> footnoteStatuses
     ) =>
         new()
         {
             DataFilesNotUpdated = dataFilesNotUpdated,
             DataBlocksNeedingReview = dataBlockStatuses.Count(NeedsReview),
             FootnotesNeedingReview = footnoteStatuses.Count(NeedsReview),
-            ContentSectionsNeedingText = contentSectionsNeedingText,
-            AllResolved =
-                dataFilesNotUpdated == 0
-                && dataBlockStatuses.Count == 0
-                && footnoteStatuses.Count == 0
-                && contentSectionsNeedingText == 0,
+            AllResolved = dataFilesNotUpdated == 0 && dataBlockStatuses.Count == 0 && footnoteStatuses.Count == 0,
         };
 
     private static bool NeedsReview(RolloverItemStatusViewModel status) =>

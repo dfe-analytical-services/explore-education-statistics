@@ -48,7 +48,6 @@ public class RolloverReviewSummaryServiceTests
                 DataFilesNotUpdated = 0,
                 DataBlocksNeedingReview = 0,
                 FootnotesNeedingReview = 0,
-                ContentSectionsNeedingText = 0,
                 AllResolved = true,
             },
             summary.Checklist
@@ -298,18 +297,6 @@ public class RolloverReviewSummaryServiceTests
     {
         ReleaseVersion releaseVersion = _dataFixture.DefaultReleaseVersion().WithRelease(_dataFixture.DefaultRelease());
 
-        ContentSection[] contentSections =
-        [
-            new() { ReleaseVersion = releaseVersion, Type = ContentSectionType.Generic },
-            new()
-            {
-                ReleaseVersion = releaseVersion,
-                Type = ContentSectionType.Generic,
-                Content = [new HtmlBlock { Body = "<p>Text</p>" }],
-            },
-            new() { ReleaseVersion = releaseVersion, Type = ContentSectionType.Headlines },
-        ];
-
         RolloverReviewItem[] reviewItems =
         [
             ReviewItem(releaseVersion, RolloverReviewItemType.DataFile, Guid.NewGuid()),
@@ -338,7 +325,6 @@ public class RolloverReviewSummaryServiceTests
         await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
         {
             contentDbContext.ReleaseVersions.Add(releaseVersion);
-            contentDbContext.ContentSections.AddRange(contentSections);
             contentDbContext.RolloverReviewItems.AddRange(reviewItems);
             await contentDbContext.SaveChangesAsync();
         }
@@ -351,71 +337,10 @@ public class RolloverReviewSummaryServiceTests
                 DataFilesNotUpdated = 2,
                 DataBlocksNeedingReview = 1,
                 FootnotesNeedingReview = 0,
-                ContentSectionsNeedingText = 1,
                 AllResolved = false,
             },
             summary.Checklist
         );
-    }
-
-    [Fact]
-    public async Task Checklist_CountsSectionsOfAnyTypeWithAnEmptyTextBlock_AndEmptyGenericSections()
-    {
-        ReleaseVersion releaseVersion = _dataFixture.DefaultReleaseVersion().WithRelease(_dataFixture.DefaultRelease());
-        ReleaseVersion otherReleaseVersion = _dataFixture
-            .DefaultReleaseVersion()
-            .WithRelease(_dataFixture.DefaultRelease());
-
-        ContentSection[] contentSections =
-        [
-            // Counted
-            new() { ReleaseVersion = releaseVersion, Type = ContentSectionType.Generic },
-            new()
-            {
-                ReleaseVersion = releaseVersion,
-                Type = ContentSectionType.Generic,
-                Content = [new HtmlBlock { Body = "<p>Text</p>" }, new HtmlBlock { Body = "" }],
-            },
-            new()
-            {
-                ReleaseVersion = releaseVersion,
-                Type = ContentSectionType.Generic,
-                Content = [new HtmlBlock { Body = "" }, new HtmlBlock { Body = "" }],
-            },
-            new()
-            {
-                ReleaseVersion = releaseVersion,
-                Type = ContentSectionType.Headlines,
-                Content = [new HtmlBlock { Body = "" }],
-            },
-            // Not counted
-            new()
-            {
-                ReleaseVersion = releaseVersion,
-                Type = ContentSectionType.Generic,
-                Content = [new HtmlBlock { Body = "<p>Text</p>" }],
-            },
-            new() { ReleaseVersion = releaseVersion, Type = ContentSectionType.Warning },
-            new()
-            {
-                ReleaseVersion = otherReleaseVersion,
-                Type = ContentSectionType.Generic,
-                Content = [new HtmlBlock { Body = "" }],
-            },
-        ];
-
-        var contextId = Guid.NewGuid().ToString();
-        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
-        {
-            contentDbContext.ReleaseVersions.AddRange(releaseVersion, otherReleaseVersion);
-            contentDbContext.ContentSections.AddRange(contentSections);
-            await contentDbContext.SaveChangesAsync();
-        }
-
-        var summary = await GetSummary(contextId, releaseVersion.Id);
-
-        Assert.Equal(4, summary.Checklist.ContentSectionsNeedingText);
-        Assert.False(summary.Checklist.AllResolved);
     }
 
     [Fact]
@@ -455,7 +380,6 @@ public class RolloverReviewSummaryServiceTests
                 DataFilesNotUpdated = 0,
                 DataBlocksNeedingReview = 0,
                 FootnotesNeedingReview = 0,
-                ContentSectionsNeedingText = 0,
                 AllResolved = false,
             },
             summary.Checklist
@@ -551,7 +475,6 @@ public class RolloverReviewSummaryServiceTests
         IUserService? userService = null
     ) =>
         new(
-            contentDbContext,
             new PersistenceHelper<ContentDbContext>(contentDbContext),
             new RolloverReviewService(contentDbContext),
             new RolloverDependentsService(

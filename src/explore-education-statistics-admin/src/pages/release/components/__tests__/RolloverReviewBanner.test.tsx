@@ -34,7 +34,6 @@ describe('RolloverReviewBanner', () => {
       dataFilesNotUpdated: 0,
       dataBlocksNeedingReview: 0,
       footnotesNeedingReview: 0,
-      contentSectionsNeedingText: 0,
       allResolved: true,
     },
   };

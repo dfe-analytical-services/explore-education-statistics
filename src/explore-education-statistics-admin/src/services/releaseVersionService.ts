@@ -195,7 +195,6 @@ export interface RolloverChecklistSummary {
   dataFilesNotUpdated: number;
   dataBlocksNeedingReview: number;
   footnotesNeedingReview: number;
-  contentSectionsNeedingText: number;
   allResolved: boolean;
 }
 

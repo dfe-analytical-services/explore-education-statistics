@@ -3,7 +3,6 @@ import RolloverActionBanner from '@admin/components/RolloverActionBanner';
 import releaseDataPageTabs from '@admin/pages/release/data/utils/releaseDataPageTabs';
 import releaseVersionQueries from '@admin/queries/releaseVersionQueries';
 import {
-  releaseContentRoute,
   releaseDataBlocksRoute,
   releaseDataRoute,
   releaseFootnotesRoute,
@@ -12,6 +11,7 @@ import {
 import { ReleaseVersion } from '@admin/services/releaseVersionService';
 import formatCount from '@admin/utils/formatCount';
 import InsetText from '@common/components/InsetText';
+import WarningMessage from '@common/components/WarningMessage';
 import { useQuery } from '@tanstack/react-query';
 import React from 'react';
 import { generatePath } from 'react-router';
@@ -28,12 +28,22 @@ interface Props {
 export default function RolloverChecklistSummary({ releaseVersion }: Props) {
   const sourceReleaseLabel = releaseVersion.rolloverSourceReleaseLabel;
 
-  const { data: summary } = useQuery({
+  const { data: summary, isError } = useQuery({
     ...releaseVersionQueries.getRolloverReviewSummary(releaseVersion.id),
     enabled: !!sourceReleaseLabel,
   });
 
-  if (!sourceReleaseLabel || !summary) {
+  if (!sourceReleaseLabel) {
+    return null;
+  }
+
+  if (isError) {
+    return (
+      <WarningMessage>Could not load release rollover actions</WarningMessage>
+    );
+  }
+
+  if (!summary) {
     return null;
   }
 
@@ -50,7 +60,6 @@ export default function RolloverChecklistSummary({ releaseVersion }: Props) {
           <li>Data files updated</li>
           <li>Data blocks updated</li>
           <li>Footnotes confirmed</li>
-          <li>Content sections have text added</li>
         </ul>
       </InsetText>
     );
@@ -111,20 +120,6 @@ export default function RolloverChecklistSummary({ releaseVersion }: Props) {
               'footnotes require',
             )}{' '}
             validating, please confirm as unchanged, edit or delete
-          </Link>
-        </li>
-      )}
-      {checklist.contentSectionsNeedingText > 0 && (
-        <li>
-          <Link
-            to={generatePath(releaseContentRoute.fullPath, releaseRouteParams)}
-          >
-            {formatCount(
-              checklist.contentSectionsNeedingText,
-              'section in content has',
-              'sections in content have',
-            )}{' '}
-            empty text blocks, please add text or remove them
           </Link>
         </li>
       )}

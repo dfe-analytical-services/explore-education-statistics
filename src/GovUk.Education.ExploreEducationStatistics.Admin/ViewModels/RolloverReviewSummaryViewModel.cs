@@ -29,12 +29,9 @@ public record RolloverChecklistSummaryViewModel
 
     public required int FootnotesNeedingReview { get; init; }
 
-    /// <summary>Content sections, of any type, with an empty text block, plus accordion sections with no content.</summary>
-    public required int ContentSectionsNeedingText { get; init; }
-
     /// <summary>
     /// No rolled-over item is left to review, including data blocks and footnotes that are validated but still
-    /// waiting for their data file to be swapped in, and no content section needs text.
+    /// waiting for their data file to be swapped in. Empty content is left to the ordinary checklist errors.
     /// </summary>
     public required bool AllResolved { get; init; }
 }

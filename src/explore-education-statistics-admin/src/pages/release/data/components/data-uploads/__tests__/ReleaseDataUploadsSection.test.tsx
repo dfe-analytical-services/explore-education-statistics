@@ -2713,7 +2713,6 @@ describe('ReleaseDataUploadsSection', () => {
           dataFilesNotUpdated: 1,
           dataBlocksNeedingReview: 0,
           footnotesNeedingReview: 0,
-          contentSectionsNeedingText: 0,
           allResolved: false,
         },
       });

@@ -533,7 +533,6 @@ describe('ReleaseStatusChecklist', () => {
           dataFilesNotUpdated: 2,
           dataBlocksNeedingReview: 1,
           footnotesNeedingReview: 3,
-          contentSectionsNeedingText: 1,
           allResolved: false,
         }),
       );
@@ -549,7 +548,7 @@ describe('ReleaseStatusChecklist', () => {
       ).toBeInTheDocument();
 
       const bullets = box.getAllByRole('listitem');
-      expect(bullets).toHaveLength(4);
+      expect(bullets).toHaveLength(3);
 
       expect(
         box.getByRole('link', {
@@ -575,17 +574,11 @@ describe('ReleaseStatusChecklist', () => {
         'href',
         '/publication/publication-1/release/release-1/footnotes',
       );
-      expect(
-        box.getByRole('link', {
-          name: '1 section in content has empty text blocks, please add text or remove them',
-        }),
-      ).toHaveAttribute(
-        'href',
-        '/publication/publication-1/release/release-1/content',
-      );
-
       const errors = within(screen.getByTestId('releaseChecklist-errors'));
       expect(errors.getByText('1 issue')).toBeInTheDocument();
+      expect(
+        errors.getByText(/, as well as the rollover actions above\.$/),
+      ).toBeInTheDocument();
       expect(
         errors.getByRole('link', {
           name: 'Release content should not contain any empty sections',
@@ -614,7 +607,6 @@ describe('ReleaseStatusChecklist', () => {
           dataFilesNotUpdated: 0,
           dataBlocksNeedingReview: 0,
           footnotesNeedingReview: 2,
-          contentSectionsNeedingText: 0,
           allResolved: false,
         }),
       );
@@ -649,7 +641,6 @@ describe('ReleaseStatusChecklist', () => {
           dataFilesNotUpdated: 0,
           dataBlocksNeedingReview: 0,
           footnotesNeedingReview: 0,
-          contentSectionsNeedingText: 0,
           allResolved: true,
         }),
       );
@@ -671,7 +662,6 @@ describe('ReleaseStatusChecklist', () => {
         'Data files updated',
         'Data blocks updated',
         'Footnotes confirmed',
-        'Content sections have text added',
       ]);
 
       expect(
@@ -680,6 +670,56 @@ describe('ReleaseStatusChecklist', () => {
       expect(
         screen.getByRole('heading', { name: 'All checks passed' }),
       ).toBeInTheDocument();
+    });
+
+    test('does not mention the rollover actions in the errors when none are left', async () => {
+      releaseVersionService.getReleaseVersionChecklist.mockResolvedValue({
+        valid: false,
+        warnings: [],
+        errors: [{ code: 'EmptyContentSectionExists' }],
+      });
+      releaseVersionService.getRolloverReviewSummary.mockResolvedValue(
+        rolloverSummary({
+          dataFilesNotUpdated: 0,
+          dataBlocksNeedingReview: 0,
+          footnotesNeedingReview: 0,
+          allResolved: true,
+        }),
+      );
+
+      renderChecklist(rolloverRelease);
+
+      const errors = within(
+        await screen.findByTestId('releaseChecklist-errors'),
+      );
+      expect(
+        errors.getByText(
+          /that must be resolved before this release can be published\.$/,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        errors.queryByText(/rollover actions above/),
+      ).not.toBeInTheDocument();
+    });
+
+    test('shows a warning if the rollover actions cannot be loaded', async () => {
+      releaseVersionService.getReleaseVersionChecklist.mockResolvedValue({
+        valid: false,
+        warnings: [],
+        errors: [{ code: 'RolloverDataFilesRequireReview' }],
+      });
+      releaseVersionService.getRolloverReviewSummary.mockRejectedValue(
+        new Error('Something went wrong'),
+      );
+
+      renderChecklist(rolloverRelease);
+
+      expect(
+        await screen.findByText('Could not load release rollover actions'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByTestId('rollover-action-banner'),
+      ).not.toBeInTheDocument();
     });
 
     test('shows no rollover box for a release that is not a rollover', async () => {

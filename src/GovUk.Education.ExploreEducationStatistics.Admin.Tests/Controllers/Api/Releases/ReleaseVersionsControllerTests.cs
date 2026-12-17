@@ -310,7 +310,6 @@ public class ReleaseVersionsControllerUnitTests
                 DataFilesNotUpdated = 2,
                 DataBlocksNeedingReview = 5,
                 FootnotesNeedingReview = 4,
-                ContentSectionsNeedingText = 1,
                 AllResolved = false,
             },
         };
