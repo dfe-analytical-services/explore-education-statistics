@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import useQueryParams from '@admin/hooks/useQueryParams';
 import ThemePublications from '@admin/pages/admin-dashboard/components/ThemePublications';
 import { dashboardRoute, ThemeParams } from '@admin/routes/routes';
@@ -85,6 +87,8 @@ const PublicationsTab = ({ isBauUser }: Props) => {
     navigate,
   ]);
 
+  const { service } = useTenant();
+
   return (
     <LoadingSpinner
       hideText
@@ -146,11 +150,8 @@ const PublicationsTab = ({ isBauUser }: Props) => {
             by email.
           </h3>
           <p>
-            To request access to a release, contact your team leader or the
-            Explore education statistics team at{' '}
-            <a href="mailto:explore.statistics@education.gov.uk">
-              explore.statistics@education.gov.uk
-            </a>
+            To request access to a release, contact your team leader or the{' '}
+            {service.nameStartSentence} team at <ContactEmailLink />
           </p>
         </>
       ) : (

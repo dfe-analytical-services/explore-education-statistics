@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import InsetText from '@common/components/InsetText';
 import WarningMessage from '@common/components/WarningMessage';
 import React from 'react';
@@ -29,10 +30,7 @@ export default function DataUploadsGuidance() {
           </li>
           <li>
             if you have any issues uploading data files, or questions about data
-            standards contact:{' '}
-            <a href="mailto:explore.statistics@education.gov.uk">
-              explore.statistics@education.gov.uk
-            </a>
+            standards contact: <ContactEmailLink />
           </li>
         </ul>
         <h4>Data replacement</h4>

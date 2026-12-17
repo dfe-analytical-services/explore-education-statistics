@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import { ReleaseStatusPermissions } from '@admin/services/permissionService';
 import {
   ReleaseVersion,
@@ -422,11 +423,7 @@ const ReleaseStatusForm = ({
                     Once confirmed, if you need to change or cancel the
                     publishing for any reason, you must come back to this page
                     to change it yourself. If you need any support, please
-                    contact{' '}
-                    <a href="mailto:explore.statistics@education.gov.uk">
-                      explore.statistics@education.gov.uk
-                    </a>
-                    .
+                    contact <ContactEmailLink />.
                   </p>
                   <p>Are you sure?</p>
                 </ModalConfirm>
@@ -452,11 +449,8 @@ const ReleaseStatusForm = ({
             >
               <WarningMessage>
                 Release must be scheduled at least one day in advance of the
-                publishing day. Please speak to{' '}
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>{' '}
-                if this is an issue.
+                publishing day. Please speak to <ContactEmailLink /> if this is
+                an issue.
               </WarningMessage>
             </ModalConfirm>
           </>

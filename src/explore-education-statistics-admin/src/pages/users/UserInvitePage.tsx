@@ -1,4 +1,5 @@
 import Page from '@admin/components/Page';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import Button from '@common/components/Button';
 import ButtonText from '@common/components/ButtonText';
 import FormProvider from '@common/components/form/FormProvider';
@@ -181,7 +182,12 @@ export default function UserInvitePage() {
               label="User email"
               name="userEmail"
               width={20}
-              hint="The invited user must be on the DfE AAD. Contact explore.statistics@education.gov.uk if unsure."
+              hint={
+                <>
+                  The invited user must be on the DfE AAD. Contact{' '}
+                  <ContactEmailLink /> if unsure.
+                </>
+              }
             />
 
             <FormFieldset

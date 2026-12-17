@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import React from 'react';
 import Page from '@admin/components/Page';
 import Link from '@admin/components/Link';
@@ -23,6 +25,8 @@ import imageReleaseNotes from './images/guidance/guidance-edit-release-notes.png
 const DocumentationCreateNewRelease = () => {
   const query = new URLSearchParams(window.location.search);
   const step = Number(query.get('step'));
+
+  const { service } = useTenant();
 
   return (
     <Page
@@ -83,13 +87,11 @@ const DocumentationCreateNewRelease = () => {
                 been published on the service) contact:
               </p>
               <h3 className="govuk-heading-m">
-                Explore education statistics team
+                {service.nameStartSentence} team
               </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Do</h3>
               <ul className="govuk-list govuk-list--number dfe-guidance-list">
@@ -104,12 +106,10 @@ const DocumentationCreateNewRelease = () => {
                     If you need to edit a release which has been sent for
                     ‘Higher review’ contact your ‘Responsible Statistician’ or:
                   </p>
-                  <h4>Explore education statistics team </h4>
+                  <h4>{service.nameStartSentence} team </h4>
                   <p>
                     Email <br />
-                    <a href="mailto:explore.statistics@education.gov.uk">
-                      explore.statistics@education.gov.uk
-                    </a>
+                    <ContactEmailLink />
                   </p>
                   <img
                     src={imageReleaseFind}
@@ -156,12 +156,10 @@ const DocumentationCreateNewRelease = () => {
                     If you need to edit a release which has been sent for
                     ‘Higher review’ contact your ‘Responsible Statistician’ or:
                   </p>
-                  <h4>Explore education statistics team </h4>
+                  <h4>{service.nameStartSentence} team </h4>
                   <p>
                     Email <br />
-                    <a href="mailto:explore.statistics@education.gov.uk">
-                      explore.statistics@education.gov.uk
-                    </a>
+                    <ContactEmailLink />
                   </p>
                 </li>
                 <h3>Help and support</h3>
@@ -169,12 +167,10 @@ const DocumentationCreateNewRelease = () => {
                   If you can’t find the release you’re looking to view or edit
                   contact:{' '}
                 </p>
-                <h3>Explore education statistics team </h3>
+                <h3>{service.nameStartSentence} team </h3>
                 <p>
                   Email <br />
-                  <a href="mailto:explore.statistics@education.gov.uk">
-                    explore.statistics@education.gov.uk
-                  </a>
+                  <ContactEmailLink />
                 </p>
                 <h3>Next steps</h3>
                 <p>
@@ -263,12 +259,10 @@ const DocumentationCreateNewRelease = () => {
                 If you have any issues creating, editing and updating content or
                 adding, viewing and resolving comments contact:{' '}
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Next steps</h3>
               <p>
@@ -307,8 +301,8 @@ const DocumentationCreateNewRelease = () => {
               <h3>Before you start</h3>
               <p>
                 A release will need to progress through all of the following
-                release statuses before it can be published on Explore Education
-                Statistics:
+                release statuses before it can be published on{' '}
+                {service.nameMidSentence}:
               </p>
               <ul className="govuk-list govuk-list--bullet">
                 <li>‘In draft’</li>
@@ -376,12 +370,10 @@ const DocumentationCreateNewRelease = () => {
                 If you have any issues or questions about updating release
                 status contact:{' '}
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
           </StepNav>

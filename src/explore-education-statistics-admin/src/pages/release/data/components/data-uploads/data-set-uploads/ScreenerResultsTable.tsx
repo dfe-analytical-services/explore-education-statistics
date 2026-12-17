@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import { useAuthContext } from '@admin/contexts/AuthContext';
 import { ScreenerResult } from '@admin/services/releaseDataFileService';
 import React from 'react';
@@ -98,12 +99,8 @@ export default function ScreenerResultsTable({
         <p>
           We've hit an issue with running the automatic screening on this file.
           Please make sure you have fully validated the file in the external
-          screener and then e-mail{' '}
-          <a href="mailto:explore.statistics@education.gov.uk">
-            explore.statistics@education.gov.uk
-          </a>{' '}
-          with the publication and data set names for help in bypassing this
-          issue.
+          screener and then e-mail <ContactEmailLink /> with the publication and
+          data set names for help in bypassing this issue.
         </p>
       )}
     </>

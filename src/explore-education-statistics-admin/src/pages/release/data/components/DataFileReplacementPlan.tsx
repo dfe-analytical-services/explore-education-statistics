@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import ButtonLink from '@admin/components/ButtonLink';
 import Link from '@admin/components/Link';
 import { useAuthContext, User } from '@admin/contexts/AuthContext';
@@ -132,20 +134,25 @@ const DataFileReplacementPlan = ({
   );
 };
 
-const mappingNotAvailableToStandardUserText = (apiDataSetsTabRoute: string) => (
-  <p>
-    You can{' '}
-    <Link to={apiDataSetsTabRoute} unvisited>
-      view the Api data sets tab
-    </Link>
-    , but you do not have the required role to resolve the issue. Please contact
-    the EES team for support at{' '}
-    <a href="mailto:explore.statistics@education.gov.uk">
-      explore.statistics@education.gov.uk
-    </a>
-    .
-  </p>
-);
+const MappingNotAvailableToStandardUserText = ({
+  apiDataSetsTabRoute,
+}: {
+  apiDataSetsTabRoute: string;
+}) => {
+  const { service } = useTenant();
+
+  return (
+    <p>
+      You can{' '}
+      <Link to={apiDataSetsTabRoute} unvisited>
+        view the Api data sets tab
+      </Link>
+      , but you do not have the required role to resolve the issue. Please
+      contact the {service.nameMidSentence} team for support at{' '}
+      <ContactEmailLink />.
+    </p>
+  );
+};
 
 const notPresentTag = (
   <Tag colour="red" className="govuk-!-margin-left-2">
@@ -193,7 +200,9 @@ function DataSetMappingProgressTag({
       )}
 
       {mappingRequired && !user?.permissions.isBauUser && (
-        <>{mappingNotAvailableToStandardUserText(apiDataSetsTabRoute!)}</>
+        <MappingNotAvailableToStandardUserText
+          apiDataSetsTabRoute={apiDataSetsTabRoute!}
+        />
       )}
 
       {!mappingRequired && (
@@ -374,7 +383,9 @@ function Plan({
             </p>
           )}
           {isNotReadyToPublish && !user?.permissions.isBauUser && (
-            <>{mappingNotAvailableToStandardUserText(apiDataSetsTabRoute!)}</>
+            <MappingNotAvailableToStandardUserText
+              apiDataSetsTabRoute={apiDataSetsTabRoute!}
+            />
           )}
           {!isNotReadyToPublish && (
             <p>No actions required for API data set version mapping.</p>
