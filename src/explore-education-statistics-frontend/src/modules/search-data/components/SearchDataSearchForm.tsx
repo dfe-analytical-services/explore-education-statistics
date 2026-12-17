@@ -240,12 +240,7 @@ export default function SearchForm({
       }
       ref={wrapper}
     >
-      {fromHomepage && (
-        <>
-          <input type="hidden" name="prototype" value="true" />
-          <input type="hidden" name="sortBy" value="relevance" />
-        </>
-      )}
+      {fromHomepage && <input type="hidden" name="sortBy" value="relevance" />}
       <label
         htmlFor="search"
         className="govuk-label govuk-label--m"
