@@ -4,6 +4,7 @@
 next-env.d.ts
 build/
 dist/
+vendor/
 coverage/
 node_modules/
 *.min.css

@@ -1,16 +1,12 @@
-import { useTenant } from '@common/contexts/TenantContext';
 import ButtonText from '@common/components/ButtonText';
 import Modal from '@common/components/Modal';
 import SummaryList from '@common/components/SummaryList';
 import SummaryListItem from '@common/components/SummaryListItem';
-import formatOrganisationPossessive from '@common/tenants/utils/formatOrganisationPossessive';
 import React from 'react';
 
 const triggerText = 'What are release types?';
 
 const ReleaseTypesModal = () => {
-  const { organisation } = useTenant();
-
   return (
     <Modal
       className="govuk-!-width-one-half"
@@ -53,9 +49,8 @@ const ReleaseTypesModal = () => {
           discontinued.
         </SummaryListItem>
         <SummaryListItem term="Ad hoc statistics">
-          Releases of statistics which are not part of{' '}
-          {formatOrganisationPossessive(organisation)} regular annual official
-          statistical release calendar.
+          Releases of statistics which are not part of the regular annual
+          official statistical release calendar.
         </SummaryListItem>
         <SummaryListItem term="Management information (MI)">
           Management information describes aggregate information collated and

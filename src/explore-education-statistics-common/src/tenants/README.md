@@ -43,13 +43,17 @@ details. Read them from the tenant instead.
 | `organisation.nameWithArticleStartSentence` | Running text, at the start of a sentence. Includes "The" where the organisation takes one. | "The Department for Education is…" |
 | `organisation.nameWithArticleMidSentence` | Running text, mid-sentence. Includes "the" where the organisation takes one. | "operated by the Department for Education" |
 | `organisation.acronym` | Optional. Show it only when present, e.g. as " (DfE)". | "DfE" |
-| `formatOrganisationPossessive()` in `utils/` | The possessive. Uses the acronym if there is one, otherwise the name with its article. | "DfE's", "the Test Organisation's" |
 
 Text that appears at the start of a sentence and mid-sentence comes as a pair of fields, so
 templates never need to change a brand's capitalisation.
 
 Service names leave out the word "service", so add it where needed, e.g. "The {name} service is
 operated by...".
+
+For a possessive, add `'s` to the field that fits, e.g.
+`` `${organisation.acronym || organisation.nameWithArticleMidSentence}'s` `` gives "DfE's", or "the
+Test Organisation's" for a brand with no acronym. Use `||` rather than `??`, so a blank acronym
+falls back to the name.
 
 ### Optional sections
 
