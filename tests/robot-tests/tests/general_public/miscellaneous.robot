@@ -123,16 +123,10 @@ Validate Contact page
     user checks nth breadcrumb contains    1    Home
     user checks nth breadcrumb contains    2    Contact
 
-Validate Accessibility statement page
-    user clicks link    Accessibility statement
-    user waits until h1 is visible    Accessibility statement for explore education statistics
-    user waits until h2 is visible    How you should be able to use this website
-
-    user checks url contains    %{PUBLIC_URL}/accessibility-statement
-
-    user checks breadcrumb count should be    2
-    user checks nth breadcrumb contains    1    Home
-    user checks nth breadcrumb contains    2    Accessibility statement
+Validate Accessibility link
+    user checks page contains link with text and url
+    ...    Accessibility (opens in new tab)
+    ...    https://accessibility-statements.education.gov.uk/statement/98
 
 Validate Help and support page
     user clicks link    Help and support
