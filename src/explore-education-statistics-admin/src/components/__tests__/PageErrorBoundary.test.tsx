@@ -1,7 +1,8 @@
 import PageErrorBoundary from '@admin/components/PageErrorBoundary';
 import createAxiosErrorMock from '@common-test/createAxiosErrorMock';
 import { useErrorControl } from '@common/contexts/ErrorControlContext';
-import { render, screen, waitFor } from '@testing-library/react';
+import render from '@common-test/render';
+import { screen, waitFor } from '@testing-library/react';
 import React, { useEffect } from 'react';
 import { MemoryRouter } from 'react-router';
 

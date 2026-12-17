@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import React from 'react';
 import Link from '@admin/components/Link';
 import Page from '@admin/components/Page';
@@ -25,6 +27,8 @@ import imageReleaseMethodology from './images/guidance/guidance-release-methodol
 const DocumentationCreateNewRelease = () => {
   const query = new URLSearchParams(window.location.search);
   const step = Number(query.get('step'));
+
+  const { service } = useTenant();
 
   return (
     <Page
@@ -64,12 +68,10 @@ const DocumentationCreateNewRelease = () => {
                 If you’re not a responsible statistician and need to create a
                 publication in their absence contact:{' '}
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Do</h3>
               <p>
@@ -88,12 +90,10 @@ const DocumentationCreateNewRelease = () => {
                 have any issues or questions about creating a new publication
                 contact:
               </p>
-              <h4>Explore education statistics team</h4>
+              <h4>{service.nameStartSentence} team</h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Next steps</h3>
               <p>
@@ -177,12 +177,10 @@ const DocumentationCreateNewRelease = () => {
                 release or created a release in error and want to delete it
                 contact:
               </p>
-              <h4>Explore education statistics team </h4>
+              <h4>{service.nameStartSentence} team </h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Next steps</h3>
               <p>
@@ -203,12 +201,10 @@ const DocumentationCreateNewRelease = () => {
                 If you can’t find the methodology you’re looking for or have any
                 questions about creating a new methodology contact:
               </p>
-              <h4>Explore education statistics team </h4>
+              <h4>{service.nameStartSentence} team </h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem
@@ -248,12 +244,10 @@ const DocumentationCreateNewRelease = () => {
                 If you can’t find the methodology you’re looking for or have any
                 questions about creating a new methodology contact:
               </p>
-              <h4>Explore education statistics team </h4>
+              <h4>{service.nameStartSentence} team </h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem
@@ -284,12 +278,10 @@ const DocumentationCreateNewRelease = () => {
                 If you need to edit a ‘Live’ release (i.e. a release which has
                 been published on the service) contact:{' '}
               </p>
-              <h4>Explore education statistics team </h4>
+              <h4>{service.nameStartSentence} team </h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Do</h3>
               <ul className="govuk-list govuk-list--number dfe-guidance-list">
@@ -303,12 +295,10 @@ const DocumentationCreateNewRelease = () => {
                     If you need to edit a release which has been sent for
                     ‘Higher review’ contact your ‘Responsible Statistician’ or:
                   </p>
-                  <h4>Explore education statistics team </h4>
+                  <h4>{service.nameStartSentence} team </h4>
                   <p>
                     Email <br />
-                    <a href="mailto:explore.statistics@education.gov.uk">
-                      explore.statistics@education.gov.uk
-                    </a>
+                    <ContactEmailLink />
                   </p>
                   <img
                     src={imageReleaseList}
@@ -355,12 +345,10 @@ const DocumentationCreateNewRelease = () => {
                     If you need to edit a release which has been sent for
                     ‘Higher review’ contact your ‘Responsible Statistician’ or:
                   </p>
-                  <h5>Explore education statistics team </h5>
+                  <h5>{service.nameStartSentence} team </h5>
                   <p>
                     Email <br />
-                    <a href="mailto:explore.statistics@education.gov.uk">
-                      explore.statistics@education.gov.uk
-                    </a>
+                    <ContactEmailLink />
                   </p>
                 </li>
               </ul>
@@ -369,12 +357,10 @@ const DocumentationCreateNewRelease = () => {
                 If you can’t find the release you’re looking to view or edit
                 contact:
               </p>
-              <h4>Explore education statistics team </h4>
+              <h4>{service.nameStartSentence} team </h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Next steps</h3>
               <p>
@@ -443,12 +429,10 @@ const DocumentationCreateNewRelease = () => {
                 If you can’t find the methodology you’re looking to view or edit
                 contact:
               </p>
-              <h4>Explore education statistics team</h4>
+              <h4>{service.nameStartSentence} team</h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
           </StepNav>

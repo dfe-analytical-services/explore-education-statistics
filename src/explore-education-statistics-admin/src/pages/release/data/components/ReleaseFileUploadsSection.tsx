@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import AncillaryFileForm, {
   AncillaryFileFormValues,
 } from '@admin/pages/release/data/components/AncillaryFileForm';
@@ -109,11 +110,8 @@ export default function ReleaseFileUploadsSection({
         <p>
           Supporting files are additional files attached to the release page for
           users to download. These should be used sparingly and only when there
-          is no alternative. Please contact{' '}
-          <a href="mailto:explore.statistics@education.gov.uk">
-            explore.statistics@education.gov.uk
-          </a>{' '}
-          for advice if you are unsure.
+          is no alternative. Please contact <ContactEmailLink /> for advice if
+          you are unsure.
         </p>
         <p>
           As the publisher you are responsible for the accessibility of any

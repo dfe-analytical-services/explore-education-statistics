@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import Button from '@common/components/Button';
 import ButtonGroup from '@common/components/ButtonGroup';
 import ButtonText from '@common/components/ButtonText';
@@ -250,11 +251,7 @@ export default function ApiDataSetPreviewTokenCreateForm({
                   This preview token will expire tomorrow at 23:59:59 UK time.
                   <br />
                   If you would like to extend the period that this new token is
-                  valid for, please contact{' '}
-                  <a href="mailto:explore.statistics@education.gov.uk">
-                    explore.statistics@education.gov.uk
-                  </a>{' '}
-                  for support.
+                  valid for, please contact <ContactEmailLink /> for support.
                 </p>
               </InsetText>
             )}

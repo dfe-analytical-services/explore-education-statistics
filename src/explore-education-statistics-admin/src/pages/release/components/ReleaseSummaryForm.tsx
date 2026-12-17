@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import metaService, {
   TimePeriodCoverageGroup,
 } from '@admin/services/metaService';
@@ -51,13 +52,13 @@ export interface ReleaseSummaryFormValues {
 
 const formId = 'releaseSummaryForm';
 
-const errorMappings = [
+const getErrorMappings = (serviceName: string) => [
   mapFieldErrors<ReleaseSummaryFormValues>({
     target: 'releaseLabel',
     messages: {
       SlugNotUnique:
         'Choose a unique combination of type, start year and label',
-      ReleaseSlugUsedByRedirect: `The requested release label has previously been used either for this or another related release and can not be re-used without a manual check. Please contact the Explore Education Statistics team with the details of the requested label name change.`,
+      ReleaseSlugUsedByRedirect: `The requested release label has previously been used either for this or another related release and can not be re-used without a manual check. Please contact the ${serviceName} team with the details of the requested label name change.`,
     },
   }),
 ];
@@ -88,6 +89,12 @@ export default function ReleaseSummaryForm({
   onCancel,
   onCreationModeChange,
 }: Props) {
+  const { service } = useTenant();
+  const errorMappings = useMemo(
+    () => getErrorMappings(service.nameMidSentence),
+    [service.nameMidSentence],
+  );
+
   const {
     value: timePeriodCoverageGroups,
     isLoading: timePeriodCoverageGroupsLoading,

@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import React from 'react';
 import Link from '@admin/components/Link';
 import Page from '@admin/components/Page';
@@ -16,6 +17,8 @@ import {
 } from '@admin/routes/documentationRoutes';
 
 const BrowseReleasesPage = () => {
+  const { service } = useTenant();
+
   return (
     <Page
       wide
@@ -44,7 +47,7 @@ const BrowseReleasesPage = () => {
           </h3>
           <p className="govuk-caption-m govuk-!-margin-top-1">
             Browse our A to Z list of style, spelling and grammar conventions
-            for all content published on the Explore education statistics
+            for all content published on the {service.nameMidSentence}{' '}
             service{' '}
           </p>
         </div>
@@ -53,8 +56,8 @@ const BrowseReleasesPage = () => {
             <Link to={documentationGlossaryRoute.fullPath}>A-Z Glossary</Link>
           </h3>
           <p className="govuk-caption-m govuk-!-margin-top-1">
-            Browse our A to Z list of definitions for terms used across
-            education statistics and data{' '}
+            Browse our A to Z list of definitions for terms used across{' '}
+            {service.subjectMidSentence} statistics and data{' '}
           </p>
         </div>
       </div>

@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import Link from '@admin/components/Link';
 import { useConfig } from '@admin/contexts/ConfigContext';
 import ApiDataSetVersionSummaryList from '@admin/pages/release/data/components/ApiDataSetVersionSummaryList';
@@ -44,6 +46,7 @@ import { useAuthContext } from '@admin/contexts/AuthContext';
 export type DataSetFinalisingStatus = 'finalising' | 'finalised' | undefined;
 
 export default function ReleaseApiDataSetDetailsPage() {
+  const { service } = useTenant();
   const { dataSetId } =
     useParams<ReleaseDataSetRouteParams>() as ReleaseDataSetRouteParams;
   const navigate = useNavigate();
@@ -358,7 +361,9 @@ export default function ReleaseApiDataSetDetailsPage() {
             and upload a new data file which does not result in a major version
             update.
           </li>
-          <li>For further guidance, contact the EES team.</li>
+          <li>
+            For further guidance, contact the {service.nameMidSentence} team.
+          </li>
         </ul>
       </div>
     </InsetText>
@@ -394,11 +399,8 @@ export default function ReleaseApiDataSetDetailsPage() {
 
   const contactEesTeamText = (
     <>
-      Please contact the EES team for support at{' '}
-      <a href="mailto:explore.statistics@education.gov.uk">
-        explore.statistics@education.gov.uk
-      </a>
-      .
+      Please contact the {service.nameMidSentence} team for support at{' '}
+      <ContactEmailLink />.
     </>
   );
 
