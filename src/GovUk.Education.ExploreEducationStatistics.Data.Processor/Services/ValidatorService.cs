@@ -39,6 +39,9 @@ public enum ValidationErrorMessages
     [EnumLabelValue("Datafile must be a csv file")]
     DataFileMustBeCsvFile,
 
+    [EnumLabelValue("Campus must have a school, provider or institution")]
+    CampusMissingParent,
+
     [EnumLabelValue("Only first 100 errors are shown")]
     FirstOneHundredErrors,
 }
@@ -302,6 +305,16 @@ public class ValidatorService : IValidatorService
 
                     var level = fixedInformationReader.GetGeographicLevel(rowValues);
 
+                    // TODO EES-7939: Check with the team whether this is the right place for this validation.
+                    // The importer mostly validates file structure, whereas this is a rule about the data itself,
+                    // which might be better left to the screener (EES-7940).
+                    if (level == GeographicLevel.Campus && !HasCampusParent(fixedInformationReader, rowValues))
+                    {
+                        errors.Add(
+                            new DataImportError($"Error at row {index + 1}: {CampusMissingParent.GetEnumLabel()}")
+                        );
+                    }
+
                     if (rowCountByGeographicLevel.ContainsKey(level))
                     {
                         rowCountByGeographicLevel[level]++;
@@ -346,6 +359,13 @@ public class ValidatorService : IValidatorService
             ImportableRowCount: GetImportableRowCount(rowCountByGeographicLevel),
             GeographicLevels: rowCountByGeographicLevel.Keys.ToHashSet()
         );
+    }
+
+    private static bool HasCampusParent(FixedInformationDataFileReader reader, IReadOnlyList<string> rowValues)
+    {
+        var location = reader.GetLocation(rowValues);
+
+        return location.School is not null || location.Provider is not null || location.Institution is not null;
     }
 
     private static int GetImportableRowCount(Dictionary<GeographicLevel, int> rowCountByGeographicLevel)
