@@ -14,6 +14,7 @@ import { Dictionary } from '@common/types';
 import { useCookies } from '@frontend/hooks/useCookies';
 import getCurrentTenant from '@frontend/utils/getCurrentTenant';
 import getPublicEnv from '@frontend/utils/publicEnv';
+import subscribeToPageViews from '@frontend/utils/subscribeToPageViews';
 import NextApp, { AppContext, AppProps } from 'next/app';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -32,17 +33,13 @@ const ApplicationInsightsTracking = () => {
 
   useEffect(() => {
     if (!appInsights) {
-      return;
+      return undefined;
     }
 
-    appInsights.trackPageView({
-      uri: router.pathname,
-    });
-
-    router.events.on('routeChangeComplete', uri => {
+    return subscribeToPageViews(router.events, uri => {
       appInsights.trackPageView({ uri });
     });
-  }, [appInsights, router.events, router.pathname]);
+  }, [appInsights, router.events]);
 
   return null;
 };
@@ -56,19 +53,28 @@ export default function App({ Component, pageProps, cookies }: Props) {
   const { getCookie } = useCookies(cookies);
 
   useMounted(() => {
+    let isMounted = true;
+    let unsubscribe: (() => void) | undefined;
+
     if (getPublicEnv('GA_TRACKING_ID') && getCookie('disableGA') !== 'true') {
       import('@frontend/services/googleAnalyticsService').then(
         ({ initGoogleAnalytics, logPageView }) => {
+          if (!isMounted) {
+            return;
+          }
+
           initGoogleAnalytics(getPublicEnv('GA_TRACKING_ID'));
-
-          logPageView();
-
-          router.events.on('routeChangeComplete', logPageView);
+          unsubscribe = subscribeToPageViews(router.events, logPageView);
         },
       );
     }
 
     document.body.classList.add('govuk-frontend-supported');
+
+    return () => {
+      isMounted = false;
+      unsubscribe?.();
+    };
   });
 
   return (
