@@ -1301,7 +1301,8 @@
                 "School",
                 "Sponsor",
                 "Ward",
-                "Planning area"
+                "Planning area",
+                "Campus"
               ],
               "type": "string"
             },
@@ -2568,7 +2569,8 @@
                 "School",
                 "Sponsor",
                 "Ward",
-                "Planning area"
+                "Planning area",
+                "Campus"
               ],
               "type": "string"
             },
@@ -2888,6 +2890,7 @@
       },
       "GeographicLevelCode": {
         "enum": [
+          "CAMP",
           "EDA",
           "INST",
           "LA",
