@@ -96,8 +96,49 @@ class SnapshotService:
             file.write(snapshot)
             file.close()
 
+    def _get_publications_on_page(self) -> list[dict]:
+        publications = []
+
+        for publication in driver.find_elements(By.XPATH, "//*[@data-testid='publicationsList']/li"):
+            publication_title = publication.find_element(By.CSS_SELECTOR, "h3").text
+
+            try:
+                publication_summary = publication.find_element(By.CSS_SELECTOR, "p").text
+            except NoSuchElementException:
+                publication_summary = ""
+
+            release_type = publication.find_element(By.XPATH, "./dl//dd[@data-testid='Release type-value']").text
+
+            theme = publication.find_element(By.XPATH, "./dl//dd[@data-testid='Theme-value']").text
+
+            published = publication.find_element(By.XPATH, "./dl//dd[@data-testid='Published-value']").text
+
+            publications.append(
+                {
+                    "publication_title": publication_title,
+                    "publication_summary": publication_summary,
+                    "release_type": release_type,
+                    "published": published,
+                    "theme": theme,
+                }
+            )
+
+        return publications
+
+    def _wait_for_publications_list(self, page: int) -> None:
+        WebDriverWait(driver, self.timeout).until(
+            lambda driver: driver.find_element(By.XPATH, "//*[@data-testid='publicationsList']"),
+            message=f"Failed to find publications list on page {page}",
+        )
+
     def _create_find_statistics_snapshot(self) -> str:
         driver.get(f"{self.public_url}/find-statistics")
+
+        # TODO EES-8008: remove the legacy branch once combined search is live on the target environment.
+        is_legacy_page = len(driver.find_elements(By.XPATH, '//select[@id="filters-form-sortBy"]')) > 0
+
+        if not is_legacy_page:
+            return self._create_combined_search_find_statistics_snapshot()
 
         total_results = driver.find_element(By.XPATH, "//*[@data-testid='total-results']").text.split(" ")[0]
 
@@ -116,41 +157,9 @@ class SnapshotService:
                 message=f"Failed to find filters form on page {page + 1}",
             )
 
-            WebDriverWait(driver, self.timeout).until(
-                lambda driver: driver.find_element(By.XPATH, "//*[@data-testid='publicationsList']"),
-                message=f"Failed to find publications list on page {page + 1}",
-            )
+            self._wait_for_publications_list(page + 1)
 
-            publications_list_items = driver.find_elements(By.XPATH, "//*[@data-testid='publicationsList']/li")
-
-            for publication in publications_list_items:
-                publication_title = publication.find_element(By.CSS_SELECTOR, "h3").text
-
-                try:
-                    publication_summary = publication.find_element(By.CSS_SELECTOR, "p").text
-                except NoSuchElementException:
-                    publication_summary = ""
-
-                release_type = publication.find_element(By.XPATH, "./dl//dd[@data-testid='Release type-value']").text
-
-                theme = publication.find_element(By.XPATH, "./dl//dd[@data-testid='Theme-value']").text
-
-                published = publication.find_element(By.XPATH, "./dl//dd[@data-testid='Published-value']").text
-
-                publications.append(
-                    {
-                        "publication_title": publication_title,
-                        "publication_summary": publication_summary,
-                        "release_type": release_type,
-                        "published": published,
-                        "theme": theme,
-                    }
-                )
-
-                WebDriverWait(driver, self.timeout).until(
-                    lambda driver: driver.find_element(By.XPATH, "//*[@data-testid='publicationsList']"),
-                    message=f"Failed to find publications list on page {page + 1}",
-                )
+            publications.extend(self._get_publications_on_page())
 
             try:
                 driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
@@ -158,6 +167,54 @@ class SnapshotService:
             except NoSuchElementException:
                 break
         return json.dumps(publications, sort_keys=True, indent=2)
+
+    def _create_combined_search_find_statistics_snapshot(self) -> str:
+        # The combined search page is server-rendered from its query string, so
+        # parse each page's HTML (A-Z sort, to get all the publications) rather
+        # than reading the browser's DOM, which the client re-renders as it loads.
+        publications = []
+        page = 1
+        total_pages = 1
+
+        while page <= total_pages:
+            parsed_html = self._gets_parsed_html_from_page(
+                f"{self.public_url}/find-statistics?sortBy=title&page={page}"
+            )
+
+            if page == 1:
+                total_results = self._get_html_text(parsed_html.select_one("[data-testid='total-results']"))
+                total_pages = math.ceil(int(total_results.split(" ")[0]) / self.page_size)
+
+            print(f"Adding page {page} of {total_pages} to find statistics snapshot")
+
+            publications_list = parsed_html.select_one("[data-testid='publicationsList']")
+
+            assert publications_list is not None, f"Failed to find publications list on page {page}"
+
+            for publication in publications_list.find_all("li", recursive=False):
+                summary = publication.select_one("p")
+
+                publications.append(
+                    {
+                        "publication_title": self._get_html_text(publication.select_one("h3")),
+                        "publication_summary": self._get_html_text(summary) if summary else "",
+                        "release_type": self._get_html_text(
+                            publication.select_one("dl dd[data-testid='Release type-value']")
+                        ),
+                        "published": self._get_html_text(
+                            publication.select_one("dl dd[data-testid='Published-value']")
+                        ),
+                        "theme": self._get_html_text(publication.select_one("dl dd[data-testid='Theme-value']")),
+                    }
+                )
+
+            page += 1
+
+        return json.dumps(publications, sort_keys=True, indent=2)
+
+    @staticmethod
+    def _get_html_text(element) -> str:
+        return " ".join(element.get_text().split())
 
     def _create_table_tool_snapshot(self) -> str:
         driver.get(f"{self.public_url}/data-tables")
@@ -182,6 +239,21 @@ class SnapshotService:
     def _create_data_catalogue_snapshot(self) -> str:
         driver.get(f"{self.public_url}/data-catalogue")
 
+        # TODO EES-8008: remove the legacy branch once combined search is live on the target environment.
+        is_legacy_page = len(driver.find_elements(By.XPATH, '//select[@id="filters-form-theme"]')) > 0
+
+        if not is_legacy_page:
+            # Read the total from the server-rendered HTML, as the browser's DOM is
+            # re-rendered by the client as it loads.
+            parsed_html = self._gets_parsed_html_from_page(f"{self.public_url}/data-catalogue")
+            num_datasets = self._get_html_text(parsed_html.select_one("[data-testid='total-results']"))
+
+            result = {
+                "num_datasets": num_datasets,
+                "themes": self._get_combined_search_data_catalogue_themes(),
+            }
+            return json.dumps(result, sort_keys=True, indent=2)
+
         num_datasets = driver.find_element(By.XPATH, '//*[@data-testid="total-results"]').text
 
         result = {"num_datasets": num_datasets, "themes": []}
@@ -200,6 +272,66 @@ class SnapshotService:
         result["themes"] = theme_list
 
         return json.dumps(result, sort_keys=True, indent=2)
+
+    def _get_combined_search_data_catalogue_themes(self) -> list[dict]:
+        group_selector = "[data-testid='themes-and-releases-filter-group']"
+
+        # The filter toggles only work once the page has hydrated, which is when
+        # the expandable filter group buttons are rendered.
+        WebDriverWait(driver, self.timeout).until(
+            lambda driver: driver.find_element(By.CSS_SELECTOR, "[data-testid='expandable-filter-group-button']"),
+            message="Failed to find data catalogue filters",
+        )
+
+        # Each theme's publications are only rendered once its 'Show N statistical
+        # releases' button is clicked. The buttons sit in a collapsed filter group,
+        # so click them with JavaScript rather than as a user would.
+        driver.execute_script(
+            """
+            const group = document.querySelector(arguments[0]);
+            group.querySelectorAll('button').forEach(button => {
+              if (button.textContent.trim().startsWith('Show ')) {
+                button.click();
+              }
+            });
+            """,
+            group_selector,
+        )
+
+        WebDriverWait(driver, self.timeout).until(
+            lambda driver: driver.execute_script(
+                """
+                const group = document.querySelector(arguments[0]);
+                return Array.from(group.querySelectorAll('button')).every(
+                  button => !button.textContent.trim().startsWith('Show '),
+                );
+                """,
+                group_selector,
+            ),
+            message="Failed to show the publications for every data catalogue theme",
+        )
+
+        return driver.execute_script(
+            """
+            const group = document.querySelector(arguments[0]);
+            const getLabel = input =>
+              group.querySelector(`label[for="${input.id}"]`).textContent.trim();
+
+            return Array.from(group.querySelectorAll('input[name="themeId"]')).map(
+              themeInput => {
+                const themeContainer = themeInput.closest('.govuk-checkboxes__item').parentElement;
+
+                return {
+                  theme_heading: getLabel(themeInput),
+                  publications: Array.from(
+                    themeContainer.querySelectorAll('input[name="publicationId"]'),
+                  ).map(getLabel),
+                };
+              },
+            );
+            """,
+            group_selector,
+        )
 
     def _create_methodologies_snapshot(self) -> str:
         parsed_html = self._gets_parsed_html_from_page(f"{self.public_url}/methodology")
@@ -348,6 +480,9 @@ if __name__ == "__main__":
             )
 
         snapshot_service = SnapshotService(public_url=args.public_url, notifier=notifier)
+
+        if args.basic_auth_user and args.basic_auth_password:
+            snapshot_service.session.auth = (args.basic_auth_user, args.basic_auth_password)
 
         if args.ci:
             snapshot_service.validate_snapshots()
