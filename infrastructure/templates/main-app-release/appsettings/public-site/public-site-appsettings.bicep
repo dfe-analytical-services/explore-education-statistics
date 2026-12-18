@@ -1,5 +1,5 @@
 import { getResourceNamesForEnvironment } from '../../../common/resource-names.bicep'
-import { secretRefsFromSecrets } from '../../../common/functions.bicep'
+import { getContentApiHostName, secretRefsFromSecrets } from '../../../common/functions.bicep'
 
 @description('Identifier for resources in this environment, used as a prefix for all resources e.g. s101d01. Supplied by the pipeline from the environment\'s variable group ("subscription").')
 param environmentIdentifier string = ''
@@ -49,7 +49,7 @@ var resourceNames = getResourceNamesForEnvironment({
 
 var keyVaultName = resourceNames.keyVault.keyVault
 
-var contentApiPublicHostname = '${environmentName == 'Pre-Production' ? 'cont' : 'content'}.${domain}'
+var contentApiPublicHostname = getContentApiHostName(environmentName, domain)
 var dataApiPublicHostname = 'data.${domain}'
 var publicAppUrl = 'https://${domain}'
 

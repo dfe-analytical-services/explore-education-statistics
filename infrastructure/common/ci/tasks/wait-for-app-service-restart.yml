@@ -19,6 +19,12 @@ parameters:
   - name: slotName
     type: string
     default: ''
+  # Optional. The hostname to call when targeting the main slot. Leave blank to call the app's
+  # default "<appName>.azurewebsites.net" hostname. Set this when the main slot only accepts traffic
+  # through Azure Front Door, e.g. the Content API's public custom domain. Ignored when slotName is set.
+  - name: mainSlotHostName
+    type: string
+    default: ''
   - name: healthCheckPath
     type: string
     default: /api/health
@@ -47,6 +53,8 @@ steps:
         host="${{ parameters.appName }}.azurewebsites.net"
         if [ -n "${{ parameters.slotName }}" ]; then
           host="${{ parameters.appName }}-${{ parameters.slotName }}.azurewebsites.net"
+        elif [ -n "${{ parameters.mainSlotHostName }}" ]; then
+          host="${{ parameters.mainSlotHostName }}"
         fi
 
         expectedDeployedAt="${{ parameters.deployedAt }}"
