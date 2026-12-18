@@ -1,13 +1,12 @@
 /* eslint-disable no-console */
 import { check } from 'k6';
-import http from 'k6/http';
 import getStandardOptions from '../../configuration/options';
 import testPageAndDataUrls, {
+  getDehydratedQueryResults,
   getPrefetchRequestConfig,
   PublicPageSetupData,
   setupPublicPageTest,
 } from './utils/publicPageTest';
-import getEnvironmentAndUsersFromFile from '../../utils/environmentAndUsers';
 
 type SetupData = PublicPageSetupData & {
   dataUrls: string[];
@@ -17,11 +16,7 @@ const numberOfSearchResultsToPrefetch = 4;
 
 const excludeDataUrls = __ENV.EXCLUDE_DATA_REQUESTS?.toLowerCase() === 'true';
 
-const expectedTitle = 'Find statistics and data';
-
-const environmentAndUsers = getEnvironmentAndUsersFromFile(
-  __ENV.TEST_ENVIRONMENT,
-);
+const expectedTitle = 'Explore our education statistics';
 
 export const options = getStandardOptions();
 
@@ -57,16 +52,14 @@ const performTest = ({ buildId, dataUrls }: SetupData) =>
   });
 
 function getDataUrls(buildId: string): string[] {
-  const defaultSearchResultsJson = http.get(
-    `${environmentAndUsers.environment.publicUrl}/_next/data/${buildId}/find-statistics.json`,
-  );
-
-  const publications = defaultSearchResultsJson.json(
-    'pageProps.dehydratedState.queries.0.state.data.results',
-  ) as {
+  const publications = getDehydratedQueryResults<{
     slug: string;
     latestReleaseSlug: string;
-  }[];
+  }>({
+    buildId,
+    pagePath: '/find-statistics',
+    queryKeyName: 'listPublications',
+  });
 
   const topSearchResultPublications = publications.slice(
     0,

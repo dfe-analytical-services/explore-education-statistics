@@ -528,7 +528,7 @@ server-side-rendered page.
 
 ##### Profiles
 
-* URL - relative URL of the release of the format `/find-statistics/<publication-slug>/<release-slug>`.
+* EXCLUDE_DATA_REQUESTS - whether to skip the Next.JS prefetch requests fired by the top search results.
 * USE_CDN - whether to use the CDN URL or the App Service URL.
 
 This test supports various different performance testing scenarios.
@@ -544,7 +544,6 @@ pnpm --environment=dev perftest dist/dataCataloguePageDirect.test.js \
   -e PROFILE=load \
   -e MAIN_TEST_STAGE_DURATION_MINS=20 \
   -e RPS=50 \
-  -e URL=/find-statistics/some-publication/2018-19 \
   -e USE_CDN=true
 ```
 
@@ -555,7 +554,6 @@ client-side rendering purposes rather than full HTML page responses.)
 
 ##### Profiles
 
-* URL - relative URL of the release of the format `/find-statistics/<publication-slug>/<release-slug>`.
 * USE_CDN - whether to use the CDN URL or the App Service URL.
 
 This test supports various different performance testing scenarios.
@@ -571,7 +569,6 @@ pnpm --environment=dev perftest dist/dataCataloguePageIndirect.test.js \
   -e PROFILE=load \
   -e MAIN_TEST_STAGE_DURATION_MINS=20 \
   -e RPS=50 \
-  -e URL=/find-statistics/some-publication/2018-19 \
   -e USE_CDN=true
 ```
 
@@ -582,7 +579,7 @@ server-side-rendered page.
 
 ##### Profiles
 
-* URL - relative URL of the release of the format `/find-statistics/<publication-slug>/<release-slug>`.
+* EXCLUDE_DATA_REQUESTS - whether to skip the Next.JS prefetch requests fired by the top search results.
 * USE_CDN - whether to use the CDN URL or the App Service URL.
 
 This test supports various different performance testing scenarios.
@@ -598,7 +595,6 @@ pnpm --environment=dev perftest dist/findStatisticsPage.test.js \
   -e PROFILE=load \
   -e MAIN_TEST_STAGE_DURATION_MINS=20 \
   -e RPS=50 \
-  -e URL=/find-statistics/some-publication/2018-19 \
   -e USE_CDN=true
 ```
 

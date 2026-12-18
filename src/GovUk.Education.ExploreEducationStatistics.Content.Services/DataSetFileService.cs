@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Linq.Expressions;
 using CsvHelper;
 using GovUk.Education.ExploreEducationStatistics.Analytics.Common.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
@@ -12,7 +11,6 @@ using GovUk.Education.ExploreEducationStatistics.Content.Model.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Predicates;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Repository.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Services.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Content.Requests;
 using GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Content.Services.Requests;
 using GovUk.Education.ExploreEducationStatistics.Content.ViewModels;
@@ -21,8 +19,6 @@ using GovUk.Education.ExploreEducationStatistics.Data.Services.Utils;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using static GovUk.Education.ExploreEducationStatistics.Common.Model.SortDirection;
-using static GovUk.Education.ExploreEducationStatistics.Content.Requests.DataSetsListRequestSortBy;
 using ReleaseVersion = GovUk.Education.ExploreEducationStatistics.Content.Model.ReleaseVersion;
 
 namespace GovUk.Education.ExploreEducationStatistics.Content.Services;
@@ -36,137 +32,6 @@ public class DataSetFileService(
     ILogger<DataSetFileService> logger
 ) : IDataSetFileService
 {
-    public async Task<Either<ActionResult, PaginatedListViewModel<DataSetFileSummaryViewModel>>> ListDataSetFiles(
-        Guid? themeId,
-        Guid? publicationId,
-        Guid? releaseVersionId,
-        GeographicLevel? geographicLevel,
-        bool? latestOnly,
-        DataSetType? dataSetType,
-        string? searchTerm,
-        DataSetsListRequestSortBy? sort,
-        SortDirection? sortDirection,
-        int page,
-        int pageSize,
-        CancellationToken cancellationToken = default
-    )
-    {
-        // If latestOnly is null default it to true except when a releaseVersionId is provided
-        latestOnly ??= !releaseVersionId.HasValue;
-
-        dataSetType ??= DataSetType.All;
-
-        sort ??= searchTerm == null ? Title : Relevance;
-        sortDirection ??= sort is Title or Natural ? Asc : Desc;
-
-        var latestPublishedReleaseVersions = contentDbContext.ReleaseVersions.LatestReleaseVersions(
-            publicationId,
-            publishedOnly: true
-        );
-
-        var query = contentDbContext
-            .ReleaseFiles.AsNoTracking()
-            .OfFileType(FileType.Data)
-            .HavingNoDataReplacementInProgress()
-            .HavingThemeId(themeId)
-            .HavingPublicationIdOrNoSupersededPublication(publicationId)
-            .HavingReleaseVersionId(releaseVersionId)
-            .HavingGeographicLevel(geographicLevel)
-            .OfDataSetType(dataSetType.Value)
-            .HavingLatestPublishedReleaseVersions(latestPublishedReleaseVersions, latestOnly.Value)
-            .JoinFreeText(contentDbContext.ReleaseFilesFreeTextTable, rf => rf.Id, searchTerm);
-
-        var results = await query
-            .OrderBy(sort.Value, sortDirection.Value)
-            .Paginate(page: page, pageSize: pageSize)
-            .Select(BuildDataSetFileSummaryViewModel(includeGeographicLevels: false))
-            .ToListAsync(cancellationToken: cancellationToken);
-
-        // We cannot fetch results[x].Meta.GeographicLevels in the previous query, because of the JOIN in
-        // `JoinFreeText`. That JOIN means we cannot fetch any collection, as that means we don't get a one-to-one
-        // matching of search ranks with the results after filtering. So instead we fetch the geographic levels
-        // in a separate query below
-        var geogLvlsDict = await contentDbContext
-            .Files.AsNoTracking()
-            .Include(f => f.DataSetFileVersionGeographicLevels)
-            .Where(file => results.Select(r => r.FileId).ToList().Contains(file.Id))
-            .ToDictionaryAsync(
-                file => file.Id,
-                file => file.DataSetFileVersionGeographicLevels,
-                cancellationToken: cancellationToken
-            );
-        foreach (var result in results)
-        {
-            result.Meta.GeographicLevels = geogLvlsDict[result.FileId]
-                .Where(gl => !gl.CsvOnly)
-                .Select(gl => gl.GeographicLevel.GetEnumLabel())
-                .Order()
-                .ToList();
-            result.Meta.GeographicLevelsCsvOnly = geogLvlsDict[result.FileId]
-                .Where(gl => gl.CsvOnly)
-                .Select(gl => gl.GeographicLevel.GetEnumLabel())
-                .Order()
-                .ToList();
-        }
-
-        return new PaginatedListViewModel<DataSetFileSummaryViewModel>(
-            results,
-            totalResults: await query.CountAsync(cancellationToken: cancellationToken),
-            page,
-            pageSize
-        );
-    }
-
-    private static Expression<
-        Func<FreeTextValueResult<ReleaseFile>, DataSetFileSummaryViewModel>
-    > BuildDataSetFileSummaryViewModel(bool includeGeographicLevels)
-    {
-        return result => new DataSetFileSummaryViewModel
-        {
-            Id = result.Value.File.DataSetFileId!.Value,
-            FileId = result.Value.FileId,
-            Filename = result.Value.File.Filename,
-            FileSize = result.Value.File.DisplaySize(),
-            Title = result.Value.Name ?? "",
-            Content = result.Value.Summary ?? "",
-            Theme = new IdTitleViewModel
-            {
-                Id = result.Value.ReleaseVersion.Release.Publication.ThemeId,
-                Title = result.Value.ReleaseVersion.Release.Publication.Theme.Title,
-            },
-            Publication = new IdTitleSlugViewModel
-            {
-                Id = result.Value.ReleaseVersion.Release.Publication.Id,
-                Title = result.Value.ReleaseVersion.Release.Publication.Title,
-                Slug = result.Value.ReleaseVersion.Release.Publication.Slug,
-            },
-            Release = new IdTitleSlugViewModel
-            {
-                Id = result.Value.ReleaseVersionId,
-                Title = result.Value.ReleaseVersion.Release.Title,
-                Slug = result.Value.ReleaseVersion.Release.Slug,
-            },
-            LatestData =
-                result.Value.ReleaseVersionId
-                == result.Value.ReleaseVersion.Release.Publication.LatestPublishedReleaseVersionId,
-            IsSuperseded =
-                result.Value.ReleaseVersion.Release.Publication.SupersededBy != null
-                && result.Value.ReleaseVersion.Release.Publication.SupersededBy.LatestPublishedReleaseVersionId != null,
-            Published = result.Value.ReleaseVersion.PublishedDisplayDate!.Value,
-            LastUpdated = result.Value.Published!.Value,
-            Api = BuildDataSetFileApiViewModel(result.Value),
-            Meta = BuildDataSetFileMetaViewModel(
-                result.Value.File.SubjectId,
-                includeGeographicLevels
-                    ? result.Value.File.DataSetFileVersionGeographicLevels
-                    : new List<DataSetFileVersionGeographicLevel>(),
-                result.Value.File.DataSetFileMeta,
-                result.Value.FilterSequence,
-                result.Value.IndicatorSequence
-            ),
-        };
-    }
-
     public async Task<Either<ActionResult, List<DataSetSitemapItemViewModel>>> ListSitemapItems(
         CancellationToken cancellationToken = default
     )
@@ -177,7 +42,7 @@ public class DataSetFileService(
             .ReleaseFiles.AsNoTracking()
             .OfFileType(FileType.Data)
             .HavingNoDataReplacementInProgress()
-            .HavingLatestPublishedReleaseVersions(latestReleaseVersions, latestOnly: false);
+            .HavingLatestPublishedReleaseVersions(latestReleaseVersions);
 
         return await latestReleaseFiles
             .Select(rf => new DataSetSitemapItemViewModel
@@ -467,36 +332,6 @@ public class DataSetFileService(
     }
 }
 
-internal static class FreeTextReleaseFileValueResultQueryableExtensions
-{
-    internal static IOrderedQueryable<FreeTextValueResult<ReleaseFile>> OrderBy(
-        this IQueryable<FreeTextValueResult<ReleaseFile>> query,
-        DataSetsListRequestSortBy sort,
-        SortDirection sortDirection
-    )
-    {
-        var orderedQuery = sort switch
-        {
-            Natural => sortDirection == Asc
-                ? query.OrderBy(result => result.Value.Order)
-                : query.OrderByDescending(result => result.Value.Order),
-            Published => sortDirection == Asc
-                ? query.OrderBy(result => result.Value.ReleaseVersion.PublishedDisplayDate)
-                : query.OrderByDescending(result => result.Value.ReleaseVersion.PublishedDisplayDate),
-            Relevance => sortDirection == Asc
-                ? query.OrderBy(result => result.Rank)
-                : query.OrderByDescending(result => result.Rank),
-            Title => sortDirection == Asc
-                ? query.OrderBy(result => result.Value.Name)
-                : query.OrderByDescending(result => result.Value.Name),
-            _ => throw new ArgumentOutOfRangeException(nameof(sort), sort, message: null),
-        };
-
-        // Then sort by id to provide a stable sort order
-        return orderedQuery.ThenBy(result => result.Value.Id);
-    }
-}
-
 internal static class ReleaseFileQueryableExtensions
 {
     internal static IQueryable<ReleaseFile> OfFileType(this IQueryable<ReleaseFile> query, FileType fileType)
@@ -509,85 +344,11 @@ internal static class ReleaseFileQueryableExtensions
         return query.Where(rf => rf.File.ReplacingId == null);
     }
 
-    internal static IQueryable<ReleaseFile> HavingThemeId(this IQueryable<ReleaseFile> query, Guid? themeId)
-    {
-        return themeId.HasValue
-            ? query.Where(rf => rf.ReleaseVersion.Release.Publication.ThemeId == themeId.Value)
-            : query;
-    }
-
-    internal static IQueryable<ReleaseFile> HavingPublicationIdOrNoSupersededPublication(
-        this IQueryable<ReleaseFile> query,
-        Guid? publicationId
-    )
-    {
-        return publicationId.HasValue
-            ? query.HavingPublicationId(publicationId)
-            : query.HavingNoSupersededPublication();
-    }
-
-    private static IQueryable<ReleaseFile> HavingPublicationId(this IQueryable<ReleaseFile> query, Guid? publicationId)
-    {
-        return publicationId.HasValue
-            ? query.Where(rf => rf.ReleaseVersion.Release.PublicationId == publicationId.Value)
-            : query;
-    }
-
-    private static IQueryable<ReleaseFile> HavingNoSupersededPublication(this IQueryable<ReleaseFile> query)
-    {
-        return query.Where(rf =>
-            rf.ReleaseVersion.Release.Publication.SupersededById == null
-            || !rf.ReleaseVersion.Release.Publication.SupersededBy!.LatestPublishedReleaseVersionId.HasValue
-        );
-    }
-
-    internal static IQueryable<ReleaseFile> HavingReleaseVersionId(
-        this IQueryable<ReleaseFile> query,
-        Guid? releaseVersionId
-    )
-    {
-        return releaseVersionId.HasValue ? query.Where(rf => rf.ReleaseVersionId == releaseVersionId.Value) : query;
-    }
-
-    internal static IQueryable<ReleaseFile> HavingGeographicLevel(
-        this IQueryable<ReleaseFile> query,
-        GeographicLevel? geographicLevel
-    )
-    {
-        return geographicLevel.HasValue
-            ? query.Where(rf =>
-                rf.File.DataSetFileVersionGeographicLevels.Any(gl => gl.GeographicLevel == geographicLevel)
-            )
-            : query;
-    }
-
-    internal static IQueryable<ReleaseFile> OfDataSetType(this IQueryable<ReleaseFile> query, DataSetType dataSetType)
-    {
-        return dataSetType switch
-        {
-            DataSetType.All => query,
-            DataSetType.Api => query.Where(rf => rf.PublicApiDataSetId.HasValue),
-            _ => throw new ArgumentOutOfRangeException(nameof(dataSetType)),
-        };
-    }
-
     internal static IQueryable<ReleaseFile> HavingLatestPublishedReleaseVersions(
         this IQueryable<ReleaseFile> query,
-        IQueryable<ReleaseVersion> latestPublishedReleaseVersions,
-        bool latestOnly
+        IQueryable<ReleaseVersion> latestPublishedReleaseVersions
     )
     {
-        // Data set files must only ever be those associated with a latest published release version.
-        // The latestOnly parameter allows further restricting data set files to be from the latest published release
-        // of the publication.
-        if (latestOnly)
-        {
-            // Restrict data set files to be from the latest published release version of the publication
-            return query.Where(rf =>
-                rf.ReleaseVersionId == rf.ReleaseVersion.Release.Publication.LatestPublishedReleaseVersionId
-            );
-        }
-
         // Restrict data set files to be for *any* latest published release version
         return query.Join(latestPublishedReleaseVersions, rf => rf.ReleaseVersionId, rv => rv.Id, (rf, _) => rf);
     }
