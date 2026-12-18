@@ -3,7 +3,7 @@ import Modal from '@common/components/Modal';
 import InfoIcon from '@common/components/InfoIcon';
 import React from 'react';
 
-const triggerText = 'What is data?';
+const triggerText = 'What are data sets?';
 
 export default function DataSetsGuidanceModal() {
   return (

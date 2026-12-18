@@ -19,7 +19,7 @@ Navigate to statistical releases search
 Validate help and related information
     user waits until h2 is visible    Help and related information
     user checks page contains button    What are statistical releases?
-    user checks page contains button    What is data?
+    user checks page contains button    What are data sets?
     user checks page contains link with text and url    Glossary    /glossary
 
 Validate combined search filters and sort controls
