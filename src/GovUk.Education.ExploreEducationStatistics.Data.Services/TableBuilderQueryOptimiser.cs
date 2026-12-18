@@ -111,6 +111,7 @@ public class TableBuilderQueryOptimiser(IOptions<TableBuilderOptions> options) :
             { GeographicLevel.School, 2 },
             { GeographicLevel.Sponsor, 2 },
             { GeographicLevel.Ward, 2 },
+            { GeographicLevel.Campus, 2 },
         };
 
         var locations = await dataSet.ListLocations(query.LocationIds, cancellationToken);

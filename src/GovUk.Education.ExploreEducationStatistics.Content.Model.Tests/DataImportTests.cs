@@ -1,3 +1,4 @@
+using GovUk.Education.ExploreEducationStatistics.Common.Model.Data;
 using Xunit;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.DataImportStatus;
 
@@ -64,5 +65,42 @@ public class DataImportTests
 
             Assert.Equal(0, import.PercentageComplete());
         });
+    }
+
+    [Theory]
+    [InlineData(new[] { GeographicLevel.School })]
+    [InlineData(new[] { GeographicLevel.School, GeographicLevel.Campus })]
+    [InlineData(new[] { GeographicLevel.Provider, GeographicLevel.Campus })]
+    [InlineData(new[] { GeographicLevel.Institution, GeographicLevel.Campus })]
+    public void HasSoleGeographicLevel_True(GeographicLevel[] levels)
+    {
+        var import = new DataImport { GeographicLevels = levels.ToHashSet() };
+
+        Assert.True(import.HasSoleGeographicLevel());
+    }
+
+    [Theory]
+    [InlineData(new[] { GeographicLevel.LocalAuthority, GeographicLevel.School })]
+    [InlineData(new[] { GeographicLevel.LocalAuthority, GeographicLevel.Campus })]
+    [InlineData(
+        new[]
+        {
+            GeographicLevel.Country,
+            GeographicLevel.LocalAuthority,
+            GeographicLevel.School,
+            GeographicLevel.Campus,
+        }
+    )]
+    public void HasSoleGeographicLevel_False(GeographicLevel[] levels)
+    {
+        var import = new DataImport { GeographicLevels = levels.ToHashSet() };
+
+        Assert.False(import.HasSoleGeographicLevel());
+    }
+
+    [Fact]
+    public void HasSoleGeographicLevel_NoLevels_False()
+    {
+        Assert.False(new DataImport { GeographicLevels = null }.HasSoleGeographicLevel());
     }
 }

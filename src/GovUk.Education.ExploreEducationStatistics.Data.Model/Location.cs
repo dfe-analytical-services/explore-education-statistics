@@ -323,6 +323,20 @@ public class Location
         }
     }
 
+    public string? Campus_Code { get; set; }
+    public string? Campus_Name { get; set; }
+
+    [NotMapped]
+    public Campus? Campus
+    {
+        get => Campus_Code == null && Campus_Name == null ? null : new Campus(Campus_Code, Campus_Name);
+        init
+        {
+            Campus_Code = value?.Code;
+            Campus_Name = value?.Name;
+        }
+    }
+
     protected bool Equals(Location other)
     {
         return Id.Equals(other.Id)
@@ -364,7 +378,9 @@ public class Location
             && Ward_Code == other.Ward_Code
             && Ward_Name == other.Ward_Name
             && PoliceForceArea_Code == other.PoliceForceArea_Code
-            && PoliceForceArea_Name == other.PoliceForceArea_Name;
+            && PoliceForceArea_Name == other.PoliceForceArea_Name
+            && Campus_Code == other.Campus_Code
+            && Campus_Name == other.Campus_Name;
     }
 
     public override bool Equals(object? obj)
@@ -421,6 +437,8 @@ public class Location
         hashCode.Add(Ward_Name);
         hashCode.Add(PoliceForceArea_Code);
         hashCode.Add(PoliceForceArea_Name);
+        hashCode.Add(Campus_Code);
+        hashCode.Add(Campus_Name);
         return hashCode.ToHashCode();
     }
 
@@ -455,6 +473,7 @@ public class Location
             GeographicLevel.Sponsor => Sponsor,
             GeographicLevel.Ward => Ward,
             GeographicLevel.PoliceForceArea => PoliceForceArea,
+            GeographicLevel.Campus => Campus,
             _ => throw new ArgumentOutOfRangeException(nameof(GeographicLevel), GeographicLevel, null),
         };
 

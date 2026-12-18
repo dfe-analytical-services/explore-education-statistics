@@ -39,6 +39,18 @@ public class ProcessorStage1Tests
         await AssertStage1ItemsValidatedCorrectly(new SmallCsvStage1Scenario());
     }
 
+    [Fact]
+    public async Task ProcessStage1_SchoolAndCampusRows_AllRowsImportable()
+    {
+        await AssertStage1ItemsValidatedCorrectly(new SchoolAndCampusStage1Scenario());
+    }
+
+    [Fact]
+    public async Task ProcessStage1_MixedLevelsWithSchoolAndCampusRows_SchoolAndCampusRowsNotImportable()
+    {
+        await AssertStage1ItemsValidatedCorrectly(new MixedLevelsWithSchoolAndCampusStage1Scenario());
+    }
+
     private async Task AssertStage1ItemsValidatedCorrectly(IProcessorStage1TestScenario scenario)
     {
         var metaFileUnderTest = scenario.GetFilenameUnderTest().Replace(".csv", ".meta.csv");
@@ -170,7 +182,7 @@ public class ProcessorStage1Tests
             {
                 Assert.Equal(DataImportStatus.STAGE_2, dataImport.Status);
                 Assert.Equal(scenario.GetExpectedTotalRows(), dataImport.TotalRows);
-                Assert.Equal(scenario.GetExpectedTotalRows(), dataImport.ExpectedImportedRows);
+                Assert.Equal(scenario.GetExpectedImportableRows(), dataImport.ExpectedImportedRows);
             });
         }
     }

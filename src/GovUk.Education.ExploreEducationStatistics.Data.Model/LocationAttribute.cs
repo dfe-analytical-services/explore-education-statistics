@@ -264,3 +264,14 @@ public record PoliceForceArea(string? Code, string? Name) : LocationAttribute(Co
 
     public override int CsvPriority => 18;
 }
+
+/// <summary>
+/// A sub-division of a <see cref="School"/>, <see cref="Provider"/> or <see cref="Institution"/>.
+/// </summary>
+public record Campus(string? Code, string? Name) : LocationAttribute(Code, Name)
+{
+    public override KeyValuePair<string, string>[] CsvValues =>
+        [new("campus_code", Code ?? string.Empty), new("campus_name", Name ?? string.Empty)];
+
+    public override int CsvPriority => 19;
+}
