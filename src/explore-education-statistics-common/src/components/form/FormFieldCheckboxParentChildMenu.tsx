@@ -66,6 +66,7 @@ export default function FormFieldCheckboxParentChildMenu({
 }: Props) {
   const {
     formState: { errors },
+    getValues,
     setValue,
   } = useFormContext();
 
@@ -80,10 +81,22 @@ export default function FormFieldCheckboxParentChildMenu({
   const [open, setOpen] = useState(defaultOpen);
   const [searchTerm, setSearchTerm] = useState('');
   // How each parent's children are shown. By default, children are hidden
-  // unless they match the search term.
+  // unless they match the search term, or one of them is initially selected
+  // (e.g. when editing the step or arriving from a search result).
   const [childrenShown, setChildrenShown] = useState<
     Dictionary<'all' | 'none'>
-  >({});
+  >(() => {
+    const initialChildren: string[] = getValues(childName) ?? [];
+
+    return options.reduce<Dictionary<'all' | 'none'>>((acc, option) => {
+      if (
+        option.options?.some(child => initialChildren.includes(child.value))
+      ) {
+        acc[option.value] = 'all';
+      }
+      return acc;
+    }, {});
+  });
 
   useEffect(() => {
     if (!open && (get(errors, parentName) || get(errors, childName))) {
