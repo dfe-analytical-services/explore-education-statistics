@@ -117,7 +117,7 @@ const PageFooter = ({ width }: Props) => {
                   rel="noopener noreferrer nofollow"
                   target="_blank"
                 >
-                  {organisation.nameWithArticle}{' '}
+                  {organisation.nameWithArticleMidSentence}{' '}
                   <VisuallyHidden>(opens in new tab)</VisuallyHidden>
                 </Link>
               </div>

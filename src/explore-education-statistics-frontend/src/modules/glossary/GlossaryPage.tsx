@@ -1,6 +1,5 @@
 import Accordion from '@common/components/Accordion';
 import { useTenant } from '@common/contexts/TenantContext';
-import upperFirst from 'lodash/upperFirst';
 import AccordionSection from '@common/components/AccordionSection';
 import RelatedInformation from '@common/components/RelatedInformation';
 import Link from '@frontend/components/Link';
@@ -30,7 +29,7 @@ const sanitizeHtmlOptions: SanitizeHtmlOptions = {
 
 const GlossaryPage: NextPage<Props> = ({ categories = [] }) => {
   const {
-    service: { subjectMidSentence },
+    service: { subjectStartSentence, subjectMidSentence },
   } = useTenant();
 
   return (
@@ -70,7 +69,7 @@ const GlossaryPage: NextPage<Props> = ({ categories = [] }) => {
             <ul className="govuk-list">
               <li>
                 <Link to="/methodology">
-                  {upperFirst(subjectMidSentence)} statistics: methodology
+                  {subjectStartSentence} statistics: methodology
                 </Link>
               </li>
             </ul>
