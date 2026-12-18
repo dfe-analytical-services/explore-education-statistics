@@ -3,6 +3,8 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Services;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Enums;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.Extensions;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
+using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
@@ -37,16 +39,32 @@ public class ReleaseVersionRepositoryTests
                 .WithApprovalStatus(releaseApprovalStatus)
                 // All unique publications to avoid them all just being pulled in via one publication role
                 .ForIndex(0, s =>
-                    s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                    s.SetRelease(
+                        _fixture
+                            .DefaultRelease()
+                            .WithPublication(_fixture.DefaultPublication().WithTheme(_fixture.DefaultTheme()))
+                    )
                 )
                 .ForIndex(1, s =>
-                    s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                    s.SetRelease(
+                        _fixture
+                            .DefaultRelease()
+                            .WithPublication(_fixture.DefaultPublication().WithTheme(_fixture.DefaultTheme()))
+                    )
                 )
                 .ForIndex(2, s =>
-                    s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                    s.SetRelease(
+                        _fixture
+                            .DefaultRelease()
+                            .WithPublication(_fixture.DefaultPublication().WithTheme(_fixture.DefaultTheme()))
+                    )
                 )
                 .ForIndex(3, s =>
-                    s.SetRelease(_fixture.DefaultRelease().WithPublication(_fixture.DefaultPublication()))
+                    s.SetRelease(
+                        _fixture
+                            .DefaultRelease()
+                            .WithPublication(_fixture.DefaultPublication().WithTheme(_fixture.DefaultTheme()))
+                    )
                 )
                 .GenerateTuple4();
 
@@ -107,7 +125,7 @@ public class ReleaseVersionRepositoryTests
         )
         {
             User user = _fixture.DefaultUser();
-            Publication publication = _fixture.DefaultPublication();
+            Publication publication = _fixture.DefaultPublication().WithTheme(_fixture.DefaultTheme());
             var (releaseVersion1, releaseVersion2, releaseVersion3) = _fixture
                 .DefaultReleaseVersion()
                 .WithApprovalStatus(releaseApprovalStatus)
@@ -170,6 +188,7 @@ public class ReleaseVersionRepositoryTests
                         .WithPublication(
                             _fixture
                                 .DefaultPublication()
+                                .WithTheme(_fixture.DefaultTheme())
                                 .WithReleases(_ =>
                                     [
                                         _fixture
@@ -221,6 +240,7 @@ public class ReleaseVersionRepositoryTests
                 .WithPublication(
                     _fixture
                         .DefaultPublication()
+                        .WithTheme(_fixture.DefaultTheme())
                         .WithReleases([
                             _fixture
                                 .DefaultRelease()
@@ -256,6 +276,113 @@ public class ReleaseVersionRepositoryTests
             }
 
             MockUtils.VerifyAllMocks(userPublicationRoleRepository);
+        }
+
+        [Fact]
+        public async Task ListReleasesForUser_OnlyReturnsTenantReleases()
+        {
+            User user = _fixture.DefaultUser();
+            var (eesReleaseVersion, egsReleaseVersion) = _fixture
+                .DefaultReleaseVersion()
+                .WithApprovalStatus(ReleaseApprovalStatus.Draft)
+                .ForIndex(0, s =>
+                    s.SetRelease(
+                        _fixture
+                            .DefaultRelease()
+                            .WithPublication(
+                                _fixture.DefaultPublication().WithTheme(_fixture.DefaultTheme().WithTenant("ees"))
+                            )
+                    )
+                )
+                .ForIndex(1, s =>
+                    s.SetRelease(
+                        _fixture
+                            .DefaultRelease()
+                            .WithPublication(
+                                _fixture.DefaultPublication().WithTheme(_fixture.DefaultTheme().WithTenant("egs"))
+                            )
+                    )
+                )
+                .GenerateTuple2();
+
+            var userPublicationRoles = _fixture
+                .DefaultUserPublicationRole()
+                .WithUser(user)
+                .WithRole(PublicationRole.Drafter)
+                .ForIndex(0, s => s.SetPublication(eesReleaseVersion.Release.Publication))
+                .ForIndex(1, s => s.SetPublication(egsReleaseVersion.Release.Publication))
+                .GenerateList(2);
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                contentDbContext.ReleaseVersions.AddRange(eesReleaseVersion, egsReleaseVersion);
+                await contentDbContext.SaveChangesAsync();
+            }
+
+            var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>();
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.ActiveOnly, [.. userPublicationRoles]);
+
+            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                var repository = BuildRepository(
+                    contentDbContext: contentDbContext,
+                    userPublicationRoleRepository: userPublicationRoleRepository.Object,
+                    tenantKey: "egs"
+                );
+
+                var result = await repository.ListReleasesForUser(userId: user.Id, ReleaseApprovalStatus.Draft);
+
+                var releaseVersion = Assert.Single(result);
+                Assert.Equal(egsReleaseVersion.Id, releaseVersion.Id);
+            }
+        }
+    }
+
+    public class ListReleasesTests : ReleaseVersionRepositoryTests
+    {
+        [Fact]
+        public async Task ListReleases_OnlyReturnsTenantReleases()
+        {
+            var (eesReleaseVersion, egsReleaseVersion) = _fixture
+                .DefaultReleaseVersion()
+                .WithApprovalStatus(ReleaseApprovalStatus.Draft)
+                .ForIndex(0, s =>
+                    s.SetRelease(
+                        _fixture
+                            .DefaultRelease()
+                            .WithPublication(
+                                _fixture.DefaultPublication().WithTheme(_fixture.DefaultTheme().WithTenant("ees"))
+                            )
+                    )
+                )
+                .ForIndex(1, s =>
+                    s.SetRelease(
+                        _fixture
+                            .DefaultRelease()
+                            .WithPublication(
+                                _fixture.DefaultPublication().WithTheme(_fixture.DefaultTheme().WithTenant("egs"))
+                            )
+                    )
+                )
+                .GenerateTuple2();
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                contentDbContext.ReleaseVersions.AddRange(eesReleaseVersion, egsReleaseVersion);
+                await contentDbContext.SaveChangesAsync();
+            }
+
+            await using (var contentDbContext = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                var repository = BuildRepository(contentDbContext: contentDbContext, tenantKey: "egs");
+
+                var result = await repository.ListReleases(ReleaseApprovalStatus.Draft);
+
+                var releaseVersion = Assert.Single(result);
+                Assert.Equal(egsReleaseVersion.Id, releaseVersion.Id);
+            }
         }
     }
 
@@ -365,13 +492,15 @@ public class ReleaseVersionRepositoryTests
     private static ReleaseVersionRepository BuildRepository(
         ContentDbContext? contentDbContext = null,
         StatisticsDbContext? statisticsDbContext = null,
-        IUserPublicationRoleRepository? userPublicationRoleRepository = null
+        IUserPublicationRoleRepository? userPublicationRoleRepository = null,
+        string tenantKey = TenantOptions.DefaultKey
     )
     {
         return new ReleaseVersionRepository(
             contentDbContext ?? Mock.Of<ContentDbContext>(),
             statisticsDbContext ?? Mock.Of<StatisticsDbContext>(),
-            userPublicationRoleRepository ?? Mock.Of<IUserPublicationRoleRepository>()
+            userPublicationRoleRepository ?? Mock.Of<IUserPublicationRoleRepository>(),
+            new TenantOptions { Key = tenantKey }.ToOptionsWrapper()
         );
     }
 }

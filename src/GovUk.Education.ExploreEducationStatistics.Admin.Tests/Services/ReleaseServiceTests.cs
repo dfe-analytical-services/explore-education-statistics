@@ -8,6 +8,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
@@ -33,6 +34,44 @@ public abstract class ReleaseServiceTests
     private readonly DataFixture _dataFixture = new();
     private readonly OrganisationsValidatorMockBuilder _organisationsValidator = new();
     private static readonly Guid UserId = Guid.NewGuid();
+
+    public class ListReleasesTests : ReleaseServiceTests
+    {
+        [Fact]
+        public async Task ListReleases_OnlyReturnsTenantReleases()
+        {
+            var (eesRelease, egsRelease) = _dataFixture
+                .DefaultRelease()
+                .ForIndex(0, s =>
+                    s.SetPublication(
+                        _dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme().WithTenant("ees"))
+                    )
+                )
+                .ForIndex(1, s =>
+                    s.SetPublication(
+                        _dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme().WithTenant("egs"))
+                    )
+                )
+                .GenerateTuple2();
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                context.Releases.AddRange(eesRelease, egsRelease);
+                await context.SaveChangesAsync();
+            }
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                var service = BuildService(context, tenantKey: "egs");
+
+                var result = await service.ListReleases();
+
+                var release = Assert.Single(result.AssertRight());
+                Assert.Equal(egsRelease.Id, release.Id);
+            }
+        }
+    }
 
     public class CreateReleaseTests : ReleaseServiceTests
     {
@@ -666,7 +705,8 @@ public abstract class ReleaseServiceTests
         IReleasePublishingStatusRepository? releasePublishingStatusRepository = null,
         IRedirectsCacheService? redirectsCacheService = null,
         IAdminEventRaiser? adminEventRaiser = null,
-        IReleaseSlugValidator? releaseSlugValidator = null
+        IReleaseSlugValidator? releaseSlugValidator = null,
+        string tenantKey = TenantOptions.DefaultKey
     )
     {
         var userService = AlwaysTrueUserService();
@@ -684,7 +724,8 @@ public abstract class ReleaseServiceTests
             adminEventRaiser: adminEventRaiser ?? new AdminEventRaiserMockBuilder().Build(),
             guidGenerator: new SequentialGuidGenerator(),
             organisationsValidator: _organisationsValidator.Build(),
-            releaseSlugValidator: releaseSlugValidator ?? new ReleaseSlugValidatorMockBuilder().Build()
+            releaseSlugValidator: releaseSlugValidator ?? new ReleaseSlugValidatorMockBuilder().Build(),
+            tenantOptions: new TenantOptions { Key = tenantKey }.ToOptionsWrapper()
         );
     }
 }

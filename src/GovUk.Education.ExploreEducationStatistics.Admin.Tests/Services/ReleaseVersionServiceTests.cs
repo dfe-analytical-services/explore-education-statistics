@@ -13,6 +13,7 @@ using GovUk.Education.ExploreEducationStatistics.Common;
 using GovUk.Education.ExploreEducationStatistics.Common.Cache;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
@@ -3418,6 +3419,63 @@ public abstract class ReleaseVersionServiceTests
         private readonly DataFixture _fixture = new();
 
         [Fact]
+        public async Task OnlyReturnsTenantReleases()
+        {
+            var contextId = Guid.NewGuid().ToString();
+
+            var (eesPublication, egsPublication) = _fixture
+                .DefaultPublication()
+                .ForIndex(0, s => s.SetTheme(_fixture.DefaultTheme().WithTenant("ees")))
+                .ForIndex(1, s => s.SetTheme(_fixture.DefaultTheme().WithTenant("egs")))
+                .WithReleases(_ =>
+                    ListOf<Release>(
+                        _fixture
+                            .DefaultRelease()
+                            .WithVersions(_ =>
+                                _fixture
+                                    .DefaultReleaseVersion()
+                                    .WithApprovalStatus(ReleaseApprovalStatus.HigherLevelReview)
+                                    .Generate(1)
+                            )
+                    )
+                )
+                .GenerateTuple2();
+
+            var approverPublicationRolesForUser = _fixture
+                .DefaultUserPublicationRole()
+                .WithUser(User)
+                .WithRole(PublicationRole.Approver)
+                .WithPublications([eesPublication, egsPublication])
+                .GenerateList();
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                context.Publications.AddRange(eesPublication, egsPublication);
+                await context.SaveChangesAsync();
+            }
+
+            var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
+            userPublicationRoleRepository.SetupQuery(
+                ResourceRoleFilter.ActiveOnly,
+                [.. approverPublicationRolesForUser]
+            );
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                var service = BuildService(
+                    context,
+                    userPublicationRoleRepository: userPublicationRoleRepository.Object,
+                    tenantKey: "egs"
+                );
+
+                var result = await service.ListUsersReleasesForApproval();
+
+                var viewModel = Assert.Single(result.AssertRight());
+                Assert.Equal(egsPublication.Releases[0].Versions[0].Id, viewModel.Id);
+            }
+        }
+
+        [Fact]
         public async Task UserHasApproverRoleOnPublications()
         {
             var contextId = Guid.NewGuid().ToString();
@@ -3426,6 +3484,7 @@ public abstract class ReleaseVersionServiceTests
 
             var publications = _fixture
                 .DefaultPublication()
+                .WithTheme(_fixture.DefaultTheme())
                 .WithReleases(_ =>
                     ListOf<Release>(
                         _fixture
@@ -3555,7 +3614,8 @@ public abstract class ReleaseVersionServiceTests
         IUserPublicationRoleRepository? userPublicationRoleRepository = null,
         IReleaseSlugValidator? releaseSlugValidator = null,
         IRolloverReviewService? rolloverReviewService = null,
-        ILogger<ReleaseVersionService>? logger = null
+        ILogger<ReleaseVersionService>? logger = null,
+        string tenantKey = TenantOptions.DefaultKey
     )
     {
         var userService = AlwaysTrueUserService();
@@ -3589,7 +3649,8 @@ public abstract class ReleaseVersionServiceTests
             userPublicationRoleRepository ?? Mock.Of<IUserPublicationRoleRepository>(Strict),
             releaseSlugValidator ?? new ReleaseSlugValidatorMockBuilder().Build(),
             rolloverReviewService ?? new RolloverReviewService(contentDbContext),
-            logger ?? Mock.Of<ILogger<ReleaseVersionService>>(Strict)
+            logger ?? Mock.Of<ILogger<ReleaseVersionService>>(Strict),
+            new TenantOptions { Key = tenantKey }.ToOptionsWrapper()
         );
     }
 }

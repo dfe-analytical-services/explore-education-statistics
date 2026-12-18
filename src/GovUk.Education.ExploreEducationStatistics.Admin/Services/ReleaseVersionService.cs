@@ -12,6 +12,7 @@ using GovUk.Education.ExploreEducationStatistics.Common;
 using GovUk.Education.ExploreEducationStatistics.Common.Cache;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
@@ -29,6 +30,7 @@ using GovUk.Education.ExploreEducationStatistics.Public.Data.Model;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Model.Extensions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationUtils;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.MethodologyApprovalStatus;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.MethodologyPublishingStrategy;
@@ -63,7 +65,8 @@ public class ReleaseVersionService(
     IUserPublicationRoleRepository userPublicationRoleRepository,
     IReleaseSlugValidator releaseSlugValidator,
     IRolloverReviewService rolloverReviewService,
-    ILogger<ReleaseVersionService> logger
+    ILogger<ReleaseVersionService> logger,
+    IOptions<TenantOptions> tenantOptions
 ) : IReleaseVersionService
 {
     public async Task<Either<ActionResult, ReleaseVersionViewModel>> GetRelease(Guid releaseVersionId)
@@ -722,6 +725,7 @@ public class ReleaseVersionService(
             .Where(releaseVersion =>
                 releaseVersion.ApprovalStatus == ReleaseApprovalStatus.HigherLevelReview
                 && allReleaseVersionIdsUserIsAnApproverFor.Contains(releaseVersion.Id)
+                && releaseVersion.Release.Publication.Theme.Tenant == tenantOptions.Value.Key
             )
             .ToListAsync();
 
