@@ -1,4 +1,9 @@
 @export()
+@description('Returns the public Content API hostname for this environment.')
+func getContentApiHostName(environmentName string, domain string) string =>
+  '${environmentName == 'Pre-Production' ? 'cont' : 'content'}.${domain}'
+
+@export()
 @description('Returns a percentage of a number.')
 func percentage(number int, percent int) int => int((number * percent) / 100)
 

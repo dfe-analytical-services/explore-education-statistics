@@ -1,5 +1,5 @@
 import { getResourceNamesForEnvironment } from '../../../common/resource-names.bicep'
-import { keylessStorageConnectionString, secretRefsFromSecrets } from '../../../common/functions.bicep'
+import { getContentApiHostName, keylessStorageConnectionString, secretRefsFromSecrets } from '../../../common/functions.bicep'
 
 @description('Identifier for resources in this environment, used as a prefix for all resources e.g. s101d01. Supplied by the pipeline from the environment\'s variable group ("subscription").')
 param environmentIdentifier string = ''
@@ -75,6 +75,9 @@ var storageConnectionStrings = identityBasedStorageConnections
   : {
       public: secretRefs[resourceNames.keyVault.secrets.publicStorageAccountConnectionString]
     }
+
+@description('The main slot hostname used by the deployment health check.')
+output contentApiHostName string = getContentApiHostName(environmentName, domain)
 
 @description('Application-specific appsettings for the Content API, applied to its staging slot ahead of each code deploy.')
 output appSettings object = {
