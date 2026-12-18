@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import {
   testLocationsFlat,
   testLocationsNested,
+  testSchoolsWithCampuses,
 } from '@common/modules/table-tool/components/__tests__/__data__/testLocationFilters.data';
 import { testWizardStepProps } from '@common/modules/table-tool/components/__tests__/__data__/testWizardStepProps';
 import noop from 'lodash/noop';
@@ -87,5 +88,34 @@ describe('LocationStep', () => {
     expect(localAuthorityChoices).toHaveLength(2);
     expect(localAuthorityChoices[0]).toHaveTextContent('Local authority 1');
     expect(localAuthorityChoices[1]).toHaveTextContent('Local authority 3');
+  });
+  test('renders selected schools with their URN and selected campuses with their codes when not active', () => {
+    render(
+      <LocationStep
+        {...testWizardStepPropsInActive}
+        options={testSchoolsWithCampuses}
+        initialValues={['school-id-2', 'campus-id-2', 'campus-id-3']}
+        stepTitle="Choose locations"
+        onSubmit={noop}
+      />,
+    );
+
+    expect(screen.queryByTestId('Campuses')).not.toBeInTheDocument();
+
+    const schools = within(screen.getByTestId('Schools'));
+    const schoolChoices = schools.getAllByRole('listitem');
+    // 2 schools and 2 campuses
+    expect(schoolChoices).toHaveLength(4);
+    expect(schoolChoices[0]).toHaveTextContent(/^School 1 \(000001\)/);
+    expect(schoolChoices[3]).toHaveTextContent('School 2 (000002)');
+
+    const campusChoices = within(
+      schools.getByTestId('School 1 selected campuses'),
+    ).getAllByRole('listitem');
+    expect(campusChoices).toHaveLength(2);
+    expect(campusChoices[0]).toHaveTextContent('North Campus (C0000102)');
+    expect(campusChoices[1]).toHaveTextContent(
+      'Unassigned students (S0000100)',
+    );
   });
 });

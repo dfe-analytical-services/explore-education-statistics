@@ -1,0 +1,21 @@
+@use '~govuk-frontend/dist/govuk/base' as *;
+
+.optionsContainer {
+  margin: govuk-spacing(4) 0 govuk-spacing(1);
+  padding: govuk-spacing(2);
+  position: relative;
+}
+
+.selectAll {
+  margin-bottom: govuk-spacing(2);
+}
+
+.toggleChildren {
+  margin: 0 0 govuk-spacing(2) govuk-spacing(6);
+}
+
+.children {
+  border-left: 4px solid $govuk-border-colour;
+  margin: 0 0 govuk-spacing(3) govuk-spacing(3);
+  padding-left: govuk-spacing(3);
+}

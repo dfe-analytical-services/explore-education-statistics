@@ -514,6 +514,13 @@ public static class LocationListExtensions
                         );
                     }
 
+                    // A campus's parent can be a school, provider or institution, so it can't be configured
+                    // as a fixed hierarchy. Group each campus by whichever parent its location has.
+                    if (geographicLevel == GeographicLevel.Campus)
+                    {
+                        return GroupLocationAttributes(locationsForLevel, [GetCampusParent]);
+                    }
+
                     // No hierarchy configured for level so return flat list
                     return locationsForLevel.Select(CreateLocationLeafNode).ToList();
                 }
@@ -595,6 +602,14 @@ public static class LocationListExtensions
                 Children = GroupLocationAttributes(grouping, attributeSelectors.Skip(1).ToList()),
             })
             .ToList();
+    }
+
+    private static LocationAttribute GetCampusParent(Location location)
+    {
+        return (LocationAttribute?)location.School
+            ?? (LocationAttribute?)location.Provider
+            ?? (LocationAttribute?)location.Institution
+            ?? new School(null, null);
     }
 
     private static LocationAttributeNode CreateLocationLeafNode(Location location)

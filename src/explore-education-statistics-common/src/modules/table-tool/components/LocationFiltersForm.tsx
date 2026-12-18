@@ -3,6 +3,9 @@ import FormProvider from '@common/components/form/FormProvider';
 import Form from '@common/components/form/Form';
 import FormFieldCheckboxGroupsMenu from '@common/components/form/FormFieldCheckboxGroupsMenu';
 import FormFieldCheckboxMenu from '@common/components/form/FormFieldCheckboxMenu';
+import FormFieldCheckboxParentChildMenu, {
+  ParentCheckboxOption,
+} from '@common/components/form/FormFieldCheckboxParentChildMenu';
 import getErrorMessage from '@common/components/form/util/getErrorMessage';
 import {
   LocationOption,
@@ -13,6 +16,11 @@ import locationLevelsMap, {
 } from '@common/utils/locationLevelsMap';
 import { Dictionary } from '@common/types/util';
 import Yup from '@common/validation/yup';
+import getCampusOptionsByParent, {
+  campusLevelKey,
+  getCampusParentKey,
+  hasNestedCampuses,
+} from '@common/modules/table-tool/utils/getCampusOptionsByParent';
 import mapValues from 'lodash/mapValues';
 import React, { ReactNode, useMemo } from 'react';
 import { ObjectSchema } from 'yup';
@@ -77,6 +85,52 @@ const LocationFiltersForm = ({
     });
   };
 
+  const campusOptionsByParent = useMemo(
+    () => getCampusOptionsByParent(options),
+    [options],
+  );
+  const showCampusesWithParents = useMemo(
+    () => hasNestedCampuses(options),
+    [options],
+  );
+
+  // Parents with campuses show all options rather than being search only,
+  // with their campuses shown underneath.
+  const getParentWithCampusOptions = (
+    levelKey: string,
+    opts: LocationOption[],
+  ): ParentCheckboxOption[] => {
+    const campusesByParent = campusOptionsByParent[levelKey] ?? {};
+    const referenceLabel = parentReferenceLabels[levelKey] ?? 'Code';
+
+    const toParentOption = (
+      opt: LocationOption,
+      group?: LocationOption,
+    ): ParentCheckboxOption => {
+      const groupHint =
+        group?.level && group.label
+          ? `; ${locationLevelsMap[group.level as LocationLevelKey]?.label ?? group.level}: ${group.label}`
+          : '';
+
+      return {
+        label: opt.label,
+        value: opt.id ?? '',
+        hint: `${referenceLabel}: ${opt.value}${groupHint}`,
+        options: campusesByParent[getCampusParentKey(opt)]?.map(campus => ({
+          label: campus.label,
+          value: campus.id ?? '',
+          hint: `Campus code: ${campus.value}`,
+        })),
+      };
+    };
+
+    return opts.flatMap(opt =>
+      opt.options
+        ? opt.options.map(subOption => toParentOption(subOption, opt))
+        : toParentOption(opt),
+    );
+  };
+
   // Key options by level and then by id to make future lookups faster/easier.
   const keyedOptions = useMemo(
     () =>
@@ -96,6 +150,11 @@ const LocationFiltersForm = ({
       ),
     [options],
   );
+
+  // Campuses are shown with their parent, so they aren't a visible level.
+  const visibleLevelCount = levelKeys.filter(
+    levelKey => !(showCampusesWithParents && levelKey === campusLevelKey),
+  ).length;
 
   // A single option exists when there's a single level
   // and a single key in the dictionary of options for that level.
@@ -176,6 +235,42 @@ const LocationFiltersForm = ({
               <div className="govuk-grid-row">
                 <div className="govuk-grid-column-one-half-from-desktop">
                   {formOptions.map(([levelKey, level]) => {
+                    if (
+                      showCampusesWithParents &&
+                      levelKey === campusLevelKey
+                    ) {
+                      return null;
+                    }
+
+                    if (
+                      showCampusesWithParents &&
+                      campusOptionsByParent[levelKey]
+                    ) {
+                      const referenceLabel =
+                        parentReferenceLabels[levelKey] ?? 'code';
+
+                      return (
+                        <FormFieldCheckboxParentChildMenu
+                          id={`locations-${levelKey}`}
+                          key={levelKey}
+                          parentName={`locations.${levelKey}`}
+                          childName={`locations.${campusLevelKey}`}
+                          childLabel={locationLevelsMap.campus.label}
+                          childLabelPlural={locationLevelsMap.campus.plural}
+                          disabled={formState.isSubmitting}
+                          legend={level.legend}
+                          open={hasSingleOption || visibleLevelCount === 1}
+                          options={getParentWithCampusOptions(
+                            levelKey,
+                            level.options,
+                          )}
+                          searchHelpText={`Search by ${locationLevelsMap[
+                            levelKey as LocationLevelKey
+                          ].label.toLowerCase()} name, ${referenceLabel} or campus name.`}
+                        />
+                      );
+                    }
+
                     const hasSubGroups = level.options.some(
                       option => option.options,
                     );
@@ -242,6 +337,12 @@ const LocationFiltersForm = ({
       }}
     </FormProvider>
   );
+};
+
+const parentReferenceLabels: Dictionary<string> = {
+  school: 'URN',
+  provider: 'UKPRN',
+  institution: 'Institution ID',
 };
 
 export default LocationFiltersForm;
