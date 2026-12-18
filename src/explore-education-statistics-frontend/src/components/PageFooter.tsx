@@ -81,10 +81,13 @@ const PageFooter = ({ width }: Props) => {
                 <li className="govuk-footer__inline-list-item">
                   <Link
                     className="govuk-footer__link"
-                    to="/accessibility-statement"
-                    data-testid="footer--contact-link"
+                    to="https://accessibility-statements.education.gov.uk/statement/98"
+                    rel="noopener noreferrer"
+                    target="_blank"
+                    testId="footer--accessibility-link"
                   >
-                    Accessibility statement
+                    Accessibility{' '}
+                    <VisuallyHidden>(opens in new tab)</VisuallyHidden>
                   </Link>
                 </li>
                 <li className="govuk-footer__inline-list-item">

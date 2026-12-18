@@ -35,7 +35,6 @@ module.exports = {
     }
 
     const lowerPriorityPages = [
-      '/accessibility-statement',
       '/contact-us',
       '/cookies',
       '/cookies/details',
