@@ -184,7 +184,9 @@ describe('SearchDataPage', () => {
       ).toBeInTheDocument();
 
       expect(
-        within(helpColumn).getByRole('button', { name: /What is data\?/ }),
+        within(helpColumn).getByRole('button', {
+          name: /What are data sets\?/,
+        }),
       ).toBeInTheDocument();
 
       expect(
