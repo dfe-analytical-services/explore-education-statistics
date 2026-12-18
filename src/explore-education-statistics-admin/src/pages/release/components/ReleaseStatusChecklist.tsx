@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import Link from '@admin/components/Link';
 import releaseDataPageTabs from '@admin/pages/release/data/utils/releaseDataPageTabs';
 import { releasePreReleaseAccessPageTabs } from '@admin/pages/release/pre-release/ReleasePreReleaseAccessPage';
@@ -34,6 +35,7 @@ interface Props {
 }
 
 const ReleaseStatusChecklist = ({ releaseVersion }: Props) => {
+  const { service } = useTenant();
   const { data: checklist, isLoading } = useQuery(
     releaseVersionQueries.getChecklist(releaseVersion.id),
   );
@@ -205,8 +207,7 @@ const ReleaseStatusChecklist = ({ releaseVersion }: Props) => {
           };
         case 'NoMethodology':
           return {
-            message:
-              'An in-EES methodology page has not been linked to this publication',
+            message: `A methodology on ${service.nameMidSentence} has not been linked to this publication`,
             link: generatePath(publicationMethodologiesRoute.fullPath, {
               publicationId: releaseVersion.publicationId,
             }),
@@ -268,6 +269,7 @@ const ReleaseStatusChecklist = ({ releaseVersion }: Props) => {
     releaseVersion.publicationId,
     releaseRouteParams,
     apiDataSetsTabRoute,
+    service.nameMidSentence,
   ]);
 
   return (

@@ -36,6 +36,7 @@ const testTenant: Tenant = {
     },
   },
   contactEmail: 'test.contact@example.com',
+  statisticsOverviewPageTitle: 'Testing Overview',
 };
 
 /**

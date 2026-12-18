@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import React from 'react';
 import Link from '@admin/components/Link';
 import Page from '@admin/components/Page';
@@ -32,6 +34,8 @@ import imageFileDelete from './images/guidance/guidance-file-delete.png';
 const DocumentationManageContent = () => {
   const query = new URLSearchParams(window.location.search);
   const step = Number(query.get('step'));
+
+  const { service } = useTenant();
 
   return (
     <Page
@@ -100,10 +104,7 @@ const DocumentationManageContent = () => {
                 </li>
                 <li>
                   if you have any issues uploading data and files, or questions
-                  about data standards contact:{' '}
-                  <a href="mailto:explore.statistics@education.gov.uk">
-                    explore.statistics@education.gov.uk
-                  </a>
+                  about data standards contact: <ContactEmailLink />
                 </li>
               </ul>
               <h3>Do</h3>
@@ -130,12 +131,10 @@ const DocumentationManageContent = () => {
                 If you have any issues preparing your data or questions about
                 data standards contact:{' '}
               </p>
-              <strong>Explore education statistics team </strong>
+              <strong>{service.nameStartSentence} team </strong>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem
@@ -328,12 +327,10 @@ const DocumentationManageContent = () => {
                 </a>{' '}
                 or contact:
               </p>
-              <h4>Explore education statistics team </h4>
+              <h4>{service.nameStartSentence} team </h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Next steps</h3>
               <p>
@@ -596,12 +593,10 @@ const DocumentationManageContent = () => {
                 If you have any issues uploading files to your release
                 contact:{' '}
               </p>
-              <strong>Explore education statistics team </strong>
+              <strong>{service.nameStartSentence} team </strong>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem

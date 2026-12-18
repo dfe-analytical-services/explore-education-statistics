@@ -5,7 +5,8 @@ import _publicationService, {
   ExternalMethodology,
   PublicationWithPermissions,
 } from '@admin/services/publicationService';
-import { render, screen, waitFor } from '@testing-library/react';
+import render from '@common-test/render';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter } from 'react-router';

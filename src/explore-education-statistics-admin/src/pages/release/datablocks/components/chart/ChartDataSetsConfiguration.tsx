@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import ChartBuilderSaveActions from '@admin/pages/release/datablocks/components/chart/ChartBuilderSaveActions';
 import styles from '@admin/pages/release/datablocks/components/chart/ChartDataSetsConfiguration.module.scss';
 import { useChartBuilderFormsContext } from '@admin/pages/release/datablocks/components/chart/contexts/ChartBuilderFormsContext';
@@ -411,10 +412,7 @@ const ChartDataSetsConfiguration = ({
           </p>
           <p>
             This restriction is to help ensure that maps are accessible to all
-            users. If you have any questions please contact{' '}
-            <a href="mailto:explore.statistics@education.gov.uk">
-              explore.statistics@education.gov.uk
-            </a>
+            users. If you have any questions please contact <ContactEmailLink />
           </p>
         </ModalConfirm>
       )}

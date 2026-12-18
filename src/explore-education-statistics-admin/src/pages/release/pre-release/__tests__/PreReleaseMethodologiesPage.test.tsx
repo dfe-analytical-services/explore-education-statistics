@@ -4,7 +4,8 @@ import _methodologyService from '@admin/services/methodologyService';
 import _publicationService, {
   ExternalMethodology,
 } from '@admin/services/publicationService';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import render from '@common-test/render';
+import { screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { generatePath } from 'react-router';
 import TestRouterRenderer from '@admin/components/testing/TestRouterRenderer';

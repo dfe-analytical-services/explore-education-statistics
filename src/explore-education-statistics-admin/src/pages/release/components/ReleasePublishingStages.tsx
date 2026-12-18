@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import StatusBlock from '@admin/components/StatusBlock';
 import getStatusDetail from '@admin/pages/release/utils/getStatusDetail';
 import { ReleaseVersionStageStatus } from '@admin/services/releaseVersionService';
@@ -80,9 +81,7 @@ export default function ReleasePublishingStages({
           </p>
           <p className=" govuk-!-font-size-16">
             For extra help and guidance to help rectify this issue please email:{' '}
-            <a href="mailto:explore.statistics@education.gov.uk">
-              explore.statistics@education.gov.uk
-            </a>
+            <ContactEmailLink />
           </p>
         </>
       )}

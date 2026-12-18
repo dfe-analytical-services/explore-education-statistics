@@ -13,6 +13,7 @@ const publicTenantFields: (keyof Tenant)[] = [
   'service',
   'organisation',
   'contactEmail',
+  'statisticsOverviewPageTitle',
   'relatedServices',
   'userResearchBanner',
   'pressOffice',

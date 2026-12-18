@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import ButtonLink from '@admin/components/ButtonLink';
 import Page from '@admin/components/Page';
 import EducationInNumbersPagesTable from '@admin/pages/education-in-numbers/components/EducationInNumbersPagesTable';
@@ -16,6 +17,7 @@ import { useQuery } from '@tanstack/react-query';
 import React from 'react';
 
 const EducationInNumbersListPage = () => {
+  const { statisticsOverviewPageTitle } = useTenant();
   const [isReordering, toggleReordering] = useToggle(false);
 
   const {
@@ -30,10 +32,10 @@ const EducationInNumbersListPage = () => {
 
   return (
     <Page
-      title="Education in Numbers pages"
+      title={`${statisticsOverviewPageTitle} pages`}
       breadcrumbs={[
         {
-          name: 'Manage Education in Numbers',
+          name: `Manage ${statisticsOverviewPageTitle}`,
         },
       ]}
     >

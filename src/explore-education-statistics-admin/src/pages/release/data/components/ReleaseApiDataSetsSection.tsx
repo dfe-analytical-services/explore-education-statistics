@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import { useAuthContext } from '@admin/contexts/AuthContext';
 import { useReleaseVersionContext } from '@admin/pages/release/contexts/ReleaseVersionContext';
 import ApiDataSetCreateModal from '@admin/pages/release/data/components/ApiDataSetCreateModal';
@@ -105,9 +106,7 @@ export default function ReleaseApiDataSetsSection() {
         ) : (
           <p>
             To create, replace or remove API data sets, please contact{' '}
-            <a href="mailto:explore.statistics@education.gov.uk">
-              explore.statistics@education.gov.uk
-            </a>
+            <ContactEmailLink />
           </p>
         )}
 

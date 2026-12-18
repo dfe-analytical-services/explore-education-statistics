@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import Link from '@admin/components/Link';
 import Page from '@admin/components/Page';
 import { useAuthContext } from '@admin/contexts/AuthContext';
@@ -16,6 +17,7 @@ import { educationInNumbersListRoute } from '@admin/routes/routes';
 
 const BauDashboardPage = () => {
   const { user } = useAuthContext();
+  const { statisticsOverviewPageTitle } = useTenant();
 
   return (
     <Page
@@ -84,11 +86,11 @@ const BauDashboardPage = () => {
           <div className="govuk-grid-column-one-third">
             <h3 className="govuk-heading-s govuk-!-margin-bottom-0">
               <Link to={educationInNumbersListRoute.fullPath}>
-                Manage Education in Numbers
+                Manage {statisticsOverviewPageTitle}
               </Link>
             </h3>
             <p className="govuk-caption-m govuk-!-margin-top-1">
-              View, create and edit Education in Numbers pages.
+              View, create and edit {statisticsOverviewPageTitle} pages.
             </p>
           </div>
         )}

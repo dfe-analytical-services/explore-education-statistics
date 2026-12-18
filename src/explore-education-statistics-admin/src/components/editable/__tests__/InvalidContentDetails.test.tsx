@@ -1,6 +1,7 @@
 import InvalidContentDetails from '@admin/components/editable/InvalidContentDetails';
 import { InvalidContentError } from '@admin/components/editable/utils/getInvalidContent';
-import { render, screen } from '@testing-library/react';
+import render from '@common-test/render';
+import { screen } from '@testing-library/react';
 
 describe('InvalidContentDetails', () => {
   test('renders repeatedLinkText errors', () => {

@@ -30,6 +30,7 @@ const eesTenant = {
     },
   },
   contactEmail: 'explore.statistics@education.gov.uk',
+  statisticsOverviewPageTitle: 'Education in Numbers',
   relatedServices: [
     {
       title: 'Statistics at DfE',

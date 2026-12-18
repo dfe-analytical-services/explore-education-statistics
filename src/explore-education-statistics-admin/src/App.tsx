@@ -113,7 +113,13 @@ function generateProtectedRoute(id: string, route: ProtectedRouteProps) {
 const router = createBrowserRouter([
   {
     element: <AppLayout />,
-    errorElement: <ServiceProblemsPage />,
+    errorElement: (
+      <TenantContextProvider tenant={eesTenant}>
+        <UnheadProvider>
+          <ServiceProblemsPage />
+        </UnheadProvider>
+      </TenantContextProvider>
+    ),
 
     children: [
       ...Object.entries(publicRoutes).map(([key, route]) =>

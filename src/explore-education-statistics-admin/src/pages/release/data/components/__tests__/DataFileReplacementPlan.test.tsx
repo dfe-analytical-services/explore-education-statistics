@@ -10,7 +10,8 @@ import _tableBuilderService, {
   PairedIndicators,
 } from '@admin/services/tableBuilderService';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import render from '@common-test/render';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import noop from 'lodash/noop';
 import React from 'react';
@@ -443,7 +444,7 @@ describe('DataReplacementPlan', () => {
   const bauFinalisationMessage =
     /Please go to the API data sets tab and finalize the data set version mapping process\./;
   const standardUserInstruction =
-    /You can view the Api data sets tab, but you do not have the required role to resolve the issue\. Please contact the EES team for support at explore\.statistics@education\.gov\.uk\./;
+    /You can view the Api data sets tab, but you do not have the required role to resolve the issue\. Please contact the explore education statistics team for support at explore\.statistics@education\.gov\.uk\./;
 
   test('renders the API errors section with links to API details page when a BAU user is viewing the page', async () => {
     dataReplacementService.getReplacementPlan.mockResolvedValue(

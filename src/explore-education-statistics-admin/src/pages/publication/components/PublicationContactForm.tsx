@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import publicationService from '@admin/services/publicationService';
 import Button from '@common/components/Button';
 import ButtonGroup from '@common/components/ButtonGroup';
@@ -56,6 +57,15 @@ export default function PublicationContactForm({
     await onSubmit(nextContact);
   };
 
+  const { organisation } = useTenant();
+  const organisationAcronymOrName = organisation.acronym || organisation.name;
+  // The brand's number is display text, e.g. "Phone: 0370 000 2288", so we'll strip out any
+  // non-digits from it in order to compare it with the user's input later.
+  const enquiriesTelephone = organisation.publicEnquiries?.telephone.replace(
+    /\D/g,
+    '',
+  );
+
   const validationSchema = useMemo<ObjectSchema<FormValues>>(() => {
     return Yup.object({
       teamName: Yup.string().required('Enter a team name'),
@@ -69,16 +79,22 @@ export default function PublicationContactForm({
           message:
             'Contact telephone must start with a "0" and only contain numeric or whitespace characters',
         })
-        .matches(
-          /^(?!^0\s*3\s*7\s*0\s*0\s*0\s*0\s*2\s*2\s*8\s*8$)/,
-          'Contact telephone cannot be the DfE enquiries number',
+        // Check to make sure that the user's inputted number, when stripped of spaces, does not
+        // match the also-stripped publicEnquiries number of the organisation running the service.
+        .test(
+          'notEnquiriesNumber',
+          `Contact telephone cannot be the ${organisationAcronymOrName} enquiries number`,
+          value =>
+            !enquiriesTelephone ||
+            !value ||
+            value.replace(/\s/g, '') !== enquiriesTelephone,
         )
         .matches(/.{8,}/, {
           excludeEmptyString: true,
           message: 'Contact telephone must be 8 characters or more',
         }),
     });
-  }, []);
+  }, [enquiriesTelephone, organisationAcronymOrName]);
 
   return (
     <FormProvider

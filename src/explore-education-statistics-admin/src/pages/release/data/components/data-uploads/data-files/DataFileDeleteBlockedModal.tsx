@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import Link from '@admin/components/Link';
 import { releaseApiDataSetDetailsRoute } from '@admin/routes/releaseRoutes';
 import ButtonText from '@common/components/ButtonText';
@@ -25,6 +27,8 @@ export default function DataFileDeleteBlockedModal({
   publicationId,
   releaseVersionId,
 }: Props) {
+  const { service } = useTenant();
+
   return (
     <Modal
       showClose
@@ -45,11 +49,8 @@ export default function DataFileDeleteBlockedModal({
         <p>
           This data file has an API data set linked to it. It will need removing
           before the data file can be deleted. You do not have the required role
-          to resolve the issue, but you can contact the EES team for support at{' '}
-          <a href="mailto:explore.statistics@education.gov.uk">
-            explore.statistics@education.gov.uk
-          </a>
-          .
+          to resolve the issue, but you can contact the{' '}
+          {service.nameMidSentence} team for support at <ContactEmailLink />.
         </p>
       )}
       <p>

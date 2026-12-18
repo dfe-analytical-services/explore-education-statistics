@@ -330,7 +330,7 @@ describe('ReleaseStatusChecklist', () => {
 
     expect(
       screen.getByRole('link', {
-        name: 'An in-EES methodology page has not been linked to this publication',
+        name: 'A methodology on explore education statistics has not been linked to this publication',
       }),
     ).toHaveAttribute('href', '/publication/publication-1/methodologies');
 
@@ -457,7 +457,7 @@ describe('ReleaseStatusChecklist', () => {
 
     expect(
       screen.getByRole('link', {
-        name: 'An in-EES methodology page has not been linked to this publication',
+        name: 'A methodology on explore education statistics has not been linked to this publication',
       }),
     ).toBeInTheDocument();
   });
