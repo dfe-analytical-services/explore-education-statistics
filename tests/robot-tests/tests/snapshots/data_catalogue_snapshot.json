@@ -1,15 +1,8 @@
 {
-  "num_datasets": "1068 data sets",
+  "num_datasets": "1068 results",
   "themes": [
     {
       "publications": [
-        "All publications"
-      ],
-      "theme_heading": "All themes"
-    },
-    {
-      "publications": [
-        "All publications",
         "Children accommodated in secure children's homes",
         "Children in need",
         "Children in need: A focus on disability",
@@ -29,7 +22,6 @@
     },
     {
       "publications": [
-        "All publications",
         "Attendance in education and early years settings during COVID-19",
         "CO2 monitors: cumulative delivery statistics",
         "Coronavirus (COVID-19) Reporting in Higher Education Providers",
@@ -42,7 +34,6 @@
     },
     {
       "publications": [
-        "All publications",
         "16-19 destination measures",
         "Further education outcomes",
         "Key stage 4 destination measures",
@@ -58,7 +49,6 @@
     },
     {
       "publications": [
-        "All publications",
         "Childcare and early years provider survey",
         "Childcare and early years survey of parents",
         "Early years education recovery",
@@ -71,7 +61,6 @@
     },
     {
       "publications": [
-        "All publications",
         "LA and school expenditure",
         "Planned LA and school expenditure",
         "School finances during the Covid-19 pandemic",
@@ -83,7 +72,6 @@
     },
     {
       "publications": [
-        "All publications",
         "Apprenticeships",
         "Apprenticeships and 19-plus Further Education Skills Index",
         "Apprenticeships and traineeships",
@@ -102,7 +90,6 @@
     },
     {
       "publications": [
-        "All publications",
         "Foundation year participation, provision and outcomes at HE providers",
         "Graduate labour market outcomes (LEO)",
         "Graduate labour market statistics",
@@ -120,14 +107,12 @@
     },
     {
       "publications": [
-        "All publications",
         "Occupations in demand"
       ],
       "theme_heading": "Labour market and skills"
     },
     {
       "publications": [
-        "All publications",
         "Academy transfers and funding",
         "Admission appeals in England",
         "Children missing education",
@@ -161,7 +146,6 @@
     },
     {
       "publications": [
-        "All publications",
         "16 to 19 performance",
         "Key stage 1 and phonics screening check attainment",
         "Key stage 2 attainment",
@@ -179,7 +163,6 @@
     },
     {
       "publications": [
-        "All publications",
         "ECF and NPQ starts",
         "Initial Teacher Training Census",
         "Initial teacher training performance profiles",
@@ -194,7 +177,6 @@
     },
     {
       "publications": [
-        "All publications",
         "Education and training statistics for the UK",
         "Employer Skills Survey"
       ],
