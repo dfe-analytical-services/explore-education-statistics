@@ -246,3 +246,6 @@ type AppGatewayException = {
   values: string[]
   exceptionManagedRuleSets: RuleSet[]
 }
+
+@export()
+type FirewallMode = 'Prevention' | 'Detection'

@@ -1,4 +1,5 @@
 import { ResourceNames } from '../../../common/resource-names.bicep'
+import { FirewallMode } from '../../../common/components/application-gateway/types.bicep'
 
 @description('Specifies common resource naming variables.')
 param resourceNames ResourceNames
@@ -29,6 +30,9 @@ param publicSiteFqdn string
 
 @description('FQDN of the service hosting the public site, rather than the public URL as used by custom domains.')
 param publicSiteInternalServiceFqdn string
+
+@description('Firewall mode of the Global WAF.')
+param globalWafMode FirewallMode
 
 @description('Name of the Action Group that receives alerts.')
 param alertsGroupName string
@@ -62,7 +66,7 @@ module globalWafPolicyModule '../../../common/components/application-gateway/app
   params: {
     name: resourceNames.applicationGateway.globalWafPolicy
     location: location
-    mode: 'Detection'
+    mode: globalWafMode
     exclusions: [
       {
         matchVariable: 'RequestArgValues'
