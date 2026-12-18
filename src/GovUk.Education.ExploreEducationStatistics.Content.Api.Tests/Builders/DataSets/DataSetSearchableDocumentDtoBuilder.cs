@@ -60,6 +60,7 @@ public class DataSetSearchableDocumentDtoBuilder
             Content = _content,
             ThemeId = _themeId,
             ThemeTitle = _themeTitle,
+            Tenant = "ees",
             PublicationId = _publicationId,
             PublicationTitle = _publicationTitle,
             PublicationSlug = _publicationSlug,

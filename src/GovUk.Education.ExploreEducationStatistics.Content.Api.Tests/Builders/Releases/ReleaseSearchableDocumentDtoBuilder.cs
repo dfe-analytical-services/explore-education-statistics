@@ -37,6 +37,7 @@ public class ReleaseSearchableDocumentDtoBuilder
             Published = _published,
             ThemeId = _themeId,
             ThemeTitle = _themeTitle,
+            Tenant = "ees",
             Type = _type.ToString(),
             TypeBoost = _type.ToSearchDocumentTypeBoost(),
             PublishingOrganisations = _publishingOrganisations,

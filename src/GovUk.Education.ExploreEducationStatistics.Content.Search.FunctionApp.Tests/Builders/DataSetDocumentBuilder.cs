@@ -23,6 +23,7 @@ public class DataSetDocumentBuilder
             Content = "This is a data set summary.",
             ThemeId = new Guid("498e449b-d093-43dc-959c-bc3a2c23fdfb"),
             ThemeTitle = "Theme Title",
+            Tenant = "ees",
             PublicationId = _publicationId ?? new Guid("8db69a42-ef47-441b-bed5-5e91d012194f"),
             PublicationTitle = "Publication Title",
             PublicationSlug = "publication-slug",

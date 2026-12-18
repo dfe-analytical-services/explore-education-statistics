@@ -29,6 +29,8 @@ public partial record DataSetDocument
 
     public required string ThemeTitle { get; init; }
 
+    public required string Tenant { get; init; }
+
     public required Guid PublicationId { get; init; }
 
     public required string PublicationTitle { get; init; }

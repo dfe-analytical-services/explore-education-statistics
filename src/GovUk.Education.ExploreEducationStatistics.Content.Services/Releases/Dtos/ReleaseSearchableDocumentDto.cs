@@ -20,6 +20,7 @@ public record ReleaseSearchableDocumentDto
     public required DateTimeOffset Published { get; init; }
     public required Guid ThemeId { get; init; }
     public required string ThemeTitle { get; init; }
+    public required string Tenant { get; init; }
     public required string Type { get; init; }
     public required int TypeBoost { get; init; }
     public required SearchableDocumentPublishingOrganisationDto[] PublishingOrganisations { get; init; }
@@ -42,6 +43,7 @@ public record ReleaseSearchableDocumentDto
                 ),
             ThemeId = releaseVersion.Release.Publication.ThemeId,
             ThemeTitle = releaseVersion.Release.Publication.Theme.Title,
+            Tenant = releaseVersion.Release.Publication.Theme.Tenant,
             Type = releaseVersion.Type.ToString(),
             TypeBoost = releaseVersion.Type.ToSearchDocumentTypeBoost(),
             PublishingOrganisations =
