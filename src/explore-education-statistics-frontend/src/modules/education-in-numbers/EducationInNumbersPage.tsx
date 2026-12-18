@@ -20,14 +20,17 @@ const EducationInNumbersPage: NextPage<Props> = ({
   pageData,
   educationInNumbersPageList,
 }) => {
+  // The top-level page has no slug.
+  const topLevelPage = educationInNumbersPageList.find(page => !page.slug);
+
   return (
     <Page
       title={pageData.title}
       metaTitle={`${pageData.title}`}
       description={pageData.description}
       breadcrumbs={
-        pageData.slug
-          ? [{ name: 'Education in Numbers', link: '/education-in-numbers' }]
+        pageData.slug && topLevelPage
+          ? [{ name: topLevelPage.title, link: '/education-in-numbers' }]
           : undefined
       }
       caption={format(new Date(pageData.published), 'MMMM yyyy')}
