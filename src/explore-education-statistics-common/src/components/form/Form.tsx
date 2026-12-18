@@ -7,6 +7,7 @@ import useMountedRef from '@common/hooks/useMountedRef';
 import useToggle from '@common/hooks/useToggle';
 import { isEqual } from 'lodash';
 import camelCase from 'lodash/camelCase';
+import has from 'lodash/has';
 import React, {
   FormEvent,
   ReactNode,
@@ -16,7 +17,10 @@ import React, {
   useRef,
 } from 'react';
 import { ValidationProblemError } from '@common/services/types/problemDetails';
-import { isServerValidationError } from '@common/validation/serverValidations';
+import {
+  isServerValidationError,
+  mapServerFieldErrors,
+} from '@common/validation/serverValidations';
 import { FieldValues, Path, useFormContext, useWatch } from 'react-hook-form';
 import { AxiosError } from 'axios';
 
@@ -156,9 +160,21 @@ export default function Form<TFormValues extends FieldValues>({
           // Public API) have error paths that don't correspond to form
           // fields, so show each error in the summary with its path.
           if (isServerValidationError(e)) {
-            const validationErrors = e.response?.data?.errors ?? [];
+            const validationProblem = e.response?.data;
+            // Errors with blank messages (e.g. code-only errors) can't be
+            // displayed, so leave them to the fallback error handling.
+            const validationErrors = (validationProblem?.errors ?? []).filter(
+              error => error.message?.trim(),
+            );
 
-            if (!validationErrors.length) throw e;
+            if (!validationProblem || !validationErrors.length) throw e;
+
+            // Let FormProvider show errors that map to form fields inline.
+            const hasFieldErrors = mapServerFieldErrors(validationProblem).some(
+              ({ field }) => has(data, field),
+            );
+
+            if (hasFieldErrors) throw e;
 
             validationErrors.forEach((error, index) => {
               setError(`root.axios${index}`, {

@@ -748,6 +748,72 @@ describe('Form', () => {
         ),
       ).toBeInTheDocument();
     });
+
+    test('renders the fallback error if server validation errors only have blank messages', async () => {
+      const { user } = render(
+        <FormProvider
+          initialValues={{
+            firstName: 'Firstname',
+          }}
+        >
+          <Form
+            id="test-form"
+            parseAxiosErrors
+            onSubmit={() => {
+              throw createServerValidationErrorMock([
+                { code: 'UnmappedCode', message: '' },
+                { path: 'field1', message: '  ' },
+              ]);
+            }}
+          >
+            <button type="submit">Submit</button>
+          </Form>
+        </FormProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+      const summary = within(await screen.findByTestId('errorSummary'));
+
+      expect(summary.getAllByRole('link')).toHaveLength(1);
+      expect(
+        summary.getByRole('link', {
+          name: 'The form submission is invalid and could not be processed',
+        }),
+      ).toBeInTheDocument();
+    });
+
+    test('ignores server validation errors with blank messages', async () => {
+      const { user } = render(
+        <FormProvider
+          initialValues={{
+            firstName: 'Firstname',
+          }}
+        >
+          <Form
+            id="test-form"
+            parseAxiosErrors
+            onSubmit={() => {
+              throw createServerValidationErrorMock([
+                { code: 'UnmappedCode', message: '' },
+                { path: 'field1', message: 'Invalid field 1' },
+              ]);
+            }}
+          >
+            <button type="submit">Submit</button>
+          </Form>
+        </FormProvider>,
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+      const summary = within(await screen.findByTestId('errorSummary'));
+
+      expect(summary.getAllByRole('link')).toHaveLength(1);
+      expect(
+        summary.getByRole('link', { name: 'field1: Invalid field 1' }),
+      ).toHaveAttribute('href', '#test-form-submit');
+    });
   });
 
   test('focuses error summary on submit', async () => {
