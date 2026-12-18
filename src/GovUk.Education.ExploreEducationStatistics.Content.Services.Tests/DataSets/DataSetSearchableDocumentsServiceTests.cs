@@ -25,7 +25,7 @@ public abstract class DataSetSearchableDocumentsServiceTests
             // Arrange
             Publication publication = _dataFixture
                 .DefaultPublication()
-                .WithTheme(_dataFixture.DefaultTheme())
+                .WithTheme(_dataFixture.DefaultTheme().WithTenant("egs"))
                 .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
             var release = publication.Releases[0];
             var releaseVersion = release.Versions[0];
@@ -131,6 +131,7 @@ public abstract class DataSetSearchableDocumentsServiceTests
                 () => Assert.Equal("Data set summary", actual.Content),
                 () => Assert.Equal(publication.ThemeId, actual.ThemeId),
                 () => Assert.Equal(publication.Theme.Title, actual.ThemeTitle),
+                () => Assert.Equal("egs", actual.Tenant),
                 () => Assert.Equal(publication.Id, actual.PublicationId),
                 () => Assert.Equal(publication.Title, actual.PublicationTitle),
                 () => Assert.Equal(publication.Slug, actual.PublicationSlug),
