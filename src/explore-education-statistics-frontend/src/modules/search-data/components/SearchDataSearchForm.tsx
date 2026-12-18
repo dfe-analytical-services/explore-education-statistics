@@ -47,6 +47,7 @@ export default function SearchForm({
 
   const wrapper = useRef<HTMLFormElement>(null);
   const autocompleteRef = useRef<Autocomplete>(null);
+  const sortByInputRef = useRef<HTMLInputElement>(null);
   const activeSearchModeRef = useRef(isSearchDataSets);
 
   const analyticsCategory = isSearchDataSets
@@ -227,20 +228,32 @@ export default function SearchForm({
       id="searchForm"
       action={action}
       method={method}
-      onSubmit={
-        onSubmit
-          ? event => {
-              event.preventDefault();
-              const searchTerm = new FormData(event.currentTarget).get(
-                'search',
-              ) as string;
-              onSubmit(searchTerm || '');
-            }
-          : undefined
-      }
+      onSubmit={event => {
+        const searchTerm =
+          (new FormData(event.currentTarget).get('search') as string | null) ??
+          '';
+
+        if (onSubmit) {
+          event.preventDefault();
+          onSubmit(searchTerm);
+          return;
+        }
+
+        // Only sort by relevance when there is a search term.
+        if (sortByInputRef.current) {
+          sortByInputRef.current.disabled = !searchTerm;
+        }
+      }}
       ref={wrapper}
     >
-      {fromHomepage && <input type="hidden" name="sortBy" value="relevance" />}
+      {fromHomepage && (
+        <input
+          ref={sortByInputRef}
+          type="hidden"
+          name="sortBy"
+          value="relevance"
+        />
+      )}
       <label
         htmlFor="search"
         className="govuk-label govuk-label--m"

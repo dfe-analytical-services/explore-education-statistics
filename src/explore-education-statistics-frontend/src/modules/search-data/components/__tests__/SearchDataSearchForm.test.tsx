@@ -99,4 +99,62 @@ describe('SearchDataSearchForm', () => {
     await userEvent.keyboard('[Enter]');
     expect(handleSubmit).toHaveBeenCalledWith('find me');
   });
+
+  describe('when fromHomepage is true', () => {
+    // jsdom doesn't implement native form navigation, so stop it here.
+    // React's submit handler still runs as it listens at the root.
+    const preventNativeSubmit = () => {
+      const form = document.querySelector<HTMLFormElement>('#searchForm')!;
+      form.addEventListener('submit', event => event.preventDefault());
+    };
+
+    const getSortByInput = () =>
+      document.querySelector<HTMLInputElement>('input[name="sortBy"]')!;
+
+    test('renders the sortBy input with a value of relevance', () => {
+      render(
+        <SearchDataSearchForm
+          action="/find-statistics"
+          method="get"
+          fromHomepage
+        />,
+      );
+
+      expect(getSortByInput()).toHaveValue('relevance');
+      expect(getSortByInput()).toBeEnabled();
+    });
+
+    test('submits sortBy when there is a search term', async () => {
+      publicationService.suggestPublications.mockResolvedValue([]);
+
+      render(
+        <SearchDataSearchForm
+          action="/find-statistics"
+          method="get"
+          fromHomepage
+        />,
+      );
+      preventNativeSubmit();
+
+      await userEvent.type(screen.getByRole('combobox'), 'find me');
+      await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(getSortByInput()).toBeEnabled();
+    });
+
+    test('does not submit sortBy when there is no search term', async () => {
+      render(
+        <SearchDataSearchForm
+          action="/find-statistics"
+          method="get"
+          fromHomepage
+        />,
+      );
+      preventNativeSubmit();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(getSortByInput()).toBeDisabled();
+    });
+  });
 });
