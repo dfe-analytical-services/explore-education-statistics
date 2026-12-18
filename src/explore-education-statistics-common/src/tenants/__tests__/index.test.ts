@@ -1,5 +1,24 @@
 import eesTenant from '@common/tenants/eesTenant';
-import { getTenant, isTenantKey } from '@common/tenants/index';
+import { getTenant, isTenantKey, tenants } from '@common/tenants/index';
+import { Tenant } from '@common/tenants/types';
+
+/**
+ * Every top-level field a tenant may have. Tenants are bundled into the public
+ * site, so all of these are sent to the browser. Admin-only fields must never
+ * be added here or to the common `Tenant` type.
+ */
+const publicTenantFields: (keyof Tenant)[] = [
+  'key',
+  'service',
+  'organisation',
+  'contactEmail',
+  'relatedServices',
+  'userResearchBanner',
+  'pressOffice',
+  'headOfProfession',
+  'freedomOfInformationUrl',
+  'officialStatisticsStandardsUrl',
+];
 
 describe('tenants', () => {
   describe('isTenantKey', () => {
@@ -36,5 +55,23 @@ describe('tenants', () => {
         "Unknown tenant key: 'not-a-tenant'",
       );
     });
+  });
+
+  describe('each tenant', () => {
+    test.each(Object.entries(tenants))(
+      'the `%s` tenant only has public fields',
+      (_, tenant) => {
+        expect(publicTenantFields).toEqual(
+          expect.arrayContaining(Object.keys(tenant)),
+        );
+      },
+    );
+
+    test.each(Object.entries(tenants))(
+      'the `%s` tenant is stored under its own key',
+      (key, tenant) => {
+        expect(tenant.key).toBe(key);
+      },
+    );
   });
 });
