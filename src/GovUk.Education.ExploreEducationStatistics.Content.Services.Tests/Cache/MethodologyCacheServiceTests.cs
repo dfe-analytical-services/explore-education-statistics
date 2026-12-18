@@ -1,4 +1,5 @@
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Content.Services.Cache;
@@ -140,6 +141,34 @@ public class MethodologyCacheServiceTests
         result.AssertRight(_methodologyTree);
     }
 
+    [Theory]
+    [InlineData("ees")]
+    [InlineData("egs")]
+    public async Task GetSummariesTree_OnlyReturnsThemesOfConfiguredTenant_TreatingNullTenantAsEes(string tenant)
+    {
+        List<AllMethodologiesThemeViewModel> methodologyTree =
+        [
+            new() { Title = "EES theme", Tenant = "ees" },
+            new() { Title = "EGS theme", Tenant = "egs" },
+            new() { Title = "Theme with null tenant", Tenant = null },
+        ];
+
+        var publicBlobCacheService = new Mock<IPublicBlobCacheService>(Strict);
+
+        publicBlobCacheService
+            .Setup(s => s.GetItemAsync(new AllMethodologiesCacheKey(), typeof(List<AllMethodologiesThemeViewModel>)))
+            .ReturnsAsync(methodologyTree);
+
+        var service = SetupService(publicBlobCacheService: publicBlobCacheService.Object, tenant: tenant);
+
+        var result = await service.GetSummariesTree();
+
+        VerifyAllMocks(publicBlobCacheService);
+
+        string[] expectedThemeTitles = tenant == "ees" ? ["EES theme", "Theme with null tenant"] : ["EGS theme"];
+        Assert.Equal(expectedThemeTitles, result.AssertRight().Select(theme => theme.Title));
+    }
+
     [Fact]
     public void AllMethodologiesThemeViewModel_SerializeAndDeserialize()
     {
@@ -172,12 +201,14 @@ public class MethodologyCacheServiceTests
 
     private static MethodologyCacheService SetupService(
         IMethodologyService? methodologyService = null,
-        IPublicBlobCacheService? publicBlobCacheService = null
+        IPublicBlobCacheService? publicBlobCacheService = null,
+        string tenant = TenantOptions.DefaultKey
     )
     {
         return new(
             methodologyService: methodologyService ?? Mock.Of<IMethodologyService>(Strict),
             publicBlobCacheService: publicBlobCacheService ?? Mock.Of<IPublicBlobCacheService>(Strict),
+            tenantOptions: new TenantOptions { Key = tenant }.ToOptionsWrapper(),
             Mock.Of<ILogger<MethodologyCacheService>>()
         );
     }
