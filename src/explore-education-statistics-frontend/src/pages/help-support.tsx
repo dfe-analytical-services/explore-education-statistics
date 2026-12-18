@@ -1,6 +1,5 @@
 import { useTenant } from '@common/contexts/TenantContext';
 import InsetText from '@common/components/InsetText';
-import formatOrganisationPossessive from '@common/tenants/utils/formatOrganisationPossessive';
 import Link from '@frontend/components/Link';
 import Page from '@frontend/components/Page';
 import React from 'react';
@@ -56,7 +55,8 @@ function HelpSupportPage() {
               {officialStatisticsStandardsUrl && (
                 <>
                   {' '}
-                  and {formatOrganisationPossessive(organisation)}{' '}
+                  and{' '}
+                  {`${organisation.acronym || organisation.nameWithArticleMidSentence}'s`}{' '}
                   <a
                     href={officialStatisticsStandardsUrl}
                     rel="noopener noreferrer nofollow"
@@ -72,8 +72,8 @@ function HelpSupportPage() {
           <section className="govuk-section-break--xl">
             <h2 className="govuk-heading-m">Find statistics and data</h2>
             The service contains all of{' '}
-            {formatOrganisationPossessive(organisation)} published official
-            statistics.
+            {`${organisation.acronym || organisation.nameWithArticleMidSentence}'s`}{' '}
+            published official statistics.
             <p>
               To find specific sets of statistics currently published via the
               service, browse our{' '}
