@@ -1,4 +1,4 @@
-import { AppGatewayFirewallPolicyCustomRule } from 'types.bicep'
+import { AppGatewayFirewallPolicyCustomRule, AppGatewayExclusion, AppGatewayException } from 'types.bicep'
 
 @description('Specifies the location for all resources')
 param location string
@@ -36,10 +36,16 @@ param customRules AppGatewayFirewallPolicyCustomRule[] = []
 ])
 param mode string = 'Prevention'
 
+// TODO add exceptions and exclusions params
+
+param exclusions AppGatewayExclusion[]?
+
+param exceptions AppGatewayException[]?
+
 @description('Specifies a set of tags with which to tag the resource in Azure')
 param tagValues object
 
-resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies@2023-11-01' = {
+resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolicies@2026-03-01' = {
   name: name
   location: location
   properties: {
@@ -58,6 +64,9 @@ resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolic
         defaultRuleSet
         ...managedRuleSets
       ]
+      // TODO exceptions and exclusions here
+      exclusions: exclusions
+      exceptions: exceptions
     }
     customRules: map(customRules, (rule, index) => {
       name: rule.name
@@ -73,7 +82,6 @@ resource policy 'Microsoft.Network/ApplicationGatewayWebApplicationFirewallPolic
         negationConditon: condition.negateOperator
         matchValues: condition.?matchValues ?? []
       })
-
     })
   }
   tags: tagValues
