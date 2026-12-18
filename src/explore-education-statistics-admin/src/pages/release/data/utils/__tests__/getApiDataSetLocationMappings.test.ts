@@ -415,4 +415,77 @@ describe('getApiDataSetLocationMappings', () => {
       ],
     });
   });
+
+  test('returns campus locations grouped under the campus level', () => {
+    const { autoMappedLocations, mappableLocations } =
+      getApiDataSetLocationMappings({
+        levels: {
+          campus: {
+            candidates: {
+              'Main campus :: M0781701': {
+                label: 'Main campus',
+                code: 'M0781701',
+              },
+              'Unassigned students :: S0781700': {
+                label: 'Unassigned students',
+                code: 'S0781700',
+              },
+            },
+            mappings: {
+              'Main site :: M0781701': {
+                publicId: 'campus-1-public-id',
+                source: {
+                  label: 'Main site',
+                  code: 'M0781701',
+                },
+                type: 'AutoNone',
+              },
+              'Unassigned students :: S0781700': {
+                candidateKey: 'Unassigned students :: S0781700',
+                publicId: 'campus-2-public-id',
+                source: {
+                  label: 'Unassigned students',
+                  code: 'S0781700',
+                },
+                type: 'AutoMapped',
+              },
+            },
+          },
+        },
+      });
+
+    expect(mappableLocations.campus).toEqual<MappableLocation[]>([
+      {
+        mapping: {
+          publicId: 'campus-1-public-id',
+          source: {
+            label: 'Main site',
+            code: 'M0781701',
+          },
+          sourceKey: 'Main site :: M0781701',
+          type: 'AutoNone',
+        },
+      },
+    ]);
+
+    expect(autoMappedLocations.campus).toEqual<AutoMappedLocation[]>([
+      {
+        candidate: {
+          key: 'Unassigned students :: S0781700',
+          label: 'Unassigned students',
+          code: 'S0781700',
+        },
+        mapping: {
+          candidateKey: 'Unassigned students :: S0781700',
+          publicId: 'campus-2-public-id',
+          source: {
+            label: 'Unassigned students',
+            code: 'S0781700',
+          },
+          sourceKey: 'Unassigned students :: S0781700',
+          type: 'AutoMapped',
+        },
+      },
+    ]);
+  });
 });
