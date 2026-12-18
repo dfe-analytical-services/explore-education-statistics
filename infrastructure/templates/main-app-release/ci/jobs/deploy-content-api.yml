@@ -44,6 +44,7 @@ jobs:
                 templateFile: $(templateFile)
                 paramFile: $(paramFile)
                 bicepConfigDeployName: $(bicepConfigDeployName)
+                additionalParameters: tenant=$(tenant)
 
             - template: ../tasks/deploy-app-service.yml
               parameters:
