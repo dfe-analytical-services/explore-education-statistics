@@ -1,50 +1,37 @@
-import { odata } from '@azure/search-documents';
-import {
-  releaseTypes as statisticsReleaseTypes,
-  ReleaseType,
-} from '@common/services/types/releaseType';
+import { releaseTypes as statisticsReleaseTypes } from '@common/services/types/releaseType';
 import getAsArray from '@common/utils/getAsArray';
 import getFirst from '@common/utils/getFirst';
 import parseNumber from '@common/utils/number/parseNumber';
+import typedKeys from '@common/utils/object/typedKeys';
 import isOneOf from '@common/utils/type-guards/isOneOf';
-import {
-  SearchDataSortOption,
-  searchDataSortOptions,
-} from '@frontend/modules/search-data/utils/searchDataSortOptions';
+import { searchDataSortOptions } from '@frontend/modules/search-data/utils/searchDataSortOptions';
 import { SearchDataPageQuery } from '@frontend/modules/search-data/SearchDataPage';
-import { AzureDataSetListRequest } from '@frontend/services/azureDataSetService';
-import { AzureOrderByParam } from '@frontend/services/azurePublicationService';
-import omitBy from 'lodash/omitBy';
+import { AzurePublicationListRequest } from '@frontend/services/azurePublicationService';
 
+/**
+ * Create the raw search params sent to the statistical releases search API routes.
+ * The OData filter is built from these server-side, in the API routes.
+ */
 export function createStatisticalReleasesSuggestRequest(
   query: SearchDataPageQuery,
   searchTerm: string,
-): AzureDataSetListRequest {
+): AzurePublicationListRequest {
   const { organisationIds, releaseTypes, sortBy, themeIds } =
     getParamsFromQuery(query);
 
-  const orderBy = getSortParam(sortBy);
-
-  const filter = buildODataFilter({
+  return {
     organisationIds,
+    page: parseNumber(query.page) ?? 1,
     releaseTypes,
+    search: searchTerm,
+    sortBy,
     themeIds,
-  });
-
-  return omitBy(
-    {
-      filter,
-      page: parseNumber(query.page) ?? 1,
-      search: searchTerm,
-      orderBy,
-    },
-    value => typeof value === 'undefined',
-  );
+  };
 }
 
 export default function createStatisticalReleasesListRequest(
   query: SearchDataPageQuery,
-): AzureDataSetListRequest {
+): AzurePublicationListRequest {
   const {
     organisationIds,
     releaseTypes,
@@ -53,78 +40,27 @@ export default function createStatisticalReleasesListRequest(
     themeIds,
   } = getParamsFromQuery(query);
 
-  const orderBy = getSortParam(sortBy);
-
-  const filter = buildODataFilter({
-    organisationIds,
-    releaseTypes,
-    themeIds,
-  });
-
   const minSearchCharacters = 3;
   const search =
     searchParam && searchParam.length >= minSearchCharacters ? searchParam : '';
 
-  return omitBy(
-    {
-      filter,
-      page: parseNumber(query.page) ?? 1,
-      search,
-      orderBy,
-    },
-    value => typeof value === 'undefined',
-  );
-}
-
-interface SearchFilters {
-  organisationIds?: string[];
-  releaseTypes?: string[];
-  themeIds?: string[];
-}
-
-function buildODataFilter(filters: SearchFilters): string | undefined {
-  const conditions: string[] = [];
-
-  if (filters.organisationIds?.length) {
-    const joined = filters.organisationIds.join('|');
-    conditions.push(
-      odata`publishingOrganisationIds/any(g: search.in(g, ${joined}, '|'))`,
-    );
-  }
-
-  if (filters.releaseTypes?.length) {
-    const joined = filters.releaseTypes.join('|');
-    conditions.push(odata`search.in(releaseType, ${joined}, '|')`);
-  }
-
-  if (filters.themeIds?.length) {
-    const joined = filters.themeIds.join('|');
-    conditions.push(odata`search.in(themeId, ${joined}, '|')`);
-  }
-
-  // Combine everything or return undefined if no filters were provided
-  return conditions.length > 0 ? conditions.join(' and ') : undefined;
-}
-
-function getSortParam(sortBy: SearchDataSortOption): AzureOrderByParam {
-  switch (sortBy) {
-    case 'relevance':
-      return undefined;
-    case 'title':
-      return 'title asc, published desc';
-    case 'oldest':
-      return 'published asc, title asc';
-    default:
-      return 'published desc, title asc';
-  }
+  return {
+    organisationIds,
+    page: parseNumber(query.page) ?? 1,
+    releaseTypes,
+    search,
+    sortBy,
+    themeIds,
+  };
 }
 
 export function getParamsFromQuery(query: SearchDataPageQuery) {
   const releaseTypesArray = getAsArray(query.releaseType) ?? [];
 
+  const allowedReleaseTypes = typedKeys(statisticsReleaseTypes);
   const validReleaseTypes = releaseTypesArray.filter(type =>
-    isOneOf(type, Object.keys(statisticsReleaseTypes)),
-  ) as ReleaseType[];
+    isOneOf(type, allowedReleaseTypes),
+  );
 
   return {
     page: getFirst(query.page),
