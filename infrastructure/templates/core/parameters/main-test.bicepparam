@@ -73,3 +73,5 @@ param vNetAddressRanges = {
     analyticsStoragePrivateEndpoints: '10.0.16.0/24' // Up to 251 private endpoints.
   }
 }
+
+param appGatewayGlobalWafMode = 'Prevention'
