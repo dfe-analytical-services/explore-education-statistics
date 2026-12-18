@@ -2,6 +2,7 @@
 using GovUk.Education.ExploreEducationStatistics.Admin.Options;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -14,7 +15,8 @@ public class ConfigController(
     IOptions<AppInsightsOptions> appInsightsOptions,
     IOptions<PublicAppOptions> publicAppOptions,
     IOptions<PublicDataApiOptions> publicDataApiOptions,
-    IOptions<AppOptions> appOptions
+    IOptions<AppOptions> appOptions,
+    IOptions<TenantOptions> tenantOptions
 ) : ControllerBase
 {
     [AllowAnonymous]
@@ -30,6 +32,7 @@ public class ConfigController(
             PermittedEmbedUrlDomains = EmbedBlockService.PermittedDomains,
             Oidc = oidcOptions.Value,
             EnableReleaseRollover = appOptions.Value.EnableReleaseRollover,
+            Tenant = tenantOptions.Value.Key,
         };
     }
 }
