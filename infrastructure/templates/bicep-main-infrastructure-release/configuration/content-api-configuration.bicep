@@ -8,8 +8,7 @@ type ContentApiConfig = {
 
   @description('''
   Whether to restrict the Content API App Service origin to requests routed through this environment's Azure
-  Front Door profile. Enable only after this environment's Content API custom domain has been cut over to
-  Front Door.
+  Front Door profile. Set to false until the custom domain routes through Front Door.
   ''')
   restrictOriginToFrontDoor: bool?
 }
@@ -19,7 +18,7 @@ var defaultConfig = {
     tier: 'PremiumV2'
     name: 'P1V2'
   }
-  restrictOriginToFrontDoor: false
+  restrictOriginToFrontDoor: true
 }
 
 @export()

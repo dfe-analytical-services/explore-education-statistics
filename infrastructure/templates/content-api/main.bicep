@@ -58,10 +58,9 @@ param existingStagingSlotAppSettings object = {}
 
 @description('''
 Whether to restrict this App Service origin to requests routed through this environment's Azure Front Door
-profile. Enable only after the Content API custom domain has been cut over to Front Door, as enabling it
-beforehand will reject traffic still arriving directly.
+profile. Set to false until the custom domain routes through Front Door.
 ''')
-param restrictOriginToFrontDoor bool = false
+param restrictOriginToFrontDoor bool = true
 
 @description('Specifies a set of tags with which to tag the resource in Azure.')
 param tagValues object
@@ -162,8 +161,6 @@ module appServiceModule '../common/components/app-service/app-service.bicep' = {
     autoscaleEnabled: autoscaleAppServices
     allowedOrigins: allowedOrigins
     firewallRules: frontDoorOriginFirewallRules
-    // Set 'Allow' explicitly rather than leaving it unset, as an unset value leaves any existing 'Deny' in place, so
-    // turning restrictOriginToFrontDoor off would not lift the restriction.
     ipSecurityRestrictionsDefaultAction: restrictOriginToFrontDoor ? 'Deny' : 'Allow'
     azureFileShares: analyticsEnabled ? [
       {
