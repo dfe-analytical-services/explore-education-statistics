@@ -21,6 +21,7 @@ public class ReleaseDocumentBuilder
             PublicationId = _publicationId ?? new Guid("8db69a42-ef47-441b-bed5-5e91d012194f"),
             ThemeId = _themeId ?? new Guid("498e449b-d093-43dc-959c-bc3a2c23fdfb"),
             ThemeTitle = _themeTitle ?? "Theme Title",
+            Tenant = "ees",
             Published = new DateTimeOffset(2025, 02, 21, 09, 24, 01, TimeSpan.Zero),
             PublicationTitle = _title ?? "Publication Title",
             Summary = _summary ?? "This is a summary.",

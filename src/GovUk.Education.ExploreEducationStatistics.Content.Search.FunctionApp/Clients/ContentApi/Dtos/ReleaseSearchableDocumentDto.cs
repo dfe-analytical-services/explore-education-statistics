@@ -14,6 +14,7 @@ internal record ReleaseSearchableDocumentDto
     public required DateTimeOffset Published { get; init; }
     public required Guid ThemeId { get; init; }
     public required string ThemeTitle { get; init; }
+    public string Tenant { get; init; } = "ees";
     public required string Type { get; init; }
     public required int TypeBoost { get; init; }
     public required ReleaseSearchableDocumentPublishingOrganisationDto[] PublishingOrganisations { get; init; }
@@ -29,6 +30,7 @@ internal record ReleaseSearchableDocumentDto
             PublicationId = PublicationId,
             ThemeId = ThemeId,
             ThemeTitle = ThemeTitle,
+            Tenant = Tenant,
             Summary = Summary,
             ReleaseType = Type,
             TypeBoost = TypeBoost,

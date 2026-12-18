@@ -15,6 +15,7 @@ public static class ReleaseDocumentAzureBlobMetadataKeys
     public const string PublicationSlug = "PublicationSlug";
     public const string ThemeId = "ThemeId";
     public const string ThemeTitle = "ThemeTitle";
+    public const string Tenant = "Tenant";
     public const string Published = "Published";
     public const string Summary = "Summary";
     public const string Title = "Title";
@@ -44,6 +45,7 @@ public static class ReleaseDocumentExtensions
             { ReleaseDocumentAzureBlobMetadataKeys.PublicationSlug, releaseDocument.PublicationSlug.ToBase64String() },
             { ReleaseDocumentAzureBlobMetadataKeys.ThemeId, releaseDocument.ThemeId.ToString() },
             { ReleaseDocumentAzureBlobMetadataKeys.ThemeTitle, releaseDocument.ThemeTitle.TrimAndBase64Encode() },
+            { ReleaseDocumentAzureBlobMetadataKeys.Tenant, releaseDocument.Tenant },
             {
                 ReleaseDocumentAzureBlobMetadataKeys.Published,
                 releaseDocument.Published.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")

@@ -14,6 +14,7 @@ internal record DataSetSearchableDocumentDto
     public required string Content { get; init; }
     public required Guid ThemeId { get; init; }
     public required string ThemeTitle { get; init; }
+    public string Tenant { get; init; } = "ees";
     public required Guid PublicationId { get; init; }
     public required string PublicationTitle { get; init; }
     public required string PublicationSlug { get; init; }
@@ -47,6 +48,7 @@ internal record DataSetSearchableDocumentDto
             Content = Content,
             ThemeId = ThemeId,
             ThemeTitle = ThemeTitle,
+            Tenant = Tenant,
             PublicationId = PublicationId,
             PublicationTitle = PublicationTitle,
             PublicationSlug = PublicationSlug,

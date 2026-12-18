@@ -441,6 +441,7 @@ public class ContentApiClientTests(ITestOutputHelper output)
                 "content": "This is a data set summary.",
                 "themeId": "498e449b-d093-43dc-959c-bc3a2c23fdfb",
                 "themeTitle": "Theme Title",
+                "tenant": "ees",
                 "publicationId": "8db69a42-ef47-441b-bed5-5e91d012194f",
                 "publicationTitle": "Publication Title",
                 "publicationSlug": "publication-slug",
@@ -610,6 +611,34 @@ public class ContentApiClientTests(ITestOutputHelper output)
             }
 
             [Fact]
+            public async Task DataSetWithTenant_ReturnsDataSetDocumentWithTenant()
+            {
+                var json = JsonNode.Parse(DataSetDocumentsJson)!;
+                json[0]!["tenant"] = "egs";
+
+                var sut = GetSut(HttpStatusCode.OK, json.ToJsonString());
+
+                var result = await sut.GetPublicationDataSetDocuments("publication-slug");
+
+                var expected = ExpectedDataSetDocument with { Tenant = "egs" };
+                Assert.Equal([expected], result);
+            }
+
+            [Fact]
+            public async Task DataSetWithoutTenant_ReturnsDataSetDocumentWithEesTenant()
+            {
+                // A Content API from before tenants were added doesn't send a tenant. All its content was EES.
+                var json = JsonNode.Parse(DataSetDocumentsJson)!;
+                json[0]!.AsObject().Remove("tenant");
+
+                var sut = GetSut(HttpStatusCode.OK, json.ToJsonString());
+
+                var result = await sut.GetPublicationDataSetDocuments("publication-slug");
+
+                Assert.Equal([ExpectedDataSetDocument], result);
+            }
+
+            [Fact]
             public async Task EmptyResponse_ReturnsNoDataSetDocuments()
             {
                 var sut = GetSut(HttpStatusCode.OK, "[]");
@@ -678,6 +707,7 @@ public class ContentApiClientTests(ITestOutputHelper output)
                     PublicationId = new Guid("a5dd5b19-db74-4fa3-8eed-08dec542afe3"),
                     ThemeId = new Guid("04cadfe8-acac-4203-a6d6-08dec542a06f"),
                     ThemeTitle = "Seed theme - Pupils and schools",
+                    Tenant = "ees",
                     Published = DateTimeOffset.Parse("2020-03-26T09:30:00Z"),
                     PublicationTitle = "Seed publication - Permanent & fixed-period exclusions in England",
                     Summary = "Seed publication - Permanent & fixed-period exclusions in England summary",

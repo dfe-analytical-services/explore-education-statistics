@@ -25,7 +25,7 @@ public abstract class ReleaseSearchableDocumentsServiceTests
             // Arrange
             Publication publication = _dataFixture
                 .DefaultPublication()
-                .WithTheme(_dataFixture.DefaultTheme())
+                .WithTheme(_dataFixture.DefaultTheme().WithTenant("egs"))
                 .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
             var release = publication.Releases[0];
             var releaseVersion = release.Versions[0];
@@ -103,6 +103,7 @@ public abstract class ReleaseSearchableDocumentsServiceTests
                     () => Assert.Equal(releaseVersion.PublishedDisplayDate!.Value, actual.Published),
                     () => Assert.Equal(publication.Theme.Id, actual.ThemeId),
                     () => Assert.Equal(publication.Theme.Title, actual.ThemeTitle),
+                    () => Assert.Equal("egs", actual.Tenant),
                     () => Assert.Equal(releaseVersion.Type.ToString(), actual.Type),
                     () => Assert.Equal(releaseVersion.Type.ToSearchDocumentTypeBoost(), actual.TypeBoost),
                     () =>

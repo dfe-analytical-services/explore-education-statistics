@@ -29,6 +29,8 @@ public record DataSetSearchableDocumentDto
 
     public required string ThemeTitle { get; init; }
 
+    public required string Tenant { get; init; }
+
     public required Guid PublicationId { get; init; }
 
     public required string PublicationTitle { get; init; }
@@ -91,6 +93,7 @@ public record DataSetSearchableDocumentDto
             Content = releaseFile.Summary ?? "",
             ThemeId = publication.ThemeId,
             ThemeTitle = publication.Theme.Title,
+            Tenant = publication.Theme.Tenant,
             PublicationId = publication.Id,
             PublicationTitle = publication.Title,
             PublicationSlug = publication.Slug,
