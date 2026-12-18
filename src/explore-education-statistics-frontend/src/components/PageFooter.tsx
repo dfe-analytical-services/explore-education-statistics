@@ -84,7 +84,7 @@ const PageFooter = ({ width }: Props) => {
                     to="https://accessibility-statements.education.gov.uk/statement/98"
                     rel="noopener noreferrer"
                     target="_blank"
-                    data-testid="footer--accessibility-link"
+                    testId="footer--accessibility-link"
                   >
                     Accessibility{' '}
                     <VisuallyHidden>(opens in new tab)</VisuallyHidden>
