@@ -210,3 +210,39 @@ type AppGatewayFirewallPolicyCustomRule = {
   @description('A set of match conditions that apply to this rule. They are combined with the AND operator')
   matchConditions: AppGatewayFirewallPolicyCustomRuleMatchCondition[]
 }
+
+type RuleSet = {
+  // Note, this is not an exhaustive list of values.  Please add as you need them.
+  ruleSetType: 'Microsoft_DefaultRuleSet' | 'Microsoft_BotManagerRuleSet'
+  ruleSetVersion: '2.1'
+  ruleGroups: {
+    ruleGroupName: string
+    rules: {
+      ruleId: string
+    }[]
+  }[]
+}
+
+@export()
+type AppGatewayExclusion = {
+  // Note, this is not an exhaustive list of values.  Please add as you need them.
+  matchVariable: 'RequestArgValues'
+
+  // Note, this is not an exhaustive list of values.  Please add as you need them.
+  selectorMatchOperator: 'Equals'
+
+  selector: string
+  exclusionManagedRuleSets: RuleSet[]
+}
+
+@export()
+type AppGatewayException = {
+  // Note, this is not an exhaustive list of values.  Please add as you need them.
+  matchVariable: 'RequestURI'
+
+  // Note, this is not an exhaustive list of values.  Please add as you need them.
+  valueMatchOperator: 'Contains' | 'Equals'
+
+  values: string[]
+  exceptionManagedRuleSets: RuleSet[]
+}

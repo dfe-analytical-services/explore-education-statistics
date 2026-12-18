@@ -63,6 +63,307 @@ module globalWafPolicyModule '../../../common/components/application-gateway/app
     name: resourceNames.applicationGateway.globalWafPolicy
     location: location
     mode: 'Detection'
+    exclusions: [
+      {
+        matchVariable: 'RequestArgValues'
+        selectorMatchOperator: 'Equals'
+        selector: 'searchOptions.filter'
+        exclusionManagedRuleSets: [
+          {
+            ruleSetType: 'Microsoft_DefaultRuleSet'
+            ruleSetVersion: '2.1'
+            ruleGroups: [
+              {
+                ruleGroupName: 'MS-ThreatIntel-SQLI'
+                rules: [
+                  {
+                    ruleId: '99031001'
+                  }
+                  {
+                    ruleId: '99031002'
+                  }
+                  {
+                    ruleId: '99031003'
+                  }
+                  {
+                    ruleId: '99031004'
+                  }
+                ]
+              }
+              {
+                ruleGroupName: 'SQLI'
+                rules: [
+                  {
+                    ruleId: '942100'
+                  }
+                  {
+                    ruleId: '942110'
+                  }
+                  {
+                    ruleId: '942120'
+                  }
+                  {
+                    ruleId: '942130'
+                  }
+                  {
+                    ruleId: '942140'
+                  }
+                  {
+                    ruleId: '942150'
+                  }
+                  {
+                    ruleId: '942160'
+                  }
+                  {
+                    ruleId: '942170'
+                  }
+                  {
+                    ruleId: '942180'
+                  }
+                  {
+                    ruleId: '942190'
+                  }
+                  {
+                    ruleId: '942200'
+                  }
+                  {
+                    ruleId: '942210'
+                  }
+                  {
+                    ruleId: '942220'
+                  }
+                  {
+                    ruleId: '942230'
+                  }
+                  {
+                    ruleId: '942240'
+                  }
+                  {
+                    ruleId: '942250'
+                  }
+                  {
+                    ruleId: '942260'
+                  }
+                  {
+                    ruleId: '942270'
+                  }
+                  {
+                    ruleId: '942280'
+                  }
+                  {
+                    ruleId: '942290'
+                  }
+                  {
+                    ruleId: '942300'
+                  }
+                  {
+                    ruleId: '942310'
+                  }
+                  {
+                    ruleId: '942320'
+                  }
+                  {
+                    ruleId: '942330'
+                  }
+                  {
+                    ruleId: '942340'
+                  }
+                  {
+                    ruleId: '942350'
+                  }
+                  {
+                    ruleId: '942360'
+                  }
+                  {
+                    ruleId: '942361'
+                  }
+                  {
+                    ruleId: '942370'
+                  }
+                  {
+                    ruleId: '942380'
+                  }
+                  {
+                    ruleId: '942390'
+                  }
+                  {
+                    ruleId: '942400'
+                  }
+                  {
+                    ruleId: '942410'
+                  }
+                  {
+                    ruleId: '942430'
+                  }
+                  {
+                    ruleId: '942440'
+                  }
+                  {
+                    ruleId: '942450'
+                  }
+                  {
+                    ruleId: '942470'
+                  }
+                  {
+                    ruleId: '942480'
+                  }
+                  {
+                    ruleId: '942500'
+                  }
+                  {
+                    ruleId: '942510'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+      {
+        matchVariable: 'RequestArgValues'
+        selectorMatchOperator: 'Equals'
+        selector: 'searchOptions.search'
+        exclusionManagedRuleSets: [
+          {
+            ruleSetType: 'Microsoft_DefaultRuleSet'
+            ruleSetVersion: '2.1'
+            ruleGroups: [
+              {
+                ruleGroupName: 'MS-ThreatIntel-SQLI'
+                rules: [
+                  {
+                    ruleId: '99031001'
+                  }
+                ]
+              }
+              {
+                ruleGroupName: 'SQLI'
+                rules: [
+                  {
+                    ruleId: '942110'
+                  }
+                  {
+                    ruleId: '942400'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+      {
+        matchVariable: 'RequestArgValues'
+        selectorMatchOperator: 'Equals'
+        selector: 'searchTerm'
+        exclusionManagedRuleSets: [
+          {
+            ruleSetType: 'Microsoft_DefaultRuleSet'
+            ruleSetVersion: '2.1'
+            ruleGroups: [
+              {
+                ruleGroupName: 'MS-ThreatIntel-SQLI'
+                rules: [
+                  {
+                    ruleId: '99031001'
+                  }
+                ]
+              }
+              {
+                ruleGroupName: 'SQLI'
+                rules: [
+                  {
+                    ruleId: '942110'
+                  }
+                  {
+                    ruleId: '942400'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+      {
+        matchVariable: 'RequestArgValues'
+        selectorMatchOperator: 'Equals'
+        selector: 'search'
+        exclusionManagedRuleSets: [
+          {
+            ruleSetType: 'Microsoft_DefaultRuleSet'
+            ruleSetVersion: '2.1'
+            ruleGroups: [
+              {
+                ruleGroupName: 'MS-ThreatIntel-SQLI'
+                rules: [
+                  {
+                    ruleId: '99031001'
+                  }
+                ]
+              }
+              {
+                ruleGroupName: 'SQLI'
+                rules: [
+                  {
+                    ruleId: '942110'
+                  }
+                  {
+                    ruleId: '942400'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+    exceptions: [
+      {
+        matchVariable: 'RequestURI'
+        valueMatchOperator: 'Contains'
+        values: [
+          '/confirm-subscription'
+          '/confirm-unsubscription'
+        ]
+        exceptionManagedRuleSets: [
+          {
+            ruleSetType: 'Microsoft_DefaultRuleSet'
+            ruleSetVersion: '2.1'
+            ruleGroups: [
+              {
+                ruleGroupName: 'MS-ThreatIntel-SQLI'
+                rules: [
+                  {
+                    ruleId: '99031002'
+                  }
+                ]
+              }
+              {
+                ruleGroupName: 'SQLI'
+                rules: [
+                  {
+                    ruleId: '942440'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+      {
+        matchVariable: 'RequestURI'
+        valueMatchOperator: 'Equals'
+        values: [
+          '/api/permalink'
+        ]
+        exceptionManagedRuleSets: [
+          {
+            ruleSetType: 'Microsoft_DefaultRuleSet'
+            ruleSetVersion: '2.1'
+            ruleGroups: []
+          }
+        ]
+      }
+    ]
     tagValues: tagValues
   }
 }
