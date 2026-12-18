@@ -28,9 +28,13 @@ export function disableGoogleAnalytics() {
   window[`ga-disable-${gaTrackingId}`] = true;
 }
 
-export const logPageView = () => {
+export const logPageView = (uri: string) => {
   if (initialised) {
-    ReactGA.send({ hitType: 'pageview' });
+    ReactGA.send({
+      hitType: 'pageview',
+      page: uri,
+      location: new URL(uri, window.location.origin).href,
+    });
   }
 };
 
