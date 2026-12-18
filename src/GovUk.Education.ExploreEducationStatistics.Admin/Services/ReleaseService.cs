@@ -8,6 +8,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.ViewModels;
@@ -19,6 +20,7 @@ using GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces.Cac
 using GovUk.Education.ExploreEducationStatistics.Publisher.Model;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationErrorMessages;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationUtils;
 using static GovUk.Education.ExploreEducationStatistics.Content.Model.NamingUtils;
@@ -35,7 +37,8 @@ public class ReleaseService(
     IAdminEventRaiser adminEventRaiser,
     IGuidGenerator guidGenerator,
     IOrganisationsValidator organisationsValidator,
-    IReleaseSlugValidator releaseSlugValidator
+    IReleaseSlugValidator releaseSlugValidator,
+    IOptions<TenantOptions> tenantOptions
 ) : IReleaseService
 {
     public async Task<Either<ActionResult, List<IdTitleViewModel>>> ListReleases()
@@ -44,11 +47,8 @@ public class ReleaseService(
             .CheckCanManageAllUsers()
             .OnSuccess(async () =>
                 await context
-                    .Releases.Select(r => new IdTitleViewModel
-                    {
-                        Id = r.Id,
-                        Title = $"{r.Publication.Title} - {r.Title}",
-                    })
+                    .Releases.Where(r => r.Publication.Theme.Tenant == tenantOptions.Value.Key)
+                    .Select(r => new IdTitleViewModel { Id = r.Id, Title = $"{r.Publication.Title} - {r.Title}" })
                     .ToListAsync()
             );
     }

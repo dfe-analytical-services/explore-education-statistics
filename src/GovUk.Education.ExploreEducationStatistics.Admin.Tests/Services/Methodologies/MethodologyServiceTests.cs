@@ -2828,10 +2828,59 @@ public class MethodologyServiceTests
         private readonly DataFixture _fixture = new();
 
         [Fact]
+        public async Task UserIsApproverOnOwningPublicationInOtherTenant_NotIncluded()
+        {
+            var publication = _fixture
+                .DefaultPublication()
+                .WithTheme(_fixture.DefaultTheme().WithTenant("ees"))
+                .WithContact(MockContact)
+                .Generate();
+
+            var methodology = _fixture
+                .DefaultMethodology()
+                .WithOwningPublication(publication)
+                .WithMethodologyVersions(_ =>
+                    _fixture.DefaultMethodologyVersion().WithApprovalStatus(HigherLevelReview).Generate(1)
+                )
+                .Generate();
+
+            UserPublicationRole publicationRoleForUser = _fixture
+                .DefaultUserPublicationRole()
+                .WithUser(User)
+                .WithPublication(publication)
+                .WithRole(PublicationRole.Approver);
+
+            var contentDbContextId = Guid.NewGuid().ToString();
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                await context.Methodologies.AddRangeAsync(methodology);
+                await context.Contacts.AddAsync(MockContact);
+                await context.SaveChangesAsync();
+            }
+
+            var userPublicationRoleRepository = new Mock<IUserPublicationRoleRepository>(Strict);
+            userPublicationRoleRepository.SetupQuery(ResourceRoleFilter.ActiveOnly, publicationRoleForUser);
+
+            await using (var context = InMemoryApplicationDbContext(contentDbContextId))
+            {
+                var service = SetupMethodologyService(
+                    context,
+                    userPublicationRoleRepository: userPublicationRoleRepository.Object,
+                    tenantKey: "egs"
+                );
+
+                var result = await service.ListUsersMethodologyVersionsForApproval();
+
+                Assert.Empty(result.AssertRight());
+            }
+        }
+
+        [Fact]
         public async Task UserIsApproverOnOwningPublication_Included()
         {
             var publication = _fixture
                 .DefaultPublication()
+                .WithTheme(_fixture.DefaultTheme())
                 .WithReleases(_ => [_fixture.DefaultRelease(publishedVersions: 1, year: 2020)])
                 .WithContact(MockContact)
                 .Generate();
@@ -2884,7 +2933,11 @@ public class MethodologyServiceTests
         [Fact]
         public async Task MethodologyVersionNotInHigherReview_NotIncluded()
         {
-            var publication = _fixture.DefaultPublication().WithContact(MockContact).Generate();
+            var publication = _fixture
+                .DefaultPublication()
+                .WithTheme(_fixture.DefaultTheme())
+                .WithContact(MockContact)
+                .Generate();
 
             // Generate 2 Methodologies that are not in Higher Review.
             var methodologies = _fixture
@@ -2934,7 +2987,11 @@ public class MethodologyServiceTests
         [Fact]
         public async Task UserIsApproverButOnAdoptingPublication_NotIncluded()
         {
-            var publication = _fixture.DefaultPublication().WithContact(MockContact).Generate();
+            var publication = _fixture
+                .DefaultPublication()
+                .WithTheme(_fixture.DefaultTheme())
+                .WithContact(MockContact)
+                .Generate();
 
             // Create a Methodology that has only been adopted by the User's Publication.
             var methodology = _fixture
@@ -2978,7 +3035,11 @@ public class MethodologyServiceTests
         [Fact]
         public async Task UserIsOnlyDrafterOnOwningPublication_NotIncluded()
         {
-            var publication = _fixture.DefaultPublication().WithContact(MockContact).Generate();
+            var publication = _fixture
+                .DefaultPublication()
+                .WithTheme(_fixture.DefaultTheme())
+                .WithContact(MockContact)
+                .Generate();
 
             var methodology = _fixture
                 .DefaultMethodology()
@@ -3025,7 +3086,11 @@ public class MethodologyServiceTests
             // Set up a different User as the Approver for the owning Publication.
             User otherUser = _fixture.DefaultUser();
 
-            var publication = _fixture.DefaultPublication().WithContact(MockContact).Generate();
+            var publication = _fixture
+                .DefaultPublication()
+                .WithTheme(_fixture.DefaultTheme())
+                .WithContact(MockContact)
+                .Generate();
 
             var methodology = _fixture
                 .DefaultMethodology()

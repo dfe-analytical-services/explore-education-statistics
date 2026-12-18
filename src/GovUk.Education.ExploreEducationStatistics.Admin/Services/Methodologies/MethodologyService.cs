@@ -537,6 +537,7 @@ public class MethodologyService(
                 && methodologyVersion.Methodology.Publications.Any(publicationMethodology =>
                     publicationMethodology.Owner
                     && publicationIdsWithApprovalRole.Contains(publicationMethodology.PublicationId)
+                    && publicationMethodology.Publication.Theme.Tenant == tenantOptions.Value.Key
                 )
             )
             .ToListAsync();
