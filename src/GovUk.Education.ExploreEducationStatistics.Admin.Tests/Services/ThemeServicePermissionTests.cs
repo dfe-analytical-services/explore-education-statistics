@@ -12,7 +12,6 @@ using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
-using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Model.Database;
@@ -94,7 +93,12 @@ public class ThemeServicePermissionTests
             .SetupCheck(SecurityPolicies.CanManageAllTaxonomy, false)
             .AssertForbidden(async userService =>
             {
-                var service = SetupThemeService(userService: userService.Object);
+                await using var context = DbUtils.InMemoryApplicationDbContext();
+
+                context.Add(_theme);
+                await context.SaveChangesAsync();
+
+                var service = SetupThemeService(userService: userService.Object, contentDbContext: context);
 
                 return await service.UpdateTheme(
                     _theme.Id,
@@ -156,7 +160,6 @@ public class ThemeServicePermissionTests
         ContentDbContext? contentDbContext = null,
         PublicDataDbContext? publicDataDbContext = null,
         IMapper? mapper = null,
-        PersistenceHelper<ContentDbContext>? persistenceHelper = null,
         IUserService? userService = null,
         IMethodologyService? methodologyService = null,
         IPublishingService? publishingService = null,
@@ -177,7 +180,6 @@ public class ThemeServicePermissionTests
                 publicDataDbContext: publicContext
             ),
             mapper ?? AdminMapper(),
-            persistenceHelper ?? MockPersistenceHelper<ContentDbContext, Theme>(_theme.Id, _theme).Object,
             userService ?? AlwaysTrueUserService().Object,
             methodologyService ?? Mock.Of<IMethodologyService>(Strict),
             publishingService ?? Mock.Of<IPublishingService>(Strict),

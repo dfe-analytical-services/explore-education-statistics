@@ -6,8 +6,10 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Cache;
 using GovUk.Education.ExploreEducationStatistics.Admin.Tests.MockBuilders;
 using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
+using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Fixtures;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
@@ -104,7 +106,8 @@ public class ReleaseServicePermissionTests
             adminEventRaiser: new AdminEventRaiserMockBuilder().Build(),
             guidGenerator: new SequentialGuidGenerator(),
             organisationsValidator: new OrganisationsValidatorMockBuilder().Build(),
-            releaseSlugValidator: releaseSlugValidator ?? Mock.Of<IReleaseSlugValidator>()
+            releaseSlugValidator: releaseSlugValidator ?? Mock.Of<IReleaseSlugValidator>(),
+            tenantOptions: new TenantOptions().ToOptionsWrapper()
         );
     }
 }

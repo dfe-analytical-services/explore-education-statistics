@@ -7,10 +7,10 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Metho
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
+using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
-using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Queries;
@@ -30,7 +30,6 @@ public class ThemeService(
     ContentDbContext contentDbContext,
     IDataSetVersionRepository dataSetVersionRepository,
     IMapper mapper,
-    IPersistenceHelper<ContentDbContext> persistenceHelper,
     IUserService userService,
     IMethodologyService methodologyService,
     IPublishingService publishingService,
@@ -43,6 +42,8 @@ public class ThemeService(
 ) : IThemeService
 {
     private readonly bool _themeDeletionAllowed = appOptions.Value.EnableThemeDeletion;
+
+    private readonly string _tenant = tenantOptions.Value.Key;
 
     public async Task<Either<ActionResult, ThemeViewModel>> CreateTheme(ThemeSaveViewModel created)
     {
@@ -61,7 +62,7 @@ public class ThemeService(
                         Slug = created.Slug,
                         Summary = created.Summary,
                         Title = created.Title,
-                        Tenant = tenantOptions.Value.Key,
+                        Tenant = _tenant,
                     }
                 );
 
@@ -75,8 +76,7 @@ public class ThemeService(
 
     public async Task<Either<ActionResult, ThemeViewModel>> UpdateTheme(Guid id, ThemeSaveViewModel updated)
     {
-        return await persistenceHelper
-            .CheckEntityExists<Theme>(id)
+        return await CheckThemeExists(id)
             .OnSuccessDo(userService.CheckCanManageAllTaxonomy)
             .OnSuccess(async theme =>
             {
@@ -103,7 +103,7 @@ public class ThemeService(
     {
         return await userService
             .CheckCanManageAllTaxonomy()
-            .OnSuccess(() => persistenceHelper.CheckEntityExists<Theme>(id))
+            .OnSuccess(() => CheckThemeExists(id))
             .OnSuccess(mapper.Map<ThemeViewModel>);
     }
 
@@ -114,7 +114,9 @@ public class ThemeService(
             .OnSuccess(async _ =>
                 await userService
                     .CheckCanManageAllTaxonomy()
-                    .OnSuccess(async () => await contentDbContext.Themes.ToListAsync())
+                    .OnSuccess(async () =>
+                        await contentDbContext.Themes.Where(theme => theme.Tenant == _tenant).ToListAsync()
+                    )
                     .OrElse(GetUserThemes)
             )
             .OnSuccess(list => list.Select(mapper.Map<ThemeViewModel>).OrderBy(theme => theme.Title).ToList());
@@ -322,6 +324,14 @@ public class ThemeService(
         return await Task.FromResult(Unit.Instance);
     }
 
+    /// <summary>
+    /// Finds a theme by id, treating another tenant's theme as not found.
+    /// </summary>
+    private Task<Either<ActionResult, Theme>> CheckThemeExists(Guid id)
+    {
+        return contentDbContext.Themes.SingleOrNotFoundAsync(theme => theme.Id == id && theme.Tenant == _tenant);
+    }
+
     private async Task<List<Theme>> GetUserThemes()
     {
         var userId = userService.GetUserId();
@@ -332,6 +342,7 @@ public class ThemeService(
             .WhereForUser(userId)
             .WhereRolesIn([PublicationRole.Drafter, PublicationRole.Approver])
             .Select(upr => upr.Publication.Theme)
+            .Where(theme => theme.Tenant == _tenant)
             .Distinct()
             .ToListAsync();
     }

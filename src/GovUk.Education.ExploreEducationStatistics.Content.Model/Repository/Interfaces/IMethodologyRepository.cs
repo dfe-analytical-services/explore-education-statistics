@@ -9,5 +9,8 @@ public interface IMethodologyRepository
 
     Task<List<Guid>> GetAllPublicationIds(Guid methodologyId);
 
-    Task<List<Methodology>> GetPublishedMethodologiesUnrelatedToPublication(Guid publicationId);
+    /// <summary>
+    /// Published methodologies not linked to the publication, whose owning publication belongs to the tenant.
+    /// </summary>
+    Task<List<Methodology>> GetPublishedMethodologiesUnrelatedToPublication(Guid publicationId, string tenant);
 }

@@ -164,7 +164,8 @@ public class MethodologyRepositoryTests
     [Fact]
     public async Task GetPublishedMethodologiesUnrelatedToPublication()
     {
-        var publication = new Publication();
+        var theme = new Theme { Tenant = "ees" };
+        var publication = new Publication { Theme = theme };
 
         var methodologyOwnedByThisPublication = new Methodology
         {
@@ -172,7 +173,11 @@ public class MethodologyRepositoryTests
             Publications = new List<PublicationMethodology>
             {
                 new() { Publication = publication, Owner = true },
-                new() { Publication = new Publication(), Owner = false },
+                new()
+                {
+                    Publication = new Publication { Theme = theme },
+                    Owner = false,
+                },
             },
         };
 
@@ -181,7 +186,11 @@ public class MethodologyRepositoryTests
             LatestPublishedVersionId = Guid.NewGuid(),
             Publications = new List<PublicationMethodology>
             {
-                new() { Publication = new Publication(), Owner = true },
+                new()
+                {
+                    Publication = new Publication { Theme = theme },
+                    Owner = true,
+                },
                 new() { Publication = publication, Owner = false },
             },
         };
@@ -191,8 +200,16 @@ public class MethodologyRepositoryTests
             LatestPublishedVersionId = null,
             Publications = new List<PublicationMethodology>
             {
-                new() { Publication = new Publication(), Owner = true },
-                new() { Publication = new Publication(), Owner = false },
+                new()
+                {
+                    Publication = new Publication { Theme = theme },
+                    Owner = true,
+                },
+                new()
+                {
+                    Publication = new Publication { Theme = theme },
+                    Owner = false,
+                },
             },
         };
 
@@ -201,8 +218,16 @@ public class MethodologyRepositoryTests
             LatestPublishedVersionId = Guid.NewGuid(),
             Publications = new List<PublicationMethodology>
             {
-                new() { Publication = new Publication(), Owner = true },
-                new() { Publication = new Publication(), Owner = false },
+                new()
+                {
+                    Publication = new Publication { Theme = theme },
+                    Owner = true,
+                },
+                new()
+                {
+                    Publication = new Publication { Theme = theme },
+                    Owner = false,
+                },
             },
         };
 
@@ -225,10 +250,77 @@ public class MethodologyRepositoryTests
         {
             var service = BuildMethodologyRepository(contentDbContext);
 
-            var result = await service.GetPublishedMethodologiesUnrelatedToPublication(publication.Id);
+            var result = await service.GetPublishedMethodologiesUnrelatedToPublication(publication.Id, "ees");
 
             Assert.Single(result);
             Assert.Equal(methodologyUnrelatedToThisPublication.Id, result[0].Id);
+        }
+    }
+
+    [Fact]
+    public async Task GetPublishedMethodologiesUnrelatedToPublication_FiltersByOwningPublicationTenant()
+    {
+        var eesTheme = new Theme { Tenant = "ees" };
+        var egsTheme = new Theme { Tenant = "egs" };
+        var publication = new Publication { Theme = eesTheme };
+
+        var methodologyOwnedByThisTenant = new Methodology
+        {
+            LatestPublishedVersionId = Guid.NewGuid(),
+            Publications = new List<PublicationMethodology>
+            {
+                new()
+                {
+                    Publication = new Publication { Theme = eesTheme },
+                    Owner = true,
+                },
+                new()
+                {
+                    Publication = new Publication { Theme = egsTheme },
+                    Owner = false,
+                },
+            },
+        };
+
+        var methodologyOwnedByAnotherTenant = new Methodology
+        {
+            LatestPublishedVersionId = Guid.NewGuid(),
+            Publications = new List<PublicationMethodology>
+            {
+                new()
+                {
+                    Publication = new Publication { Theme = egsTheme },
+                    Owner = true,
+                },
+                new()
+                {
+                    Publication = new Publication { Theme = eesTheme },
+                    Owner = false,
+                },
+            },
+        };
+
+        var contentDbContextId = Guid.NewGuid().ToString();
+
+        await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+        {
+            await contentDbContext.Publications.AddAsync(publication);
+            await contentDbContext.Methodologies.AddRangeAsync(
+                methodologyOwnedByThisTenant,
+                methodologyOwnedByAnotherTenant
+            );
+
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        await using (var contentDbContext = InMemoryContentDbContext(contentDbContextId))
+        {
+            var service = BuildMethodologyRepository(contentDbContext);
+
+            var result = await service.GetPublishedMethodologiesUnrelatedToPublication(publication.Id, "ees");
+
+            Assert.Single(result);
+            Assert.Equal(methodologyOwnedByThisTenant.Id, result[0].Id);
         }
     }
 

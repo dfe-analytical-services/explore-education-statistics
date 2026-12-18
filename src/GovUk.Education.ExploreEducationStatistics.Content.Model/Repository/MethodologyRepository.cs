@@ -43,13 +43,17 @@ public class MethodologyRepository : IMethodologyRepository
             .ToListAsync();
     }
 
-    public async Task<List<Methodology>> GetPublishedMethodologiesUnrelatedToPublication(Guid publicationId)
+    public async Task<List<Methodology>> GetPublishedMethodologiesUnrelatedToPublication(
+        Guid publicationId,
+        string tenant
+    )
     {
         return await _contentDbContext
             .Methodologies.Include(m => m.Publications)
             .Where(m =>
                 m.Publications.All(pm => pm.PublicationId != publicationId) && m.LatestPublishedVersionId != null
             )
+            .Where(m => m.Publications.Any(pm => pm.Owner && pm.Publication.Theme.Tenant == tenant))
             .ToListAsync();
     }
 }
