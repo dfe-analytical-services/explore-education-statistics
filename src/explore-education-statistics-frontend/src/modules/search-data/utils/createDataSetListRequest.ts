@@ -1,68 +1,49 @@
-import { odata } from '@azure/search-documents';
-import {
-  releaseTypes as statisticsReleaseTypes,
-  ReleaseType,
-} from '@common/services/types/releaseType';
+import { releaseTypes as statisticsReleaseTypes } from '@common/services/types/releaseType';
 import getAsArray from '@common/utils/getAsArray';
 import getFirst from '@common/utils/getFirst';
-import locationLevelsMap, {
-  GeographicLevelCode,
-} from '@common/utils/locationLevelsMap';
+import { geographicLevelCodesMap } from '@common/utils/locationLevelsMap';
 import parseNumber from '@common/utils/number/parseNumber';
+import typedKeys from '@common/utils/object/typedKeys';
 import isOneOf from '@common/utils/type-guards/isOneOf';
-import {
-  SearchDataSortOption,
-  searchDataSortOptions,
-} from '@frontend/modules/search-data/utils/searchDataSortOptions';
+import { searchDataSortOptions } from '@frontend/modules/search-data/utils/searchDataSortOptions';
 import { SearchDataPageQuery } from '@frontend/modules/search-data/SearchDataPage';
 import { AzureDataSetListRequest } from '@frontend/services/azureDataSetService';
-import { AzureOrderByParam } from '@frontend/services/azurePublicationService';
 import { DataSetType } from '@frontend/services/dataSetFileService';
-import omitBy from 'lodash/omitBy';
 
+/**
+ * Create the raw search params sent to the data set search API routes.
+ * The OData filter is built from these server-side, in the API routes.
+ */
 export function createDataSetSuggestRequest(
   query: SearchDataPageQuery,
   searchTerm: string,
 ): AzureDataSetListRequest {
-  const {
-    dataSetType,
-    geographicLevels,
-    latestOnly,
-    organisationIds,
-    publicationIds,
-    releaseTypes,
-    releaseVersionId,
-    sortBy,
-    themeIds,
-  } = getParamsFromQuery(query);
-
-  const orderBy = getSortParam(sortBy);
-
-  const filter = buildODataFilter({
-    dataSetType,
-    geographicLevels,
-    latestOnly,
-    organisationIds,
-    publicationIds,
-    releaseTypes,
-    releaseVersionId,
-    themeIds,
-  });
-
-  return omitBy(
-    {
-      filter,
-      page: parseNumber(query.page) ?? 1,
-      search: searchTerm,
-      orderBy,
-    },
-    value => typeof value === 'undefined',
-  );
+  return {
+    ...getFilterParamsFromQuery(query),
+    page: parseNumber(query.page) ?? 1,
+    search: searchTerm,
+  };
 }
 
 export default function createDataSetListRequest(
   query: SearchDataPageQuery,
 ): AzureDataSetListRequest {
+  const { search: searchParam } = getParamsFromQuery(query);
+
+  const minSearchCharacters = 3;
+  const search =
+    searchParam && searchParam.length >= minSearchCharacters ? searchParam : '';
+
+  return {
+    ...getFilterParamsFromQuery(query),
+    page: parseNumber(query.page) ?? 1,
+    search,
+  };
+}
+
+function getFilterParamsFromQuery(
+  query: SearchDataPageQuery,
+): Omit<AzureDataSetListRequest, 'page' | 'pageSize' | 'search'> {
   const {
     dataSetType,
     geographicLevels,
@@ -71,14 +52,11 @@ export default function createDataSetListRequest(
     publicationIds,
     releaseTypes,
     releaseVersionId,
-    search: searchParam,
     sortBy,
     themeIds,
   } = getParamsFromQuery(query);
 
-  const orderBy = getSortParam(sortBy);
-
-  const filter = buildODataFilter({
+  return {
     dataSetType,
     geographicLevels,
     latestOnly,
@@ -86,132 +64,25 @@ export default function createDataSetListRequest(
     publicationIds,
     releaseTypes,
     releaseVersionId,
+    sortBy,
     themeIds,
-  });
-
-  const minSearchCharacters = 3;
-  const search =
-    searchParam && searchParam.length >= minSearchCharacters ? searchParam : '';
-
-  return omitBy(
-    {
-      filter,
-      page: parseNumber(query.page) ?? 1,
-      search,
-      orderBy,
-    },
-    value => typeof value === 'undefined',
-  );
-}
-
-interface SearchFilters {
-  geographicLevels?: string[];
-  dataSetType: string;
-  latestOnly?: boolean;
-  organisationIds?: string[];
-  publicationIds?: string[];
-  releaseTypes?: string[];
-  releaseVersionId?: string;
-  themeIds?: string[];
-}
-
-function buildODataFilter(filters: SearchFilters): string | undefined {
-  const conditions: string[] = [];
-  const themeAndPubConditions: string[] = [];
-
-  // Filtering by a specific release version should return its data sets
-  // even if it isn't the latest release or its publication has been superseded.
-  const isFilteredByRelease = !!filters.releaseVersionId;
-
-  if (filters.releaseVersionId) {
-    conditions.push(odata`releaseVersionId eq ${filters.releaseVersionId}`);
-  }
-
-  if (filters.themeIds?.length) {
-    const joined = filters.themeIds.join('|');
-    themeAndPubConditions.push(odata`search.in(themeId, ${joined}, '|')`);
-  }
-
-  if (filters.publicationIds?.length) {
-    const joined = filters.publicationIds.join('|');
-    themeAndPubConditions.push(odata`search.in(publicationId, ${joined}, '|')`);
-  }
-
-  if (themeAndPubConditions.length > 0) {
-    // If both theme and publication ids, we want to match either, so join them with 'or' and wrap in parentheses.
-    // If only one exists, just use it as is.
-    const combinedGroup =
-      themeAndPubConditions.length > 1
-        ? `(${themeAndPubConditions.join(' or ')})`
-        : themeAndPubConditions[0];
-
-    conditions.push(combinedGroup);
-  } else if (!isFilteredByRelease) {
-    // If no publication or theme ids are provided, only include non-superseded data sets.
-    conditions.push(odata`isSuperseded eq false`);
-  }
-
-  if (filters.organisationIds?.length) {
-    const joined = filters.organisationIds.join('|');
-    conditions.push(
-      odata`publishingOrganisationIds/any(g: search.in(g, ${joined}, '|'))`,
-    );
-  }
-
-  if (filters.releaseTypes?.length) {
-    const joined = filters.releaseTypes.join('|');
-    conditions.push(odata`search.in(releaseType, ${joined}, '|')`);
-  }
-
-  if (filters.geographicLevels?.length) {
-    const joined = filters.geographicLevels.join('|');
-    conditions.push(
-      odata`geographicLevelDetails/any(g: search.in(g/code, ${joined}, '|'))`,
-    );
-  }
-
-  if (filters.latestOnly && !isFilteredByRelease) {
-    conditions.push(odata`latestData eq true`);
-  }
-
-  if (filters.dataSetType === 'api') {
-    // conditions.push(odata`api eq ${filters.hasApiDataSet}`);
-    // "ne" stands for "not equal".
-    conditions.push(`api/id ne null and api/id ne ''`);
-  }
-
-  // Combine everything or return undefined if no filters were provided
-  return conditions.length > 0 ? conditions.join(' and ') : undefined;
-}
-
-function getSortParam(sortBy: SearchDataSortOption): AzureOrderByParam {
-  switch (sortBy) {
-    case 'relevance':
-      return undefined;
-    case 'title':
-      return 'title asc, published desc';
-    case 'oldest':
-      return 'published asc, title asc';
-    default:
-      return 'published desc, title asc';
-  }
+  };
 }
 
 export function getParamsFromQuery(query: SearchDataPageQuery) {
   const releaseTypesArray = getAsArray(query.releaseType) ?? [];
 
+  const allowedReleaseTypes = typedKeys(statisticsReleaseTypes);
   const validReleaseTypes = releaseTypesArray.filter(type =>
-    isOneOf(type, Object.keys(statisticsReleaseTypes)),
-  ) as ReleaseType[];
+    isOneOf(type, allowedReleaseTypes),
+  );
 
   const geographicLevelsArray = getAsArray(query.geographicLevel) ?? [];
 
+  const allowedGeographicLevels = typedKeys(geographicLevelCodesMap);
   const validGeographicLevels = geographicLevelsArray.filter(type =>
-    isOneOf(
-      type,
-      Object.values(locationLevelsMap).map(level => level.code),
-    ),
-  ) as GeographicLevelCode[];
+    isOneOf(type, allowedGeographicLevels),
+  );
 
   return {
     dataSetType: query.dataSetType === 'api' ? 'api' : ('all' as DataSetType),

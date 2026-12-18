@@ -4,21 +4,6 @@ import createStatisticalReleasesListRequest, {
   getParamsFromQuery,
 } from '../createStatisticalReleasesListRequest';
 
-jest.mock('@azure/search-documents', () => ({
-  SearchClient: jest.fn(),
-  AzureKeyCredential: jest.fn(),
-  odata: (strings: TemplateStringsArray, ...values: unknown[]) => {
-    let result = '';
-    strings.forEach((str, i) => {
-      result += str;
-      if (i < values.length) {
-        result += `'${values[i]}'`;
-      }
-    });
-    return result;
-  },
-}));
-
 describe('createStatisticalReleasesListRequest', () => {
   test('returns minimal request with default values when no filters', () => {
     const testQuery: SearchDataPageQuery = {};
@@ -28,46 +13,53 @@ describe('createStatisticalReleasesListRequest', () => {
     expect(result).toEqual({
       page: 1,
       search: '',
-      orderBy: 'published desc, title asc',
+      sortBy: 'newest',
     });
   });
 
-  test('includes organisation filter when single organisationId provided', () => {
-    const testQuery: SearchDataPageQuery = {
-      organisationId: 'organisation-1',
-    };
-
-    const result = createStatisticalReleasesListRequest(testQuery);
-
-    expect(result.filter).toBe(
-      "publishingOrganisationIds/any(g: search.in(g, 'organisation-1', '|'))",
-    );
-  });
-
-  test('includes organisation filter when multiple organisationIds provided', () => {
-    const testQuery: SearchDataPageQuery = {
-      organisationId: ['organisation-1', 'organisation-2'],
-    };
-
-    const result = createStatisticalReleasesListRequest(testQuery);
-
-    expect(result.filter).toBe(
-      "publishingOrganisationIds/any(g: search.in(g, 'organisation-1|organisation-2', '|'))",
-    );
-  });
-
-  test('combines organisationId, releaseType and themeId filters', () => {
+  test('returns raw filter params without an OData filter', () => {
     const testQuery: SearchDataPageQuery = {
       organisationId: 'organisation-1',
       releaseType: 'AccreditedOfficialStatistics',
       themeId: ['theme-1', 'theme-2'],
+      sortBy: 'title',
+      page: 2,
+      search: 'test search',
     };
 
     const result = createStatisticalReleasesListRequest(testQuery);
 
-    expect(result.filter).toBe(
-      "publishingOrganisationIds/any(g: search.in(g, 'organisation-1', '|')) and search.in(releaseType, 'AccreditedOfficialStatistics', '|') and search.in(themeId, 'theme-1|theme-2', '|')",
-    );
+    expect(result).toEqual({
+      organisationIds: ['organisation-1'],
+      page: 2,
+      releaseTypes: ['AccreditedOfficialStatistics'],
+      search: 'test search',
+      sortBy: 'title',
+      themeIds: ['theme-1', 'theme-2'],
+    });
+    expect(result).not.toHaveProperty('filter');
+    expect(result).not.toHaveProperty('orderBy');
+  });
+
+  test('excludes invalid release types', () => {
+    const testQuery: SearchDataPageQuery = {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      releaseType: 'InvalidType' as any,
+    };
+
+    const result = createStatisticalReleasesListRequest(testQuery);
+
+    expect(result.releaseTypes).toBeUndefined();
+  });
+
+  test('excludes search when search term is less than 3 characters', () => {
+    const testQuery: SearchDataPageQuery = {
+      search: 'ab',
+    };
+
+    const result = createStatisticalReleasesListRequest(testQuery);
+
+    expect(result.search).toBe('');
   });
 });
 
@@ -83,11 +75,10 @@ describe('createStatisticalReleasesSuggestRequest', () => {
     );
 
     expect(result).toEqual({
+      organisationIds: ['organisation-1'],
       page: 1,
       search: 'test search',
-      orderBy: 'published desc, title asc',
-      filter:
-        "publishingOrganisationIds/any(g: search.in(g, 'organisation-1', '|'))",
+      sortBy: 'newest',
     });
   });
 });
