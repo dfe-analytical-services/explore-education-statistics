@@ -170,7 +170,7 @@ Confirm the new draft version requires manual mapping
 
     user waits until h3 is visible    Draft version tasks
     user waits until parent contains element    testid:map-locations-task    link:Map locations
-    user waits until parent contains element    id:map-locations-task-status    text:Incomplete
+    user waits until parent contains element    id:map-locations-task-status    text:Action required
 
 Switch to the Standard User and navigate to release 2
     user switches to analyst1 browser

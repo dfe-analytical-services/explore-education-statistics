@@ -1,0 +1,6 @@
+@use '~govuk-frontend/dist/govuk/base' as *;
+
+// Space out expanded lists so wrapped labels stay readable.
+.expanded > li {
+  margin-bottom: govuk-spacing(2);
+}
