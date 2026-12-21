@@ -1,5 +1,6 @@
 import { ResourceNames } from '../../../common/resource-names.bicep'
 import { VNetAddressRanges, VNetSubnets } from 'types.bicep'
+import { NetworkSecurityGroupRule } from '../../../common/components/virtual-network/types.bicep'
 
 @description('Names of the VNet and its subnets.')
 param vnetNames ResourceNames.vnet
@@ -270,9 +271,127 @@ var privateEndpointsSubnetDefinitions = sharedPrivateEndpointsRange != null
       }
     ]
 
-var subnets = deploySubnets
-  ? concat(subnetDefinitions, privateEndpointsSubnetDefinitions, publicSiteSubnetDefinitions)
-  : null
+// See if there are NSG names available for this deploy (there will be in ELZ but not in legacy).
+var networkSecurityGroupNames = vnetNames.?networkSecurityGroups
+
+// App Gateway v2 won't deploy into a subnet whose NSG blocks its management ports from GatewayManager. It also needs
+// its listener port open to the internet, as its frontend is public. Azure's default rules already allow traffic from
+// Azure's load balancer.
+var applicationGatewaySecurityRules NetworkSecurityGroupRule[] = [
+  {
+    name: 'allow-gatewaymanager-inbound'
+    description: 'App Gateway v2 infrastructure ports, used by Azure to manage the gateway.'
+    priority: 100
+    direction: 'Inbound'
+    access: 'Allow'
+    protocol: 'Tcp'
+    sourceAddressPrefix: 'GatewayManager'
+    sourcePortRange: '*'
+    destinationAddressPrefix: '*'
+    destinationPortRange: '65200-65535'
+  }
+  {
+    name: 'allow-https-inbound'
+    description: 'HTTPS to the App Gateway\'s public listeners.'
+    priority: 110
+    direction: 'Inbound'
+    access: 'Allow'
+    protocol: 'Tcp'
+    sourceAddressPrefix: 'Internet'
+    sourcePortRange: '*'
+    destinationAddressPrefix: '*'
+    destinationPortRange: '443'
+  }
+]
+
+// We are creating one NSG per subnet. Apart from the App Gateway's, they only have Azure's default rules so far.
+var networkSecurityGroupDefinitions = networkSecurityGroupNames == null
+  ? []
+  : [
+      {
+        name: networkSecurityGroupNames!.applicationGateway
+        subnetName: applicationGatewaySubnetName
+        securityRules: applicationGatewaySecurityRules
+      }
+      { name: networkSecurityGroupNames!.admin, subnetName: adminSubnetName, securityRules: [] }
+      { name: networkSecurityGroupNames!.contentApi, subnetName: contentSubnetName, securityRules: [] }
+      { name: networkSecurityGroupNames!.dataApi, subnetName: dataSubnetName, securityRules: [] }
+      { name: networkSecurityGroupNames!.importer, subnetName: importerSubnetName, securityRules: [] }
+      { name: networkSecurityGroupNames!.notifier, subnetName: notifySubnetName, securityRules: [] }
+      { name: networkSecurityGroupNames!.publisher, subnetName: publisherSubnetName, securityRules: [] }
+      {
+        name: networkSecurityGroupNames!.privateEndpoints
+        subnetName: vnetNames.subnets.privateEndpoints!
+        securityRules: []
+      }
+      { name: networkSecurityGroupNames!.publicSite, subnetName: publicSiteSubnetName!, securityRules: [] }
+      {
+        name: networkSecurityGroupNames!.screenerFunctionApp
+        subnetName: screenerFunctionAppSubnetName
+        securityRules: []
+      }
+      {
+        name: networkSecurityGroupNames!.publicApiDataProcessor
+        subnetName: publicApiDataProcessorSubnetName
+        securityRules: []
+      }
+      {
+        name: networkSecurityGroupNames!.containerAppEnvironment
+        subnetName: containerAppEnvironmentSubnetName
+        securityRules: []
+      }
+      {
+        name: networkSecurityGroupNames!.nlSearchFunctionApp
+        subnetName: nlSearchFunctionAppSubnetName
+        securityRules: []
+      }
+      {
+        name: networkSecurityGroupNames!.searchDocsFunctionApp
+        subnetName: searchDocsFunctionAppSubnetName
+        securityRules: []
+      }
+      {
+        name: networkSecurityGroupNames!.analyticsFunctionApp
+        subnetName: analyticsFunctionAppSubnetName
+        securityRules: []
+      }
+    ]
+
+var networkSecurityGroupsBySubnetName = toObject(networkSecurityGroupDefinitions, nsg => nsg.subnetName)
+
+// Attaches each subnet's NSG, if it has one. The NSGs are in this deployment's resource group, which may not be the
+// VNet's, so the subnets name them by their full resource IDs.
+var subnetDefinitionsWithNetworkSecurityGroups = map(
+  concat(subnetDefinitions, privateEndpointsSubnetDefinitions, publicSiteSubnetDefinitions),
+  subnet => contains(networkSecurityGroupsBySubnetName, subnet.name)
+    ? {
+        name: subnet.name
+        properties: {
+          ...subnet.properties
+          networkSecurityGroup: {
+            id: resourceId(
+              'Microsoft.Network/networkSecurityGroups',
+              networkSecurityGroupsBySubnetName[subnet.name].name
+            )
+          }
+        }
+      }
+    : subnet
+)
+
+var subnets = deploySubnets ? subnetDefinitionsWithNetworkSecurityGroups : null
+
+// The NSGs are deployed even when the subnets aren't, so their rules can be changed without redeploying the subnets.
+module networkSecurityGroupModules '../../../common/components/virtual-network/network-security-group.bicep' = [
+  for nsg in networkSecurityGroupDefinitions: {
+    name: '${nsg.name}ModuleDeploy'
+    params: {
+      name: nsg.name
+      securityRules: nsg.securityRules
+      tagValues: tagValues
+    }
+  }
+]
 
 module vNetModule '../../../common/components/virtual-network/virtual-network.bicep' = if (createVNet) {
   name: '${vNetName}ModuleDeploy'
@@ -282,6 +401,9 @@ module vNetModule '../../../common/components/virtual-network/virtual-network.bi
     subnets: subnets
     tagValues: tagValues
   }
+  dependsOn: [
+    networkSecurityGroupModules
+  ]
 }
 
 // Adds our subnets to a VNet that someone else owns. The ELZ VNet is created by the platform team in their core
@@ -295,6 +417,9 @@ module externalVNetSubnetModules '../../../common/components/virtual-network/sub
       vNetName: vNetName
       config: subnet
     }
+    dependsOn: [
+      networkSecurityGroupModules
+    ]
   }
 ]
 

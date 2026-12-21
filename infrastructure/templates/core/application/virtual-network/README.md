@@ -100,3 +100,27 @@ plans, but our caps are low enough to allow for smaller subnets.
 In the event that we do need to scale up or down a part of the service whereby doubling its current instances would not be allowed
 by the size of the subnet, we would firstly need to *scale in* the resource, then scale up or down (causing the instance count to
 double temporarily), and then scale out again when the plan has completed scaling up or down.
+
+### Network security groups
+
+The ELZ rejects a subnet without a network security group (NSG), so each ELZ subnet has its own, named
+`{environment}nsg-uks-{subnet purpose}`, such as `{environment}nsg-uks-admin`. The NSG names are in
+`resourceNames.vnet.networkSecurityGroups`, which only the ELZ names set, as legacy subnets have no NSGs.
+
+The NSGs are in our own resource group rather than the VNet's, which in the ELZ lives in the core resource group
+that the platform team control. The pipeline creates them even when it's not deploying the subnets (the deploySubnets
+flag), so their rules can change without redeploying the subnets. It then attaches each one when it adds the subnet
+to the VNet.
+
+For now, every NSG has only Azure's default rules, except the App Gateway's. The default rules:
+
+- allow inbound traffic from within the VNet and from Azure's load balancer, and deny all other inbound traffic;
+- allow all outbound traffic.
+
+The App Gateway's NSG also allows:
+
+- `GatewayManager` on TCP 65200 to 65535, which App Gateway v2 needs before it will deploy;
+- the internet on TCP 443, its only listener port, as its frontend is public.
+
+The NSG on `snet-uks-pep` has no effect on private endpoints until the subnet's `privateEndpointNetworkPolicies` is
+turned on.

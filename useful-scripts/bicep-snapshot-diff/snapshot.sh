@@ -11,10 +11,13 @@
 #   environment          dev (default), test, preprod or prod.
 #   variant              legacy (default) or elz.
 #
+# Set SNAPSHOT_SUBSCRIPTION to use a particular resource name prefix (the pipelines' "subscription" variable) rather
+# than the default for the environment and variant. See the README.
+#
 set -euo pipefail
 
 if [ $# -lt 3 ]; then
-  sed -n '2,15p' "$0"
+  sed -n '2,18p' "$0"
   exit 1
 fi
 
@@ -41,6 +44,25 @@ if [ "$variant" == "elz" ]; then
 else
   paramSubDir=parameters
 fi
+
+# The prefix for resource names, which the pipelines pass to every template as "subscription" (and to the app settings
+# templates as "environmentIdentifier") from the environment's variable group. Legacy uses the real prefixes. ELZ uses
+# placeholders of the same length, to keep the real ELZ prefixes out of the repo.
+case "$variant-$environment" in
+  legacy-dev) defaultSubscription=s101d01 ;;
+  legacy-test) defaultSubscription=s101t01 ;;
+  legacy-preprod) defaultSubscription=s101p02 ;;
+  legacy-prod) defaultSubscription=s101p01 ;;
+  elz-dev) defaultSubscription=s000d01 ;;
+  elz-test) defaultSubscription=s000t01 ;;
+  elz-preprod) defaultSubscription=s000p02 ;;
+  elz-prod) defaultSubscription=s000p01 ;;
+  *)
+    echo "Unknown environment or variant: $environment $variant." >&2
+    exit 1
+    ;;
+esac
+subscription=${SNAPSHOT_SUBSCRIPTION:-$defaultSubscription}
 
 # Exports the infrastructure folder of a ref (or of the working tree, including untracked files) into a directory.
 export_tree() {
@@ -69,6 +91,10 @@ snapshot_param_file() {
   local input
   input="$(dirname "$source")/snapshot-input.bicepparam"
   cp "$source" "$input"
+  # A placeholder would otherwise run on from the file's last line if the file doesn't end with a newline.
+  if [ -n "$(tail -c 1 "$input")" ]; then
+    echo >> "$input"
+  fi
 
   local placeholder name
   for placeholder in "$@"; do
@@ -81,7 +107,8 @@ snapshot_param_file() {
   echo "  ${source#"$treeRoot"/}"
   # sed rather than "grep -v", which fails when it has no lines to print. With pipefail, a failed snapshot fails the
   # pipeline, so it's recorded and reported at the end rather than silently missing from the comparison.
-  if ! az bicep snapshot --file "$input" --only-show-errors 2>&1 | sed '/^WARNING/d' | cut -c1-300 | sed 's/^/    /'; then
+  if ! az bicep snapshot --file "$input" "${deploymentScope[@]}" --only-show-errors 2>&1 \
+    | sed '/^WARNING/d' | cut -c1-300 | sed 's/^/    /'; then
     echo "    SNAPSHOT FAILED"
     failedSnapshots+=("${source#"$outDir"/}")
   fi
@@ -89,9 +116,24 @@ snapshot_param_file() {
 
 failedSnapshots=()
 
+# Every template is deployed to a resource group, so give the snapshots a placeholder one, the same on both sides.
+# Without it, resourceGroup() and subscription() are unknown and stay as expressions, and values that a template works
+# out from them and passes to a module in another resource group show that module's resource group instead. See the
+# README.
+deploymentScope=(
+  --resource-group snapshot-rg
+  --subscription-id 00000000-0000-0000-0000-000000000000
+  --location uksouth
+)
+
 # Placeholders for parameters that the pipelines pass in rather than setting in the param files. If a snapshot fails
 # with a missing parameter, add a placeholder for it here.
+templatePlaceholders=(
+  "param subscription = '$subscription'"
+)
+
 mainInfrastructurePlaceholders=(
+  "${templatePlaceholders[@]}"
   "param environmentPipelineVariables = { maintenanceIpRanges: [{ name: 'maintenance', cidr: '10.0.0.1/32' }] }"
   "param adminProdAppSettings = { ExistingSetting: 'prod' }"
   "param adminStagingSlotAppSettings = { ExistingSetting: 'staging' }"
@@ -102,7 +144,7 @@ mainInfrastructurePlaceholders=(
 )
 
 appSettingsPlaceholders=(
-  "param environmentIdentifier = 's101d01'"
+  "param environmentIdentifier = '$subscription'"
   "param deployedAt = '2026-01-01T00:00:00Z'"
 )
 
@@ -113,7 +155,7 @@ snapshot_tree() {
 
   for template in core public-api screener search analytics data-factory-pipelines; do
     file=$templates/$template/$paramSubDir/main-$environment.bicepparam
-    [ -f "$file" ] && snapshot_param_file "$file"
+    [ -f "$file" ] && snapshot_param_file "$file" "${templatePlaceholders[@]}"
   done
 
   file=$templates/bicep-main-infrastructure-release/$paramSubDir/main-$environment.bicepparam
@@ -132,7 +174,7 @@ snapshot_tree() {
 
 for side in base head; do
   if [ "$side" == "base" ]; then ref=$baseRef; else ref=$headRef; fi
-  echo "Snapshotting $side ($ref), $environment $variant:"
+  echo "Snapshotting $side ($ref), $environment $variant, prefix $subscription:"
   export_tree "$ref" "$outDir/$side"
   snapshot_tree "$outDir/$side"
 done
