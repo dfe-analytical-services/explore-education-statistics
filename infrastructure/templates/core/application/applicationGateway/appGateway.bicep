@@ -323,10 +323,10 @@ module globalWafPolicyModule '../../../common/components/application-gateway/app
     exceptions: [
       {
         matchVariable: 'RequestURI'
-        valueMatchOperator: 'Contains'
+        valueMatchOperator: 'StartsWith'
         values: [
-          '/confirm-subscription'
-          '/confirm-unsubscription'
+          '/subscriptions/'
+          '/api-subscriptions/'
         ]
         exceptionManagedRuleSets: [
           {

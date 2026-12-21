@@ -241,7 +241,7 @@ type AppGatewayException = {
   matchVariable: 'RequestURI'
 
   // Note, this is not an exhaustive list of values.  Please add as you need them.
-  valueMatchOperator: 'Contains' | 'Equals'
+  valueMatchOperator: 'Contains' | 'Equals' | 'StartsWith'
 
   values: string[]
   exceptionManagedRuleSets: RuleSet[]
