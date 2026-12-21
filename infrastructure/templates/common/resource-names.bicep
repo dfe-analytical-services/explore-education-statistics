@@ -892,8 +892,8 @@ func getElzResourceNames(env string) ResourceNames => {
   // See core/application/virtual-network/README.md for the layout. Every private endpoint role uses the one shared
   // private endpoint subnet.
   vnet: {
-    // TODO EES-7425 - placeholder until the platform team, who create the VNet, give us its name.
-    vnet: elzName(env, elzAbbreviations.networkVirtualNetworks, 'ees')
+    // The platform team create the VNet, so it follows their naming convention rather than ours.
+    vnet: '${env}-uks-core-vn-01'
 
     // The platform team's "core" resource group, which holds the VNet.
     resourceGroup: elzPurposeName(env, elzAbbreviations.resourcesResourceGroups, 'core')
