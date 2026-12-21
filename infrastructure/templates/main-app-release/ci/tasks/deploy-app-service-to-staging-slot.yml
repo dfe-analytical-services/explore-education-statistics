@@ -91,10 +91,28 @@ steps:
         bash "$(Build.SourcesDirectory)/infrastructure/templates/main-app-release/ci/tasks/remove-staging-slot-agent-rules.sh" \
           "${{ parameters.appName }}" "${{ parameters.resourceGroupName }}"
 
-        agentIp=$(curl -sf --max-time 10 https://api.ipify.org || curl -sf --max-time 10 https://ifconfig.me)
+        # Validate each response before trusting it as a firewall rule.
+        agentIp=""
+        for endpoint in https://api.ipify.org https://ifconfig.me/ip; do
+          if ! candidate=$(curl -4fsS --retry 2 --retry-max-time 20 --max-time 10 "$endpoint"); then
+            continue
+          fi
 
-        if ! [[ "$agentIp" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
-          echo "##vso[task.logissue type=error]Couldn't determine this agent's public IPv4 address (got '$agentIp')."
+          if python3 -c '
+        import ipaddress, sys
+        try:
+            ip = ipaddress.IPv4Address(sys.argv[1])
+        except ValueError:
+            sys.exit(1)
+        sys.exit(0 if ip.is_global and not ip.is_multicast else 1)
+        ' "$candidate"; then
+            agentIp="$candidate"
+            break
+          fi
+        done
+
+        if [[ -z "$agentIp" ]]; then
+          echo "##vso[task.logissue type=error]Neither IP lookup service returned a valid public IPv4 address."
           exit 1
         fi
 
