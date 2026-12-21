@@ -85,20 +85,18 @@ steps:
           exit 0
         fi
 
+        # Azure can apply a change even if the CLI times out or is cancelled.
+        # Schedule cleanup before touching any rules, including stale ones.
+        echo "##vso[task.setvariable variable=stagingSlotAgentCleanupRequired]true"
+        bash "$(Build.SourcesDirectory)/infrastructure/templates/main-app-release/ci/tasks/remove-staging-slot-agent-rules.sh" \
+          "${{ parameters.appName }}" "${{ parameters.resourceGroupName }}"
+
         agentIp=$(curl -sf --max-time 10 https://api.ipify.org || curl -sf --max-time 10 https://ifconfig.me)
 
         if ! [[ "$agentIp" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
           echo "##vso[task.logissue type=error]Couldn't determine this agent's public IPv4 address (got '$agentIp')."
           exit 1
         fi
-
-        # Clear out any rule left behind by an earlier run whose clean-up step didn't get to run.
-        az webapp config access-restriction remove \
-          --name ${{ parameters.appName }} \
-          --resource-group ${{ parameters.resourceGroupName }} \
-          --slot deploy \
-          --rule-name "Release pipeline agent" \
-          --output none 2>/dev/null || true
 
         echo "Allowing $agentIp/32 through the staging slot access restrictions."
 
@@ -111,8 +109,6 @@ steps:
           --ip-address "$agentIp/32" \
           --priority 200 \
           --output none
-
-        echo "##vso[task.setvariable variable=stagingSlotAgentRuleAdded]true"
 
   # Confirm the staging slot app service has actually restarted by waiting for it to
   # report back this deploy's marker. A successful response here also signifies that
@@ -129,16 +125,11 @@ steps:
 
   - task: AzureCLI@2
     displayName: ${{ parameters.displayNamePrefix }} - removing this agent from the staging slot access restrictions
-    condition: and(always(), eq(variables['stagingSlotAgentRuleAdded'], 'true'))
+    condition: and(always(), eq(variables['stagingSlotAgentCleanupRequired'], 'true'))
     inputs:
       azureSubscription: ${{ parameters.serviceConnection }}
       scriptType: bash
       scriptLocation: inlineScript
       inlineScript: |
-        set -e
-        az webapp config access-restriction remove \
-          --name ${{ parameters.appName }} \
-          --resource-group ${{ parameters.resourceGroupName }} \
-          --slot deploy \
-          --rule-name "Release pipeline agent" \
-          --output none
+        bash "$(Build.SourcesDirectory)/infrastructure/templates/main-app-release/ci/tasks/remove-staging-slot-agent-rules.sh" \
+          "${{ parameters.appName }}" "${{ parameters.resourceGroupName }}"
