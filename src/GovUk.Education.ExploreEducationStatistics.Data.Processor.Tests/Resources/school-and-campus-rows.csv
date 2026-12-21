@@ -1,0 +1,9 @@
+time_period,time_identifier,geographic_level,country_code,country_name,school_urn,school_laestab,school_name,campus_code,campus_name,filter_one,ind_one
+2018,Calendar year,School,E92000001,England,130843,9384001,Test college,,,Total,1
+2018,Calendar year,Campus,E92000001,England,130843,9384001,Test college,M0781701,Main site,Total,2
+2018,Calendar year,Campus,E92000001,England,130843,9384001,Test college,C0781702,Other campus,Total,3
+2018,Calendar year,Campus,E92000001,England,130843,9384001,Test college,S0781700,Unassigned students,Total,4
+2019,Calendar year,School,E92000001,England,130843,9384001,Test college,,,Total,5
+2019,Calendar year,Campus,E92000001,England,130843,9384001,Test college,M0781701,Main site,Total,6
+2019,Calendar year,Campus,E92000001,England,130843,9384001,Test college,C0781702,Other campus,Total,7
+2019,Calendar year,Campus,E92000001,England,130843,9384001,Test college,S0781700,Unassigned students,Total,8
