@@ -1,4 +1,4 @@
-import { IpRange } from '../common/types.bicep'
+import { IpRange, ResourceTags } from '../common/types.bicep'
 import { StorageAccountSku } from '../common/components/storage/types.bicep'
 import { getResourceNamesForEnvironment } from '../common/resource-names.bicep'
 import { FunctionAppServicePlanSku } from '../common/components/app-service-plan/types.bicep'
@@ -25,14 +25,7 @@ param deployAppIdentities bool = false
 param adminUsesUserAssignedIdentity bool = false
 
 @description('Tagging : Used for tagging resources created by this infrastructure pipeline.')
-param resourceTags {
-  CostCentre: string
-  Department: string
-  Solution: string
-  ServiceOwner: string
-  CreatedBy: string
-  DeploymentRepoUrl: string
-}?
+param resourceTags ResourceTags?
 
 @description('Provides access to resources for specific IP address ranges used for service maintenance.')
 param maintenanceIpRanges IpRange[] = []

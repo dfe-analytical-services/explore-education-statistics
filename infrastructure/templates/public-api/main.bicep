@@ -5,7 +5,7 @@ import {
   ContainerAppWorkloadProfile
   PostgreSqlFlexibleServerConfig
 } from 'types.bicep'
-import { IpRange } from '../common/types.bicep'
+import { IpRange, ResourceTags } from '../common/types.bicep'
 import { StorageAccountConfig, StorageAccountSku } from '../common/components/storage/types.bicep'
 import { getResourceNamesForEnvironment } from '../common/resource-names.bicep'
 import { keylessStorageConnectionString, publicDataDbConnectionString } from '../common/functions.bicep'
@@ -98,14 +98,7 @@ param dataProcessorIdentityBasedStorageConnections bool = false
 param dataProcessorManagementStorageSharedKeyAccessEnabled bool = true
 
 @description('Tagging : Used for tagging resources created by this infrastructure pipeline.')
-param resourceTags {
-  CostCentre: string
-  Department: string
-  Solution: string
-  ServiceOwner: string
-  CreatedBy: string
-  DeploymentRepoUrl: string
-}?
+param resourceTags ResourceTags?
 
 @description('Tagging : Date Provisioned. Used for tagging resources created by this infrastructure pipeline.')
 param dateProvisioned string = utcNow('u')

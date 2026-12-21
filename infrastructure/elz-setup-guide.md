@@ -64,7 +64,7 @@ These are the ELZ constraints we know of so far, and how the templates handle th
 
 | Constraint | What it means for EES | How we handle it |
 |---|---|---|
-| **Mandatory tags.** Resources need the tags the ELZ requires, including `Service Offering` and `Product`. | Every resource the pipelines create must carry them. | Add them to `resourceTags` in the `Common` variable group ([section 4](#4-create-the-variable-groups)). The Core, Public API, Screener, Search and Analytics pipelines pass `resourceTags` to their templates. **Known gap:** the Main infrastructure pipeline (`bicep-main-infrastructure-release`) doesn't take `resourceTags` yet, so its resources don't get these tags (action 27 in the ELZ plan). |
+| **Mandatory tags.** Resources need the tags the ELZ requires, including `Service Offering` and `Product`. | Every resource the pipelines create must carry them. | Add them to `resourceTags` in the `Common` variable group ([section 4](#4-create-the-variable-groups)). The Main infrastructure, Core, Public API, Screener, Search and Analytics pipelines pass `resourceTags` to their templates. |
 | **No private DNS zones.** The DfE networking team manages private DNS zones centrally, and we can't create our own. | The templates can't create the `privatelink` zones that private endpoints register in, or the private zone the Public API Container App Environment needs. | With `elz` on, the templates don't create private DNS zones, records or DNS zone groups. We ask the networking team for the Public API's records (see "Requesting the Public API's private DNS records in the ELZ" in [README.md](README.md)). [Section 7.1 of the ELZ plan](azure-resource-update-plan-for-elz.md#71-private-dns) lists every change. |
 | **IP address ranges are allocated by the platform team.** | We can't choose our own VNet and subnet ranges, and the ranges we're given must fit our subnet layout. | The ranges go in the core `parameters/elz/` param files. [Section 5 of the ELZ plan](azure-resource-update-plan-for-elz.md#5-subnet-migration) has the subnet layout and the size of range it needs. |
 
@@ -79,6 +79,14 @@ traffic is routed through the hub network, and whether policy requires NSGs or p
 4. Name the pipeline "Core infrastructure deploy".
 
 The other infrastructure pipelines will be imported the same way. Add them here as we do them.
+
+### Let the pipelines use the service connections
+
+In a new Azure DevOps project, a pipeline can't use a service connection until it's been given permission to.
+
+1. Go to **Project Settings** > **Service connections**.
+2. For each service connection, select it, then select **Edit**.
+3. Tick **Grant access permission to all pipelines**, then select **Save**.
 
 ## 4. Create the variable groups
 
@@ -100,10 +108,12 @@ Dev`, `Common - Test`, `Common - Pre-Prod` and `Common - Prod`.
 | `teamEmailAddresses` | Email addresses to notify of SQL security alerts and vulnerability assessment scans, as a JSON array |
 | `maintenanceFirewallRules` | IP ranges allowed in for maintenance, as a JSON array of `{"name": ..., "cidr": ...}` objects |
 | `resourceTags` | The tags to put on every resource, as a JSON object (see below) |
+| `elz` | `true` when this Azure DevOps project deploys to the ELZ. This switches the pipelines to the ELZ param files (`parameters/elz/`) and resource names. Anything else, or leaving it out, means legacy |
 
 `resourceTags` has `CostCentre`, `Department`, `Solution`, `ServiceOwner`, `CreatedBy` and `DeploymentRepoUrl`. In the
-ELZ, also add the mandatory tags, such as `Service Offering` and `Product` ([section 2](#2-what-the-elz-doesnt-let-us-do)).
-Extra tags are passed through to the resources as they are.
+ELZ, also add the mandatory `Service Offering` and `Product` tags ([section 2](#2-what-the-elz-doesnt-let-us-do)). The
+`ResourceTags` type in `templates/common/types.bicep` lists them all. Any other tags are passed through to the resources
+as they are.
 
 ### Common - Dev, Common - Test, and so on
 
@@ -113,7 +123,6 @@ Extra tags are passed through to the resources as they are.
 | `subscription` | The environment's prefix for resource names |
 | `subscriptionId` | The environment's subscription ID |
 | `publicSiteUrl` | The public site's URL, used by Front Door |
-| `elz` | `true` for an ELZ environment. This switches the pipelines to the ELZ param files (`parameters/elz/`) and resource names. Anything else, or leaving it out, means legacy |
 
 DfE has created `Common - Dev` and `Common - Test` so far. `Common - Pre-Prod` and `Common - Prod` are still to do.
 

@@ -1,5 +1,5 @@
 import { getResourceNamesForEnvironment } from '../common/resource-names.bicep'
-import { IpRange } from '../common/types.bicep'
+import { IpRange, ResourceTags } from '../common/types.bicep'
 import { StorageAccountSku } from '../common/components/storage/types.bicep'
 
 @description('Environment : Subscription name e.g. s101d01. Used as a prefix for created resources.')
@@ -21,14 +21,7 @@ param storageAccountSku StorageAccountSku = 'Standard_LRS'
 param deployAppIdentities bool = false
 
 @description('Tagging : Used for tagging resources created by this infrastructure pipeline.')
-param resourceTags {
-  CostCentre: string
-  Department: string
-  Solution: string
-  ServiceOwner: string
-  CreatedBy: string
-  DeploymentRepoUrl: string
-}?
+param resourceTags ResourceTags?
 
 @description('Tagging : Date Provisioned. Used for tagging resources created by this infrastructure pipeline.')
 param dateProvisioned string = utcNow('u')

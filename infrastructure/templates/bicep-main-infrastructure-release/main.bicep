@@ -1,7 +1,7 @@
 import { ServiceHttpStatusAlerts } from '../common/components/alerts/httpStatusAlertConfig.bicep'
 import { getResourceNamesForEnvironment } from '../common/resource-names.bicep'
 import { StorageAccountSku } from '../common/components/storage/types.bicep'
-import { Tags } from 'types.bicep'
+import { ResourceTags } from '../common/types.bicep'
 import { EnvironmentConfig, EnvironmentPipelineVariables, mergeEnvironmentConfig } from 'configuration/environment-configuration.bicep'
 import { AdminConfig, mergeAdminConfig } from 'configuration/admin-configuration.bicep'
 import { ContentApiConfig, mergeContentApiConfig } from 'configuration/content-api-configuration.bicep'
@@ -22,7 +22,7 @@ param http5xxAlerts ServiceHttpStatusAlerts = {}
 //
 
 @description('Tags for tagging resources created in Azure. These are all fed in from pipeline variables.')
-param tags Tags = {
+param tags ResourceTags = {
   CostCentre: ''
   Department: ''
   Solution: ''

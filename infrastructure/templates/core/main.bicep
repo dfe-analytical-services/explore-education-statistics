@@ -1,5 +1,5 @@
 import { FrontDoorCertificateType } from '../common/components/front-door/types.bicep'
-import { IpRange } from '../common/types.bicep'
+import { IpRange, ResourceTags } from '../common/types.bicep'
 import { StorageAccountSku } from '../common/components/storage/types.bicep'
 import { AzureSqlDatabaseConfig } from '../common/components/azure-sql/types.bicep'
 import { VNetAddressRanges } from 'application/virtual-network/types.bicep'
@@ -150,14 +150,7 @@ param statisticsDbConfig AzureSqlDatabaseConfig = {
 }
 
 @description('Tagging : Used for tagging resources created by this infrastructure pipeline.')
-param resourceTags {
-  CostCentre: string
-  Department: string
-  Solution: string
-  ServiceOwner: string
-  CreatedBy: string
-  DeploymentRepoUrl: string
-}?
+param resourceTags ResourceTags?
 
 @description('Tagging : Date Provisioned. Used for tagging resources created by this infrastructure pipeline.')
 param dateProvisioned string = utcNow('u')

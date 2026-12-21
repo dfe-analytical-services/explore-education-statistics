@@ -51,3 +51,31 @@ type SubnetReference = {
   name: string
   id: string
 }
+
+@export()
+@description('The tags to put on every resource, from the resourceTags variable in the Common variable group. Any other tags in it are passed through as they are.')
+type ResourceTags = {
+  @description('The cost centre identifying value provided by the Service Owner. Otherwise populate with Unknown.')
+  CostCentre: string
+
+  @description('The Department name tag value e.g. Data Directorate')
+  Department: string
+
+  @description('The solution name that the component is a part of e.g. EDAP, LDS, EES')
+  Solution: string
+
+  @description('The name of the Service or Application Owner in the SURNAME, Firstname format e.g. SINCLAIR, Paul / SHELBY, Laura')
+  ServiceOwner: string
+
+  @description('The name of the user who created these resources in the SURNAME, Firstname format e.g. RULER, Paul')
+  CreatedBy: string
+
+  @description('The URL of the repo containing the deployment script for the component')
+  DeploymentRepoUrl: string
+
+  @description('The service offering. Mandatory in the ELZ.')
+  'Service Offering': string?
+
+  @description('The product. Mandatory in the ELZ.')
+  Product: string?
+}
