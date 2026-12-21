@@ -32,6 +32,18 @@ on both slots, so a swap has no effect on them, rather than relying on sticky-se
 ''')
 param connectionStrings ConnectionString[]?
 
+@description('''
+Access restrictions for this slot, in the shape of the "ipSecurityRestrictions" site config property. These are
+slot-specific and are not swapped.
+''')
+param ipSecurityRestrictions object[] = []
+
+@description('''
+The action to take for inbound requests matching none of the "ipSecurityRestrictions". Leave unset to use the
+Azure default of allowing unmatched requests.
+''')
+param ipSecurityRestrictionsDefaultAction ('Allow' | 'Deny')?
+
 @description('Name of the VNet.')
 param vnetLink {
   vnetName: string
@@ -101,6 +113,8 @@ resource stagingSlot 'Microsoft.Web/sites/slots@2025-03-01' = {
       use32BitWorkerProcess: false
       healthCheckPath: healthCheckPath
       connectionStrings: connectionStrings
+      ipSecurityRestrictions: length(ipSecurityRestrictions) > 0 ? ipSecurityRestrictions : null
+      ipSecurityRestrictionsDefaultAction: ipSecurityRestrictionsDefaultAction
     })
   }, !empty(userAssignedIdentityId) ? { keyVaultReferenceIdentity: userAssignedIdentityId } : {})
 }

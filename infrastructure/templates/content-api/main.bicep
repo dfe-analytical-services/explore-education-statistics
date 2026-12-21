@@ -163,6 +163,10 @@ module appServiceModule '../common/components/app-service/app-service.bicep' = {
     allowedOrigins: allowedOrigins
     firewallRules: frontDoorOriginFirewallRules
     ipSecurityRestrictionsDefaultAction: restrictOriginToFrontDoor ? 'Deny' : 'Allow'
+    // Lock the deploy slot down alongside the main slot. It runs with production appsettings and is otherwise
+    // reachable directly on its azurewebsites.net hostname. The application release pipeline allows its own
+    // agent in temporarily while it health checks the slot - see deploy-app-service-to-staging-slot.yml.
+    stagingSlotIpSecurityRestrictionsDefaultAction: restrictOriginToFrontDoor ? 'Deny' : 'Allow'
     azureFileShares: analyticsEnabled ? [
       {
         storageName: analyticsStorageAccount.name

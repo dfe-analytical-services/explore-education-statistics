@@ -61,6 +61,59 @@ steps:
           attempt=$((attempt + 1))
         done
 
+  # If the staging slot denies unmatched traffic (see stagingSlotIpSecurityRestrictionsDefaultAction
+  # in app-service.bicep), allow this agent's public IP in temporarily so that it can health check
+  # the slot below. The rule is removed again in the final step, whether or not the deploy succeeds.
+  - task: AzureCLI@2
+    displayName: ${{ parameters.displayNamePrefix }} - allowing this agent through the staging slot access restrictions
+    inputs:
+      azureSubscription: ${{ parameters.serviceConnection }}
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -e
+
+        defaultAction=$(az webapp config show \
+          --name ${{ parameters.appName }} \
+          --resource-group ${{ parameters.resourceGroupName }} \
+          --slot deploy \
+          --query ipSecurityRestrictionsDefaultAction \
+          --output tsv)
+
+        if [ "$defaultAction" != "Deny" ]; then
+          echo "Staging slot doesn't deny unmatched traffic (default action: '$defaultAction'). Nothing to do."
+          exit 0
+        fi
+
+        agentIp=$(curl -sf --max-time 10 https://api.ipify.org || curl -sf --max-time 10 https://ifconfig.me)
+
+        if ! [[ "$agentIp" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]]; then
+          echo "##vso[task.logissue type=error]Couldn't determine this agent's public IPv4 address (got '$agentIp')."
+          exit 1
+        fi
+
+        # Clear out any rule left behind by an earlier run whose clean-up step didn't get to run.
+        az webapp config access-restriction remove \
+          --name ${{ parameters.appName }} \
+          --resource-group ${{ parameters.resourceGroupName }} \
+          --slot deploy \
+          --rule-name "Release pipeline agent" \
+          --output none 2>/dev/null || true
+
+        echo "Allowing $agentIp/32 through the staging slot access restrictions."
+
+        az webapp config access-restriction add \
+          --name ${{ parameters.appName }} \
+          --resource-group ${{ parameters.resourceGroupName }} \
+          --slot deploy \
+          --rule-name "Release pipeline agent" \
+          --action Allow \
+          --ip-address "$agentIp/32" \
+          --priority 200 \
+          --output none
+
+        echo "##vso[task.setvariable variable=stagingSlotAgentRuleAdded]true"
+
   # Confirm the staging slot app service has actually restarted by waiting for it to
   # report back this deploy's marker. A successful response here also signifies that
   # the app in this slot is healthy.
@@ -73,3 +126,19 @@ steps:
       slotName: deploy
       healthCheckPath: ${{ parameters.healthCheckPath }}
       deployedAt: ${{ parameters.deployedAt }}
+
+  - task: AzureCLI@2
+    displayName: ${{ parameters.displayNamePrefix }} - removing this agent from the staging slot access restrictions
+    condition: and(always(), eq(variables['stagingSlotAgentRuleAdded'], 'true'))
+    inputs:
+      azureSubscription: ${{ parameters.serviceConnection }}
+      scriptType: bash
+      scriptLocation: inlineScript
+      inlineScript: |
+        set -e
+        az webapp config access-restriction remove \
+          --name ${{ parameters.appName }} \
+          --resource-group ${{ parameters.resourceGroupName }} \
+          --slot deploy \
+          --rule-name "Release pipeline agent" \
+          --output none
