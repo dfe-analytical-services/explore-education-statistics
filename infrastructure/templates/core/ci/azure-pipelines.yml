@@ -14,6 +14,13 @@ trigger:
 pr: none
 
 parameters:
+  - name: deployKeyVaultOnly
+    displayName: Deploy only the Key Vault? If Yes, nothing else is deployed, whatever the options below say.
+    type: string
+    values:
+      - Yes
+      - No
+    default: No
   - name: deploySubnets
     displayName: Do subnets need creating or updating?
     type: string
@@ -94,6 +101,8 @@ variables:
     value: $[eq(variables['Build.SourceBranch'], 'refs/heads/master')]
   - name: vmImageName
     value: ubuntu-latest
+  - name: deployKeyVaultOnly
+    value: ${{ iif(eq(parameters.deployKeyVaultOnly, 'Yes'), true, false) }}
   - name: deploySubnets
     value: ${{ iif(eq(parameters.deploySubnets, 'Yes'), true, false) }}
   - name: deployPrivateDnsZones

@@ -56,6 +56,8 @@ Your private setup notes should record:
 - **App Registrations:** the name and client ID of each one in [section 5](#5-app-registrations), for each environment.
 - **Public API private DNS:** the Container App Environment's domain and IP address, and who you asked to create its
   records (see [section 6](#6-run-the-infrastructure-pipelines)).
+- **Certificates:** the Key Vault certificate issuer's name, the certificate authority account it uses, and each
+  certificate's subject and domain names.
 - **Contacts:** who to ask on your Azure platform team, for example for IP ranges, DNS records and role assignments.
 
 ## 2. What the ELZ doesn't let us do
@@ -68,7 +70,7 @@ These are the ELZ constraints we know of so far, and how the templates handle th
 | **No private DNS zones.** The DfE networking team manages private DNS zones centrally, and we can't create our own. | The templates can't create the `privatelink` zones that private endpoints register in, or the private zone the Public API Container App Environment needs. | With `elz` on, the templates don't create private DNS zones, records or DNS zone groups. We ask the networking team for the Public API's records (see "Requesting the Public API's private DNS records in the ELZ" in [README.md](README.md)). [Section 7.1 of the ELZ plan](azure-resource-update-plan-for-elz.md#71-private-dns) lists every change. |
 | **IP address ranges are allocated by the platform team.** | We can't choose our own VNet and subnet ranges, and the ranges we're given must fit our subnet layout. | The ranges go in the core `parameters/elz/` param files. [Section 5 of the ELZ plan](azure-resource-update-plan-for-elz.md#5-subnet-migration) has the subnet layout and the size of range it needs. |
 
-Still to find out (see [Open questions](azure-resource-update-plan-for-elz.md#8-open-questions) in the ELZ plan): which roles our pipelines' service principal can assign, how
+Still to find out (see [Open questions](azure-resource-update-plan-for-elz.md#8-open-questions) in the ELZ plan): which roles our pipelines' service principal can assign ([section 7](#7-roles-the-pipelines-assign) lists the ones it needs to), how
 traffic is routed through the hub network, and whether policy requires NSGs or particular subnets.
 
 ## 3. Import the core infrastructure pipeline
@@ -172,3 +174,131 @@ role, but Admin gets not found or forbidden responses for draft API data set ver
 Follow "Deploying a new environment" in [README.md](README.md). In the ELZ, also see "Requesting the Public API's private
 DNS records in the ELZ" there, as we can't create private DNS zones in the ELZ and have to ask the DfE networking team
 for them.
+
+### Deploy the Key Vault first, and add the secrets by hand
+
+The Core pipeline reads secrets and certificates from the environment's Key Vault, which it also creates. No pipeline
+creates these secrets and certificates, so in a new environment:
+
+1. Run the Core pipeline with **Deploy only the Key Vault?** set to Yes. It deploys the Key Vault and nothing else,
+   whatever the other options say.
+2. Give yourself the Key Vault Secrets Officer and Key Vault Certificates Officer roles on the new Key Vault, so that you
+   can add what's below. Remove them when you've finished.
+3. [Add the certificate authority](#add-the-certificate-authority) to the Key Vault.
+4. [Create the certificates](#create-the-certificates).
+5. [Add the secrets](#add-the-secrets).
+6. Run the Core pipeline again with **Deploy only the Key Vault?** set to No, and the other options set as "Deploying a
+   new environment" describes.
+
+The names below are the ELZ ones. The legacy names are in `templates/common/resource-names.bicep`.
+
+| Secret or certificate | Needed by | Content type | What it holds |
+|---|---|---|---|
+| `sql-admin-password` | Core, every run | `text/plain` | The password of the Core and Public SQL Servers' admin user, `sqlAdministratorLogin` in the `Common` variable group |
+| `alerts-slack-config` | Core, every run | `application/json` | The Slack workspaces to post alerts to, as a JSON array of `{ "channels": ["<channel id>"], "authToken": "<app token>" }` objects |
+| `alerts-teams-webhook-url` | Core and Data Factory pipelines, every run | `text/plain` | The Power Automate webhook URL that posts alerts to Teams |
+| `papi-agw-fauapi-headers` | Core, with Application Gateway | `application/json` | The secret header values that FaUAPI sends to the Public API, as a JSON array of strings. Several values let one be rotated without downtime |
+| `publicsite-certificate` (certificate) | Core, with Front Door or Application Gateway | `application/x-pkcs12` | The public site's TLS certificate |
+| `contentapi-afd-certificate` (certificate) | Core, with Front Door | `application/x-pkcs12` | The Content API's TLS certificate for Front Door |
+| `papi-agw-certificate` (certificate) | Core, with Application Gateway | `application/x-pkcs12` | The Public API's TLS certificate for Application Gateway |
+
+The other pipelines need more secrets by hand, including the App Registration ones in
+[section 5](#5-app-registrations). Add them to this table as we set up each pipeline.
+
+#### Add the certificate authority
+
+The certificates aren't imported. They're created in the Key Vault, which requests them from a certificate authority
+that it's integrated with, and renews them before they expire. DfE uses GlobalSign.
+
+> **To confirm:** which kind of GlobalSign account this needs, and whether each certificate's domains need to be
+> verified with GlobalSign before Key Vault can request certificates for them.
+
+You need these details of your GlobalSign account, which belong in your private setup notes:
+
+- the account ID and password;
+- the first name, last name, email address and phone number of the account's administrator.
+
+Then, in the Azure portal:
+
+1. Open the Key Vault, and go to **Certificates** > **Certificate Authorities**.
+2. Select **Add**.
+3. Set **Name** to a name you'll recognise, such as `GlobalSignCA`, and **Provider** to GlobalSign.
+4. Fill in the account ID and password, and the administrator's details.
+5. Select **Create**.
+
+To get emails about the certificates, for example if a renewal fails, add your team's email address under
+**Certificates** > **Certificate Contacts**.
+
+#### Create the certificates
+
+For each certificate in the table, in the Azure portal:
+
+1. Go to **Certificates**, and select **Generate/Import**.
+2. Fill in:
+   - **Method of Certificate Creation:** Generate.
+   - **Certificate Name:** the name in the table.
+   - **Type of Certificate Authority (CA):** Certificate issued by an integrated CA.
+   - **Certificate Authority (CA):** the one you added above.
+   - **Subject:** `CN=<domain>`, and **DNS Names:** each domain the certificate covers. These are in your private setup
+     notes.
+   - **Validity Period (in months)**, as your certificate authority allows.
+   - **Content Type:** PKCS #12.
+   - **Lifetime Action Type:** leave it to renew automatically.
+3. Under **Advanced Policy Configuration**, check that **Exportable Private Key** is Yes. Front Door and Application
+   Gateway read the whole certificate, including its private key, from the Key Vault.
+4. Select **Create**.
+
+The certificate stays pending until GlobalSign issues it.
+
+> **To confirm:** how long GlobalSign takes to issue a certificate, and whether anything needs approving on the GlobalSign
+> side first.
+
+#### Add the secrets
+
+Add each secret in the table with its content type, either in the portal (**Secrets** > **Generate/Import**) or with the
+Azure CLI. With the CLI, read the value in rather than typing it into the command, so that it doesn't end up in your
+shell history:
+
+```bash
+read -rs value  # Paste the value, then press Enter. Paste JSON as a single line.
+az keyvault secret set --vault-name <Key Vault name> --name <secret name> --content-type <content type> \
+  --value "$value" --output none
+unset value
+```
+
+The content type is a label that records what format the value is in. The templates don't check it.
+
+## 7. Roles the pipelines assign
+
+The pipelines give the apps' identities, and some Azure services' identities, the roles they need. For this, the
+pipelines' service principal needs to be able to create role assignments. Many platforms, including the legacy DfE
+subscriptions, only allow this for named roles, using conditions on the Role Based Access Control Administrator or User
+Access Administrator role. Ask your platform team to allow the roles below, at the scopes shown.
+
+| Role | Role definition ID | Scope | Given to |
+|---|---|---|---|
+| Key Vault Secrets User | `4633458b-17de-408a-b874-0445c86b69e6` | Key Vault | The App Services and Function Apps, Application Gateway, Data Factory |
+| Key Vault Certificate User | `db79e9a7-68ee-4b58-9aeb-b90e7c24fcba` | Key Vault | The App Services and Function Apps, Application Gateway, Front Door (for its own certificates) |
+| Key Vault Secrets Officer | `b86a8fe4-44ce-4948-aee5-eccb2c155cd7` | Key Vault | Admin, Content API and Data API |
+| Key Vault Crypto User | `12338af0-0e69-4776-bea7-57ae8d297424` | Key Vault | Admin, Content API and Data API |
+| Storage Blob Data Owner | `b7e6dc6d-f1e8-4753-8033-0f276bb0955b` | Storage account | The Function Apps, on their own storage accounts |
+| Storage Blob Data Contributor | `ba92f5b4-2d11-453d-a403-e96b0029c9fe` | Storage account | Admin, Content API, Data API, Importer, Publisher, the Search Docs Function App, and the SQL Servers (for audit logs) |
+| Storage Blob Data Reader | `2a2b9908-6ea1-4ae2-8e65-a410df84e7d1` | Storage account | The Public API Data Processor, and the Search service |
+| Storage Queue Data Contributor | `974c5e8b-45b9-4653-ba55-5f855dd0fb88` | Storage account | The Function Apps, Importer, Notifier and Screener |
+| Storage Queue Data Message Sender | `c6a89b2d-59bc-44d0-9896-0f6e12d7b80a` | Storage account | Event Grid topics, which deliver events to storage queues |
+| Storage Table Data Contributor | `0a9a7e1f-b9d0-4cc4-a60d-0319b160aaa3` | Storage account | The Function Apps |
+| Storage Account Backup Contributor | `e5e2a7ff-d759-4cd2-bb51-3152d37e2eb1` | The core and public storage accounts | The Backup Vault |
+| Search Index Data Reader | `1407120a-92aa-4202-b7e9-c0e197c71c8f` | Search service | The Public API, the public site and the NL Search Function App |
+| Search Service Contributor | `7ca78c08-252a-4471-8644-bb5ff32d4ba0` | Search service | The Search Docs Function App |
+| EventGrid Data Sender | `d5a91429-5739-47e2-a06b-3470a27159e7` | Event Grid topics | Admin and Publisher |
+| CDN Profile Contributor | `ec156ff8-a8d1-4d15-830c-5b80698ca432` | Front Door endpoint | Publisher, to purge the Front Door cache |
+| Reader | `acdd72a7-3385-48ef-bd42-f606fba81ae7` | Resource group | The Backup Vault |
+| PostgreSQL Flexible Server Long Term Retention Backup Role | `c088a766-074b-43ba-90d4-1fb21feae531` | PostgreSQL Flexible Server | The Backup Vault |
+
+AcrPull (`7f951dda-4ed3-4680-a7ca-43fe172d538d`) on the Container Registry, for the Public API Container App's identity,
+is commented out for now, as the Container Registry is in another resource group. It will be needed once the Container
+Registry moves to the shared tooling resource group.
+
+Keep this table up to date when adding a role assignment to the templates. The roles are assigned in
+`templates/common/components` (`*RoleAssignment.bicep`, `*roleAssignment.bicep` and `*role-assignment.bicep`) and
+`templates/public-api/components/containerRegistryRoleAssignment.bicep`.

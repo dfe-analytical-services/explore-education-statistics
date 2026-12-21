@@ -11,6 +11,8 @@ parameters:
     type: string
   - name: parameterFile
     type: string
+  - name: deployKeyVaultOnly
+    type: string
   - name: deploySubnets
     type: string
   - name: deployPrivateDnsZones
@@ -52,6 +54,7 @@ steps:
               sqlAzureAdministratorLogin='$(sqlAzureAdministratorLogin)' \
               sqlAzureAdministratorSid='$(sqlAzureAdministratorSid)' \
               teamEmailAddresses='$(teamEmailAddresses)' \
+              deployKeyVaultOnly=${{ parameters.deployKeyVaultOnly }} \
               deploySubnets=${{ parameters.deploySubnets }} \
               deployPrivateDnsZones=${{ parameters.deployPrivateDnsZones }} \
               deployAzureFrontDoor=${{ parameters.deployAzureFrontDoor }} \

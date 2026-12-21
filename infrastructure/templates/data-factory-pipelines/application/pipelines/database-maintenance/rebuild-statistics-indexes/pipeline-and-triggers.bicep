@@ -7,6 +7,9 @@ param statisticsDbLinkedServiceName string
 @description('Name of the Key Vault instance that owns secrets for this pipeline.')
 param keyVaultName string
 
+@description('Name of the Key Vault secret holding the Power Automate webhook URL used to post alerts to Teams.')
+param teamsWebhookUrlSecretName string
+
 resource keyVault 'Microsoft.KeyVault/vaults@2022-07-01' existing = {
   name: keyVaultName
 }
@@ -19,7 +22,7 @@ module pipelineModule 'pipeline.bicep' = {
     dataFactoryName: dataFactoryName
     statisticsDbLinkedServiceName: statisticsDbLinkedServiceName
     fragmentationTables: fragmentationTables
-    teamsPowerAutomateWebhookUrl: keyVault.getSecret('ees-alerts-teamswebhookurl')
+    teamsPowerAutomateWebhookUrl: keyVault.getSecret(teamsWebhookUrlSecretName)
   }
 }
 

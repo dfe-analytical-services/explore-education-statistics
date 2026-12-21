@@ -10,8 +10,9 @@ param logAnalyticsWorkspaceId string
 @secure()
 @description('''
 JSON array of the Slack workspaces to post alerts to, each entry taking the form
-`{ "channels": ["<channel id>"], "authToken": "<app token>" }`. Held in the `ees-alerts-slackconfig`
-Key Vault secret so that each workspace's channels travel with the token that can post to them.
+`{ "channels": ["<channel id>"], "authToken": "<app token>" }`. Held in a single Key Vault secret
+(`resourceNames.keyVault.secrets.alertsSlackConfig`) so that each workspace's channels travel with the token that can
+post to them.
 ''')
 param slackAlertsConfig string
 

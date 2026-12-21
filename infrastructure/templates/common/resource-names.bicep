@@ -321,6 +321,9 @@ type ResourceNames = {
         appRegistrationClientId: string
       }
       bauEmail: string
+      alertsSlackConfig: string
+      alertsTeamsWebhookUrl: string
+      sqlAdminPassword: string
       coreStorageAccountConnectionString: string
       importerStorageAccountConnectionString: string
       notifierStorageAccountConnectionString: string
@@ -654,6 +657,9 @@ func getResourceNames(
         appRegistrationClientId: 'ees-screener-app-registration-client-id'
       }
       bauEmail: 'ees-bau-email'
+      alertsSlackConfig: 'ees-alerts-slackconfig'
+      alertsTeamsWebhookUrl: 'ees-alerts-teamswebhookurl'
+      sqlAdminPassword: 'ees-sql-admin-password'
       coreStorageAccountConnectionString: 'ees-storage-core'
       importerStorageAccountConnectionString: '${replace(newResourcePrefix, '-', '')}${abbreviations.storageStorageAccounts}importer-connection-string'
       notifierStorageAccountConnectionString: '${legacyResourcePrefix}${legacyStorageAccountAbbreviation}eesnotify-connection-string'
@@ -1019,6 +1025,9 @@ func getElzResourceNames(env string) ResourceNames => {
         appRegistrationClientId: 'screener-app-registration-client-id'
       }
       bauEmail: 'bau-email'
+      alertsSlackConfig: 'alerts-slack-config'
+      alertsTeamsWebhookUrl: 'alerts-teams-webhook-url'
+      sqlAdminPassword: 'sql-admin-password'
       coreStorageAccountConnectionString: 'core-storage-connection-string'
       importerStorageAccountConnectionString: 'importer-storage-connection-string'
       notifierStorageAccountConnectionString: 'notifier-storage-connection-string'

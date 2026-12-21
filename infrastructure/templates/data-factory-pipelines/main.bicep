@@ -36,6 +36,7 @@ module purgeSoftDeletedSubjectsPipelineModule 'application/pipelines/database-ma
     dataFactoryName: resourceNames.dataFactory
     statisticsDbLinkedServiceName: linkedServicesModule.outputs.statisticsDbLinkedServiceName
     keyVaultName: resourceNames.keyVault.keyVault
+    teamsWebhookUrlSecretName: resourceNames.keyVault.secrets.alertsTeamsWebhookUrl
   }
 }
 
@@ -45,5 +46,6 @@ module rebuildStatisticsIndexesPipelineModule 'application/pipelines/database-ma
     dataFactoryName: resourceNames.dataFactory
     statisticsDbLinkedServiceName: linkedServicesModule.outputs.statisticsDbLinkedServiceName
     keyVaultName: resourceNames.keyVault.keyVault
+    teamsWebhookUrlSecretName: resourceNames.keyVault.secrets.alertsTeamsWebhookUrl
   }
 }

@@ -4,6 +4,9 @@ param dataFactoryName string
 @description('Name of the Key Vault instance that owns secrets for this pipeline.')
 param keyVaultName string
 
+@description('Name of the Key Vault secret holding the Power Automate webhook URL used to post alerts to Teams.')
+param teamsWebhookUrlSecretName string
+
 @description('Name of the Statistics database linked service.')
 param statisticsDbLinkedServiceName string
 
@@ -20,7 +23,7 @@ module pipelineModule 'pipeline.bicep' = {
   params: {
     dataFactoryName: dataFactoryName
     statisticsDbLinkedServiceName: statisticsDbLinkedServiceName
-    teamsPowerAutomateWebhookUrl: keyVault.getSecret('ees-alerts-teamswebhookurl')
+    teamsPowerAutomateWebhookUrl: keyVault.getSecret(teamsWebhookUrlSecretName)
     removeSoftDeletedSubjectsObservationLimit: removeSoftDeletedSubjectsObservationLimit
     removeSoftDeletedSubjectsObservationCommitBatchSize: removeSoftDeletedSubjectsObservationCommitBatchSize
     removeSoftDeletedSubjectsObservationFilterItemCommitBatchSize: removeSoftDeletedSubjectsObservationFilterItemCommitBatchSize

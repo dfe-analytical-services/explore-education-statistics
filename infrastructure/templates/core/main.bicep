@@ -62,6 +62,9 @@ param maintenanceIpRanges IpRange[] = []
 @description('Whether or not to create role assignments necessary for performing certain backup actions.')
 param deployBackupVaultReaderRoleAssignment bool = true
 
+@description('Whether to deploy only the Key Vault, ignoring every other deploy setting. Used when setting up a new environment, so that the secrets the rest of this template needs can be added to the Key Vault before deploying everything else.')
+param deployKeyVaultOnly bool = false
+
 @description('Whether or not to deploy subnets.')
 param deploySubnets bool = false
 
@@ -166,7 +169,7 @@ var resourceNames = getResourceNamesForEnvironment({
   elz: elz
 })
 
-module vNetModule 'application/virtual-network/virtual-network.bicep' = {
+module vNetModule 'application/virtual-network/virtual-network.bicep' = if (!deployKeyVaultOnly) {
   name: 'vNetModuleDeploy'
   params: {
     vnetNames: resourceNames.vnet
@@ -178,11 +181,11 @@ module vNetModule 'application/virtual-network/virtual-network.bicep' = {
 }
 
 // The ELZ's private DNS zones are managed centrally by the DfE networking team, and we can't create our own.
-module privateDnsZonesModule 'application/virtual-network/private-dns-zones.bicep' = if (deployPrivateDnsZones && !elz) {
+module privateDnsZonesModule 'application/virtual-network/private-dns-zones.bicep' = if (!deployKeyVaultOnly && deployPrivateDnsZones && !elz) {
   name: 'privateDnsZonesApplicationModuleDeploy'
   params: {
-    vnetName: vNetModule.outputs.vNetName
-    vnetResourceGroupName: vNetModule.outputs.vNetResourceGroupName
+    vnetName: vNetModule!.outputs.vNetName
+    vnetResourceGroupName: vNetModule!.outputs.vNetResourceGroupName
     tagValues: tagValues
   }
 }
@@ -195,7 +198,7 @@ module keyVaultModule 'application/keyVault/keyVault.bicep' = {
   }
 }
 
-module logAnalyticsWorkspaceModule 'application/log-analytics-workspace/log-analytics-workspace.bicep' = {
+module logAnalyticsWorkspaceModule 'application/log-analytics-workspace/log-analytics-workspace.bicep' = if (!deployKeyVaultOnly) {
   name: 'logAnalyticsWorkspaceApplicationModuleDeploy'
   params: {
     workspaceName: resourceNames.logAnalyticsWorkspace
@@ -204,18 +207,20 @@ module logAnalyticsWorkspaceModule 'application/log-analytics-workspace/log-anal
   }
 }
 
-module alertsModule 'application/alerts/alerts.bicep' = {
+module alertsModule 'application/alerts/alerts.bicep' = if (!deployKeyVaultOnly) {
   name: 'alertsModuleDeploy'
   params: {
     subscription: subscription
     actionGroupName: resourceNames.alertsGroup
     alertsLogicAppName: resourceNames.alertsLogicApp
     keyVaultName: keyVaultModule.outputs.keyVaultName
-    logAnalyticsWorkspaceId: logAnalyticsWorkspaceModule.outputs.logAnalyticsWorkspaceId
+    slackConfigSecretName: resourceNames.keyVault.secrets.alertsSlackConfig
+    teamsWebhookUrlSecretName: resourceNames.keyVault.secrets.alertsTeamsWebhookUrl
+    logAnalyticsWorkspaceId: logAnalyticsWorkspaceModule!.outputs.logAnalyticsWorkspaceId
   }
 }
 
-module backupsModule 'application/backups/backups.bicep' = {
+module backupsModule 'application/backups/backups.bicep' = if (!deployKeyVaultOnly) {
   name: 'backupsModuleDeploy'
   params: {
     location: location
@@ -229,7 +234,7 @@ module backupsModule 'application/backups/backups.bicep' = {
   }
 }
 
-module eventMessagingModule 'application/eventMessaging/eventMessaging.bicep' = {
+module eventMessagingModule 'application/eventMessaging/eventMessaging.bicep' = if (!deployKeyVaultOnly) {
   name: 'eventMessagingModuleDeploy'
   params: {
     deployPrivateDnsZoneGroups: !elz
@@ -237,12 +242,12 @@ module eventMessagingModule 'application/eventMessaging/eventMessaging.bicep' = 
     eventGridNames: resourceNames.eventGrid
     resourceNames: {
       adminApp: resourceNames.admin.appService
-      alertsGroup: alertsModule.outputs.actionGroupName
+      alertsGroup: alertsModule!.outputs.actionGroupName
       publisherFunction: resourceNames.publisher.functionApp
-      vNet: vNetModule.outputs.vNetName
-      vNetResourceGroup: vNetModule.outputs.vNetResourceGroupName
+      vNet: vNetModule!.outputs.vNetName
+      vNetResourceGroup: vNetModule!.outputs.vNetResourceGroupName
       subnets: {
-        eventGridCustomTopicPrivateEndpoints: vNetModule.outputs.eventGridCustomTopicPrivateEndpointsSubnetName
+        eventGridCustomTopicPrivateEndpoints: vNetModule!.outputs.eventGridCustomTopicPrivateEndpointsSubnetName
       }
     }
     deploySystemAssignedIdentityRoleAssignments: deploySystemAssignedIdentityRoleAssignments
@@ -251,7 +256,7 @@ module eventMessagingModule 'application/eventMessaging/eventMessaging.bicep' = 
   }
 }
 
-module frontDoorModule 'application/frontDoor/frontDoor.bicep' = if (deployAzureFrontDoor) {
+module frontDoorModule 'application/frontDoor/frontDoor.bicep' = if (!deployKeyVaultOnly && deployAzureFrontDoor) {
   name: 'frontDoorModuleDeploy'
   params: {
     frontDoorNames: resourceNames.frontDoor
@@ -259,30 +264,30 @@ module frontDoorModule 'application/frontDoor/frontDoor.bicep' = if (deployAzure
     contentApiCertificateName: resourceNames.keyVault.certificates.contentApiFrontDoor
     publicSiteAppServiceName: resourceNames.publicSite.appService
     contentApiAppServiceName: resourceNames.contentApi.appService
-    alertsGroupName: alertsModule.outputs.actionGroupName
+    alertsGroupName: alertsModule!.outputs.actionGroupName
     keyVaultName: keyVaultModule.outputs.keyVaultName
     publicSiteUrl: publicSiteUrl
     contentApiUrl: contentApiUrl
     publisherFunctionName: resourceNames.publisher.functionApp
     deploySystemAssignedIdentityRoleAssignments: deploySystemAssignedIdentityRoleAssignments
     certificateType: certificateType
-    logAnalyticsWorkspaceId: logAnalyticsWorkspaceModule.outputs.logAnalyticsWorkspaceId
+    logAnalyticsWorkspaceId: logAnalyticsWorkspaceModule!.outputs.logAnalyticsWorkspaceId
     averagePublicSiteResponseTimeAlertThresholdMillis: averagePublicSiteResponseTimeAlertThresholdMillis
     deployAlerts: deployAlerts
     tagValues: tagValues
   }
 }
 
-module appGatewayModule 'application/applicationGateway/appGateway.bicep' = if (deployApplicationGateway) {
+module appGatewayModule 'application/applicationGateway/appGateway.bicep' = if (!deployKeyVaultOnly && deployApplicationGateway) {
   name: 'appGatewayModuleDeploy'
   params: {
     location: location
     resourceNames: resourceNames
-    subnetName: vNetModule.outputs.applicationGatewaySubnetName
-    alertsGroupName: alertsModule.outputs.actionGroupName
+    subnetName: vNetModule!.outputs.applicationGatewaySubnetName
+    alertsGroupName: alertsModule!.outputs.actionGroupName
     keyVaultName: keyVaultModule.outputs.keyVaultName
-    vnetName: vNetModule.outputs.vNetName
-    vnetResourceGroupName: vNetModule.outputs.vNetResourceGroupName
+    vnetName: vNetModule!.outputs.vNetName
+    vnetResourceGroupName: vNetModule!.outputs.vNetResourceGroupName
     publicApiAppGatewayFqdn: publicApiApplicationGatewayFqdn
     publicApiPublicUrl: publicApiPublicUrl
     publicSiteFqdn: replace(publicSiteUrl, 'https://', '')
@@ -292,18 +297,18 @@ module appGatewayModule 'application/applicationGateway/appGateway.bicep' = if (
   }
 }
 
-module dataFactoryModule 'application/data-factory/data-factory.bicep' = if (deployDataFactory) {
+module dataFactoryModule 'application/data-factory/data-factory.bicep' = if (!deployKeyVaultOnly && deployDataFactory) {
   name: 'dataFactoryModuleDeploy'
   params: {
     dataFactoryName: resourceNames.dataFactory
-    alertsGroupName: alertsModule.outputs.actionGroupName
+    alertsGroupName: alertsModule!.outputs.actionGroupName
     keyVaultName: keyVaultModule.outputs.keyVaultName
     deployAlerts: deployAlerts
     tagValues: tagValues
   }
 }
 
-module containerRegistryModule 'application/container-registry/container-registry.bicep' = if (deployContainerRegistry && environmentName == 'Development') {
+module containerRegistryModule 'application/container-registry/container-registry.bicep' = if (!deployKeyVaultOnly && deployContainerRegistry && environmentName == 'Development') {
   name: 'containerRegistryModuleDeploy'
   params: {
     containerRegistryName: resourceNames.acr.serverName
@@ -311,19 +316,19 @@ module containerRegistryModule 'application/container-registry/container-registr
   }
 }
 
-module loggingStorageAccountModule 'application/logging-storage-account/logging-storage-account.bicep' = {
+module loggingStorageAccountModule 'application/logging-storage-account/logging-storage-account.bicep' = if (!deployKeyVaultOnly) {
   name: 'loggingStorageAccountModuleDeploy'
   params: {
     storageAccountName: resourceNames.storageAccounts.logging
     sharedKeyAccessEnabled: storageSharedKeyAccessEnabled
-    alertsGroupName: alertsModule.outputs.actionGroupName
+    alertsGroupName: alertsModule!.outputs.actionGroupName
     blobDeleteRetentionDays: blobDeleteRetentionDays
     deployAlerts: deployAlerts
     tagValues: tagValues
   }
 }
 
-module coreStorageAccountModule 'application/core-storage-account/core-storage-account.bicep' = {
+module coreStorageAccountModule 'application/core-storage-account/core-storage-account.bicep' = if (!deployKeyVaultOnly) {
   name: 'coreStorageAccountModuleDeploy'
   params: {
     storageAccountName: resourceNames.storageAccounts.core
@@ -332,11 +337,11 @@ module coreStorageAccountModule 'application/core-storage-account/core-storage-a
     connectionStringSecretName: storeStorageAccountConnectionStrings
       ? resourceNames.keyVault.secrets.coreStorageAccountConnectionString
       : null
-    subnets: vNetModule.outputs.subnets
+    subnets: vNetModule!.outputs.subnets
     keyVaultName: keyVaultModule.outputs.keyVaultName
-    backupVaultName: backupsModule.outputs.backupVaultName
-    backupBlobsPolicyName: backupsModule.outputs.backupVaultBlobsPolicyName
-    alertsGroupName: alertsModule.outputs.actionGroupName
+    backupVaultName: backupsModule!.outputs.backupVaultName
+    backupBlobsPolicyName: backupsModule!.outputs.backupVaultBlobsPolicyName
+    alertsGroupName: alertsModule!.outputs.actionGroupName
     blobDeleteRetentionDays: blobDeleteRetentionDays
     firewallRules: maintenanceIpRanges
     deployAlerts: deployAlerts
@@ -344,7 +349,7 @@ module coreStorageAccountModule 'application/core-storage-account/core-storage-a
   }
 }
 
-module publicStorageAccountModule 'application/public-storage-account/public-storage-account.bicep' = {
+module publicStorageAccountModule 'application/public-storage-account/public-storage-account.bicep' = if (!deployKeyVaultOnly) {
   name: 'publicStorageAccountModuleDeploy'
   params: {
     storageAccountName: resourceNames.storageAccounts.public
@@ -353,11 +358,11 @@ module publicStorageAccountModule 'application/public-storage-account/public-sto
     connectionStringSecretName: storeStorageAccountConnectionStrings
       ? resourceNames.keyVault.secrets.publicStorageAccountConnectionString
       : null
-    subnets: vNetModule.outputs.subnets
+    subnets: vNetModule!.outputs.subnets
     keyVaultName: keyVaultModule.outputs.keyVaultName
-    backupVaultName: backupsModule.outputs.backupVaultName
-    backupBlobsPolicyName: backupsModule.outputs.backupVaultBlobsPolicyName
-    alertsGroupName: alertsModule.outputs.actionGroupName
+    backupVaultName: backupsModule!.outputs.backupVaultName
+    backupBlobsPolicyName: backupsModule!.outputs.backupVaultBlobsPolicyName
+    alertsGroupName: alertsModule!.outputs.actionGroupName
     blobDeleteRetentionDays: blobDeleteRetentionDays
     firewallRules: maintenanceIpRanges
     deployAlerts: deployAlerts
@@ -365,7 +370,7 @@ module publicStorageAccountModule 'application/public-storage-account/public-sto
   }
 }
 
-module coreSqlServerModule 'application/core-sql-server/sql-server.bicep' = {
+module coreSqlServerModule 'application/core-sql-server/sql-server.bicep' = if (!deployKeyVaultOnly) {
   name: 'coreSqlServerModuleDeploy'
   params: {
     deployPrivateDnsZoneGroups: !elz
@@ -373,25 +378,26 @@ module coreSqlServerModule 'application/core-sql-server/sql-server.bicep' = {
     location: location
     sqlAdministratorLogin: sqlAdministratorLogin
     keyVaultName: keyVaultModule.outputs.keyVaultName
+    sqlAdminPasswordSecretName: resourceNames.keyVault.secrets.sqlAdminPassword
     sqlAzureAdministratorLogin: sqlAzureAdministratorLogin
     sqlAzureAdministratorSid: sqlAzureAdministratorSid
     sqlServerPublicNetworkAccess: sqlServerPublicNetworkAccess
-    subnets: vNetModule.outputs.subnets
+    subnets: vNetModule!.outputs.subnets
     firewallRules: maintenanceIpRanges
     teamEmailAddresses: teamEmailAddresses
     databaseAuditBlobRetentionDays: databaseAuditBlobRetentionDays
-    loggingStorageAccountName: loggingStorageAccountModule.outputs.storageAccountName
+    loggingStorageAccountName: loggingStorageAccountModule!.outputs.storageAccountName
     identityBasedAuditStorage: sqlServerIdentityBasedAuditStorage
     contentDbConfig: contentDbConfig
     statisticsDbConfig: statisticsDbConfig
-    logAnalyticsWorkspaceId: logAnalyticsWorkspaceModule.outputs.logAnalyticsWorkspaceId
-    alertsGroupName: alertsModule.outputs.actionGroupName
+    logAnalyticsWorkspaceId: logAnalyticsWorkspaceModule!.outputs.logAnalyticsWorkspaceId
+    alertsGroupName: alertsModule!.outputs.actionGroupName
     deployAlerts: deployAlerts
     tagValues: tagValues
   }
 }
 
-module publicSqlServerModule 'application/public-sql-server/sql-server.bicep' = {
+module publicSqlServerModule 'application/public-sql-server/sql-server.bicep' = if (!deployKeyVaultOnly) {
   name: 'publicSqlServerModuleDeploy'
   params: {
     deployPrivateDnsZoneGroups: !elz
@@ -399,19 +405,20 @@ module publicSqlServerModule 'application/public-sql-server/sql-server.bicep' = 
     location: location
     sqlAdministratorLogin: sqlAdministratorLogin
     keyVaultName: keyVaultModule.outputs.keyVaultName
+    sqlAdminPasswordSecretName: resourceNames.keyVault.secrets.sqlAdminPassword
     sqlAzureAdministratorLogin: sqlAzureAdministratorLogin
     sqlAzureAdministratorSid: sqlAzureAdministratorSid
     sqlServerPublicNetworkAccess: sqlServerPublicNetworkAccess
-    subnets: vNetModule.outputs.subnets
+    subnets: vNetModule!.outputs.subnets
     firewallRules: maintenanceIpRanges
     teamEmailAddresses: teamEmailAddresses
     databaseAuditBlobRetentionDays: databaseAuditBlobRetentionDays
-    loggingStorageAccountName: loggingStorageAccountModule.outputs.storageAccountName
+    loggingStorageAccountName: loggingStorageAccountModule!.outputs.storageAccountName
     identityBasedAuditStorage: sqlServerIdentityBasedAuditStorage
     statisticsDbConfig: statisticsDbConfig
-    statisticsPrimaryDatabaseId: coreSqlServerModule.outputs.statisticsDatabaseId
-    logAnalyticsWorkspaceId: logAnalyticsWorkspaceModule.outputs.logAnalyticsWorkspaceId
-    alertsGroupName: alertsModule.outputs.actionGroupName
+    statisticsPrimaryDatabaseId: coreSqlServerModule!.outputs.statisticsDatabaseId
+    logAnalyticsWorkspaceId: logAnalyticsWorkspaceModule!.outputs.logAnalyticsWorkspaceId
+    alertsGroupName: alertsModule!.outputs.actionGroupName
     deployAlerts: deployAlerts
     tagValues: tagValues
   }

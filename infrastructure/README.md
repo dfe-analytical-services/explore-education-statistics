@@ -12,7 +12,9 @@ can run, such as variable groups, as we carry it out.
 In a new environment, the infrastructure pipelines must first run in this order, as each uses resources that earlier
 ones create, such as file shares to mount and the main apps' user-assigned identities:
 
-1. Core, with Front Door (and Data Factory) but not Application Gateway.
+1. Core, first with "Deploy only the Key Vault?" set to Yes. Then add the secrets and certificates listed in "Deploy
+   the Key Vault first, and add the secrets by hand" in [elz-setup-guide.md](elz-setup-guide.md), and run Core again
+   with Front Door (and Data Factory) but not Application Gateway.
 2. Analytics and Search, in either order.
 3. Public API, with the PostgreSQL Flexible Server but not the Container App or Data Processor, which allow calls from
    Admin's identity. Then add the PostgreSQL users manually. In the ELZ, also ask the DfE networking team for the

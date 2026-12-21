@@ -31,6 +31,9 @@ jobs:
                 action: validate
                 serviceConnection: ${{ parameters.serviceConnection }}
                 parameterFile: $(paramFile)
+                # Validate only the Key Vault when that's all we're deploying, as the rest of the template reads
+                # secrets from it that may not have been added yet.
+                deployKeyVaultOnly: $(deployKeyVaultOnly)
                 deploySubnets: false
                 deployPrivateDnsZones: false
                 deployAzureFrontDoor: false
@@ -46,6 +49,7 @@ jobs:
                 action: create
                 serviceConnection: ${{ parameters.serviceConnection }}
                 parameterFile: $(paramFile)
+                deployKeyVaultOnly: $(deployKeyVaultOnly)
                 deploySubnets: $(deploySubnets)
                 deployPrivateDnsZones: $(deployPrivateDnsZones)
                 deployAzureFrontDoor: $(deployAzureFrontDoor)
