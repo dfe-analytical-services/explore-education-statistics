@@ -5,6 +5,7 @@ import { FunctionAppServicePlanSku } from '../../common/components/app-service-p
 import { staticAverageLessThanHundred, staticMinGreaterThanZero } from '../../common/components/alerts/staticAlertConfig.bicep'
 import { dynamicAverageGreaterThan } from '../../common/components/alerts/dynamicAlertConfig.bicep'
 import { abbreviations } from '../../common/abbreviations.bicep'
+import { ipSecurityRestrictionsFromFirewallRules } from '../../common/functions.bicep'
 
 @description('Specifies the location for all resources.')
 param location string
@@ -307,15 +308,7 @@ module slot2FileShareModule '../../common/components/storage/fileShare.bicep' = 
   ]
 }
 
-var firewallRules = [
-  for (firewallRule, index) in functionAppFirewallRules: {
-    name: firewallRule.name
-    ipAddress: firewallRule.cidr
-    action: 'Allow'
-    tag: firewallRule.tag != null ? firewallRule.tag : 'Default'
-    priority: firewallRule.priority != null ? firewallRule.priority : 100 + index
-  }
-]
+var firewallRules = ipSecurityRestrictionsFromFirewallRules(functionAppFirewallRules)
 
 var commonSiteProperties = {
   enabled: true

@@ -9,6 +9,7 @@ import { EntraIdAuthentication } from '../../../public-api/types.bicep'
 
 import { FunctionAppServicePlanSku } from '../../components/app-service-plan/types.bicep'
 import { abbreviations } from '../../abbreviations.bicep'
+import { ipSecurityRestrictionsFromFirewallRules } from '../../functions.bicep'
 import { staticAverageLessThanHundred, staticMinGreaterThanZero } from '../alerts/staticAlertConfig.bicep'
 import { dynamicAverageGreaterThan } from '../alerts/dynamicAlertConfig.bicep'
 
@@ -150,15 +151,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2026-02-01' existing = {
   name: keyVaultName
 }
 
-var firewallRules = [
-  for (firewallRule, index) in functionAppFirewallRules: {
-    name: firewallRule.name
-    ipAddress: firewallRule.cidr
-    action: 'Allow'
-    tag: firewallRule.tag != null ? firewallRule.tag : 'Default'
-    priority: firewallRule.priority != null ? firewallRule.priority : 100 + index
-  }
-]
+var firewallRules = ipSecurityRestrictionsFromFirewallRules(functionAppFirewallRules)
 
 var storageAlerts = alerts != null
   ? {

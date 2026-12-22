@@ -2,6 +2,7 @@ import { HttpStatusAlertConfig } from '../alerts/httpStatusAlertConfig.bicep'
 import { ConnectionString, FirewallRule } from '../../types.bicep'
 import { AzureFileShareMount } from '../storage/types.bicep'
 import { builtInRoleDefinitionIds } from '../../builtInRoles.bicep'
+import { ipSecurityRestrictionsFromFirewallRules } from '../../functions.bicep'
 
 @description('Name of the App Service.')
 param appServiceName string
@@ -151,27 +152,9 @@ var vnetIntegrationSubnetRef = vnetLink != null
     )
   : null
 
-var ipSecurityRestrictions = [
-  for (firewallRule, index) in firewallRules: {
-    name: firewallRule.name
-    ipAddress: firewallRule.cidr
-    action: 'Allow'
-    tag: firewallRule.tag != null ? firewallRule.tag : 'Default'
-    priority: firewallRule.priority != null ? firewallRule.priority : 100 + index
-    headers: firewallRule.?headers
-  }
-]
+var ipSecurityRestrictions = ipSecurityRestrictionsFromFirewallRules(firewallRules)
 
-var stagingSlotIpSecurityRestrictions = [
-  for (firewallRule, index) in stagingSlotFirewallRules: {
-    name: firewallRule.name
-    ipAddress: firewallRule.cidr
-    action: 'Allow'
-    tag: firewallRule.tag != null ? firewallRule.tag : 'Default'
-    priority: firewallRule.priority != null ? firewallRule.priority : 100 + index
-    headers: firewallRule.?headers
-  }
-]
+var stagingSlotIpSecurityRestrictions = ipSecurityRestrictionsFromFirewallRules(stagingSlotFirewallRules)
 
 // Code on Linux takes its runtime stack from linuxFxVersion, and code on Windows from netFrameworkVersion. Docker App
 // Services get their image in linuxFxVersion from the application release pipeline, so this leaves it unset for them.

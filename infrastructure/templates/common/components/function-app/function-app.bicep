@@ -7,7 +7,7 @@ import { dynamicAverageGreaterThan } from '../alerts/dynamicAlertConfig.bicep'
 import { FunctionAppServicePlanSku } from '../../components/app-service-plan/types.bicep'
 import { ConnectionString } from '../../types.bicep'
 import { builtInRoleDefinitionIds } from '../../builtInRoles.bicep'
-import { keyVaultRef } from '../../functions.bicep'
+import { keyVaultRef, ipSecurityRestrictionsFromFirewallRules } from '../../functions.bicep'
 import { StorageAccountSku } from '../storage/types.bicep'
 
 @description('Specifies the location for all resources.')
@@ -201,15 +201,7 @@ param deployPrivateDnsZoneGroups bool = true
 @description('A set of tags with which to tag the resource in Azure.')
 param tagValues object
 
-var firewallRules = [
-  for (firewallRule, index) in functionAppFirewallRules: {
-    name: firewallRule.name
-    ipAddress: firewallRule.cidr
-    action: 'Allow'
-    tag: firewallRule.tag != null ? firewallRule.tag : 'Default'
-    priority: firewallRule.priority != null ? firewallRule.priority : 100 + index
-  }
-]
+var firewallRules = ipSecurityRestrictionsFromFirewallRules(functionAppFirewallRules)
 
 var storageAlerts = alerts != null
   ? {
