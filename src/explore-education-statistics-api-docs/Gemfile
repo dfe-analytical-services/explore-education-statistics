@@ -13,7 +13,7 @@ gem 'wdm', '~> 0.2.0', platforms: [:windows]
 # Windows does not come with time zone data
 gem 'tzinfo-data', platforms: [:windows, :jruby]
 
-gem 'govuk_tech_docs'
+gem 'govuk_tech_docs', '6.3.0'
 
 gem 'middleman-gh-pages'
 
