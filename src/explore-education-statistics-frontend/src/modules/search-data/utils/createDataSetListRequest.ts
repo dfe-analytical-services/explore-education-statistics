@@ -66,7 +66,7 @@ function getFilterParamsFromQuery(
 }
 
 export function getParamsFromQuery(query: SearchDataPageQuery) {
-  const search = getFirst(query.search);
+  const search = getFirst(query.search)?.trim();
 
   const releaseTypesArray = getAsArray(query.releaseType) ?? [];
 

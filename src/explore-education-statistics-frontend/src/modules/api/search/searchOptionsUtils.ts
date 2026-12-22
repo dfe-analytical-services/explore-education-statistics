@@ -5,10 +5,7 @@ import {
 import typedKeys from '@common/utils/object/typedKeys';
 import isGuid from '@common/utils/string/isGuid';
 import isOneOf from '@common/utils/type-guards/isOneOf';
-import {
-  SearchDataSortOption,
-  searchDataSortOptions,
-} from '@frontend/modules/search-data/utils/searchDataSortOptions';
+import { SearchDataSortOption } from '@frontend/modules/search-data/utils/searchDataSortOptions';
 
 /**
  * Helpers for turning the raw search params posted to the
@@ -89,10 +86,6 @@ export function parsePage(value: unknown, pageSize: number): number {
   const maxPage = Math.floor(maxSkip / pageSize) + 1;
 
   return isPositiveInteger(value) ? Math.min(value, maxPage) : 1;
-}
-
-export function parseSortBy(value: unknown): SearchDataSortOption {
-  return isOneOf(value, searchDataSortOptions) ? value : 'newest';
 }
 
 export function getAzureOrderBy(

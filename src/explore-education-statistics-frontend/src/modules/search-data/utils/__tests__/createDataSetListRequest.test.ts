@@ -111,6 +111,14 @@ describe('createDataSetSuggestRequest', () => {
 });
 
 describe('getParamsFromQuery', () => {
+  test.each([
+    { search: ' pupils ', expected: 'pupils' },
+    { search: '   ', expected: '' },
+  ])('trims search term "$search"', ({ search, expected }) => {
+    expect(getParamsFromQuery({ search }).search).toBe(expected);
+    expect(createDataSetListRequest({ search }).search).toBe(expected);
+  });
+
   test('returns default values when query is empty', () => {
     const testQuery: SearchDataPageQuery = {};
 
@@ -230,7 +238,7 @@ describe('getParamsFromQuery', () => {
     expect(result.sortBy).toBe('newest');
   });
 
-  test.each([undefined, ''])(
+  test.each([undefined, '', '   '])(
     'returns newest when sorting by relevance with search term %p',
     search => {
       const query: SearchDataPageQuery = { search, sortBy: 'relevance' };

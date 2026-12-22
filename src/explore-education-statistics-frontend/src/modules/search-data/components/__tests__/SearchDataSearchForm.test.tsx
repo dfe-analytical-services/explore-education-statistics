@@ -100,6 +100,28 @@ describe('SearchDataSearchForm', () => {
     expect(handleSubmit).toHaveBeenCalledWith('find me');
   });
 
+  test('trims whitespace from the submitted search term', async () => {
+    publicationService.suggestPublications.mockResolvedValue([]);
+    const handleSubmit = jest.fn();
+    render(<SearchDataSearchForm onSubmit={handleSubmit} />);
+    await userEvent.type(screen.getByRole('combobox'), ' find me ');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(handleSubmit).toHaveBeenCalledWith('find me');
+  });
+
+  test('trims whitespace from the search term when enter is pressed with suggestions showing', async () => {
+    publicationService.suggestPublications.mockResolvedValue(
+      testPublicationSuggestions,
+    );
+    const handleSubmit = jest.fn();
+    render(<SearchDataSearchForm onSubmit={handleSubmit} />);
+    await userEvent.type(screen.getByRole('combobox'), ' find me ');
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    await userEvent.keyboard('[Enter]');
+    expect(handleSubmit).toHaveBeenCalledWith('find me');
+    expect(handleSubmit).not.toHaveBeenCalledWith(' find me ');
+  });
+
   describe('when fromHomepage is true', () => {
     // jsdom doesn't implement native form navigation, so stop it here.
     // React's submit handler still runs as it listens at the root.
@@ -152,6 +174,24 @@ describe('SearchDataSearchForm', () => {
       );
       preventNativeSubmit();
 
+      await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+      expect(getSortByInput()).toBeDisabled();
+    });
+
+    test('does not submit sortBy when the search term is only whitespace', async () => {
+      publicationService.suggestPublications.mockResolvedValue([]);
+
+      render(
+        <SearchDataSearchForm
+          action="/find-statistics"
+          method="get"
+          fromHomepage
+        />,
+      );
+      preventNativeSubmit();
+
+      await userEvent.type(screen.getByRole('combobox'), '   ');
       await userEvent.click(screen.getByRole('button', { name: 'Search' }));
 
       expect(getSortByInput()).toBeDisabled();

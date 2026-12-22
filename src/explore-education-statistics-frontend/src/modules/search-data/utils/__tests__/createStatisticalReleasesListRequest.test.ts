@@ -83,6 +83,16 @@ describe('createStatisticalReleasesSuggestRequest', () => {
 });
 
 describe('getParamsFromQuery', () => {
+  test.each([
+    { search: ' pupils ', expected: 'pupils' },
+    { search: '   ', expected: '' },
+  ])('trims search term "$search"', ({ search, expected }) => {
+    expect(getParamsFromQuery({ search }).search).toBe(expected);
+    expect(createStatisticalReleasesListRequest({ search }).search).toBe(
+      expected,
+    );
+  });
+
   test('returns undefined organisationIds when query is empty', () => {
     const result = getParamsFromQuery({});
 
@@ -106,7 +116,7 @@ describe('getParamsFromQuery', () => {
     ]);
   });
 
-  test.each([undefined, ''])(
+  test.each([undefined, '', '   '])(
     'returns newest when sorting by relevance with search term %p',
     search => {
       const query: SearchDataPageQuery = { search, sortBy: 'relevance' };

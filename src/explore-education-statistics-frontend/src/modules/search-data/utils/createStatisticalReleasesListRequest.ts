@@ -51,7 +51,7 @@ export default function createStatisticalReleasesListRequest(
 }
 
 export function getParamsFromQuery(query: SearchDataPageQuery) {
-  const search = getFirst(query.search);
+  const search = getFirst(query.search)?.trim();
 
   const releaseTypesArray = getAsArray(query.releaseType) ?? [];
 

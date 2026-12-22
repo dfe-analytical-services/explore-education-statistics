@@ -85,7 +85,7 @@ export default function SearchForm({
         const searchTerm = new FormData(wrapper.current!).get(
           'search',
         ) as string;
-        onSubmit(searchTerm || '');
+        onSubmit((searchTerm || '').trim());
         return;
       }
 
@@ -229,9 +229,10 @@ export default function SearchForm({
       action={action}
       method={method}
       onSubmit={event => {
-        const searchTerm =
+        const searchTerm = (
           (new FormData(event.currentTarget).get('search') as string | null) ??
-          '';
+          ''
+        ).trim();
 
         if (onSubmit) {
           event.preventDefault();
