@@ -17,6 +17,14 @@ jest.mock('@azure/search-documents', () => ({
 }));
 
 describe('createDataSetSearchOptions', () => {
+  const themeId1 = 'b1a1e0d4-0000-4000-8000-000000000001';
+  const themeId2 = 'b1a1e0d4-0000-4000-8000-000000000002';
+  const themeId3 = 'b1a1e0d4-0000-4000-8000-000000000003';
+  const organisationId1 = 'c2b2f1e5-0000-4000-8000-000000000001';
+  const organisationId2 = 'c2b2f1e5-0000-4000-8000-000000000002';
+  const releaseVersionId1 = 'e4d4b3a7-0000-4000-8000-000000000001';
+  const publicationId1 = 'd3c3a2f6-0000-4000-8000-000000000001';
+
   describe('with no filters', () => {
     test('returns default options', () => {
       const result = createDataSetSearchOptions({});
@@ -43,41 +51,41 @@ describe('createDataSetSearchOptions', () => {
   describe('filter building', () => {
     test('includes theme filter when themeIds provided', () => {
       const result = createDataSetSearchOptions({
-        themeIds: ['theme-1', 'theme-2', 'theme-3'],
+        themeIds: [themeId1, themeId2, themeId3],
       });
 
       expect(result.filter).toBe(
-        "search.in(themeId, 'theme-1|theme-2|theme-3', '|') and latestData eq true",
+        `search.in(themeId, '${themeId1}|${themeId2}|${themeId3}', '|') and latestData eq true`,
       );
     });
 
     test('includes organisation filter when single organisationId provided', () => {
       const result = createDataSetSearchOptions({
-        organisationIds: ['organisation-1'],
+        organisationIds: [organisationId1],
       });
 
       expect(result.filter).toBe(
-        "isSuperseded eq false and publishingOrganisationIds/any(g: search.in(g, 'organisation-1', '|')) and latestData eq true",
+        `isSuperseded eq false and publishingOrganisationIds/any(g: search.in(g, '${organisationId1}', '|')) and latestData eq true`,
       );
     });
 
     test('includes organisation filter when multiple organisationIds provided', () => {
       const result = createDataSetSearchOptions({
-        organisationIds: ['organisation-1', 'organisation-2'],
+        organisationIds: [organisationId1, organisationId2],
       });
 
       expect(result.filter).toBe(
-        "isSuperseded eq false and publishingOrganisationIds/any(g: search.in(g, 'organisation-1|organisation-2', '|')) and latestData eq true",
+        `isSuperseded eq false and publishingOrganisationIds/any(g: search.in(g, '${organisationId1}|${organisationId2}', '|')) and latestData eq true`,
       );
     });
 
     test('includes publication filter when publicationIds provided', () => {
       const result = createDataSetSearchOptions({
-        publicationIds: ['pub-1'],
+        publicationIds: [publicationId1],
       });
 
       expect(result.filter).toBe(
-        "search.in(publicationId, 'pub-1', '|') and latestData eq true",
+        `search.in(publicationId, '${publicationId1}', '|') and latestData eq true`,
       );
     });
 
@@ -115,14 +123,14 @@ describe('createDataSetSearchOptions', () => {
 
     test('combines themeId, publicationId, releaseType and geographicLevel filters', () => {
       const result = createDataSetSearchOptions({
-        themeIds: ['theme-1', 'theme-2'],
-        publicationIds: ['pub-1'],
+        themeIds: [themeId1, themeId2],
+        publicationIds: [publicationId1],
         releaseTypes: ['AccreditedOfficialStatistics', 'OfficialStatistics'],
         geographicLevels: ['NAT', 'REG'],
       });
 
       expect(result.filter).toBe(
-        "(search.in(themeId, 'theme-1|theme-2', '|') or search.in(publicationId, 'pub-1', '|')) and search.in(releaseType, 'AccreditedOfficialStatistics|OfficialStatistics', '|') and geographicLevelDetails/any(g: search.in(g/code, 'NAT|REG', '|')) and latestData eq true",
+        `(search.in(themeId, '${themeId1}|${themeId2}', '|') or search.in(publicationId, '${publicationId1}', '|')) and search.in(releaseType, 'AccreditedOfficialStatistics|OfficialStatistics', '|') and geographicLevelDetails/any(g: search.in(g/code, 'NAT|REG', '|')) and latestData eq true`,
       );
     });
   });
@@ -130,24 +138,24 @@ describe('createDataSetSearchOptions', () => {
   describe('release version filter', () => {
     test('excludes latest data and superseded filters when releaseVersionId provided', () => {
       const result = createDataSetSearchOptions({
-        releaseVersionId: 'release-version-1',
+        releaseVersionId: releaseVersionId1,
         latestOnly: true,
       });
 
-      expect(result.filter).toBe("releaseVersionId eq 'release-version-1'");
+      expect(result.filter).toBe(`releaseVersionId eq '${releaseVersionId1}'`);
     });
 
     test('combines release version filter with other filters', () => {
       const result = createDataSetSearchOptions({
-        themeIds: ['theme-1'],
-        publicationIds: ['pub-1'],
-        releaseVersionId: 'release-version-1',
+        themeIds: [themeId1],
+        publicationIds: [publicationId1],
+        releaseVersionId: releaseVersionId1,
         geographicLevels: ['NAT'],
         dataSetType: 'api',
       });
 
       expect(result.filter).toBe(
-        "releaseVersionId eq 'release-version-1' and (search.in(themeId, 'theme-1', '|') or search.in(publicationId, 'pub-1', '|')) and geographicLevelDetails/any(g: search.in(g/code, 'NAT', '|')) and api/id ne null and api/id ne ''",
+        `releaseVersionId eq '${releaseVersionId1}' and (search.in(themeId, '${themeId1}', '|') or search.in(publicationId, '${publicationId1}', '|')) and geographicLevelDetails/any(g: search.in(g/code, 'NAT', '|')) and api/id ne null and api/id ne ''`,
       );
     });
   });
@@ -158,9 +166,9 @@ describe('createDataSetSearchOptions', () => {
         page: 2,
         search: 'test search',
         sortBy: 'title',
-        organisationIds: ['organisation-1'],
-        themeIds: ['theme-1'],
-        publicationIds: ['pub-3'],
+        organisationIds: [organisationId1],
+        themeIds: [themeId1],
+        publicationIds: [publicationId1],
         releaseTypes: ['AccreditedOfficialStatistics'],
         geographicLevels: ['NAT'],
         dataSetType: 'api',
@@ -168,8 +176,7 @@ describe('createDataSetSearchOptions', () => {
       });
 
       expect(result).toEqual({
-        filter:
-          "(search.in(themeId, 'theme-1', '|') or search.in(publicationId, 'pub-3', '|')) and publishingOrganisationIds/any(g: search.in(g, 'organisation-1', '|')) and search.in(releaseType, 'AccreditedOfficialStatistics', '|') and geographicLevelDetails/any(g: search.in(g/code, 'NAT', '|')) and latestData eq true and api/id ne null and api/id ne ''",
+        filter: `(search.in(themeId, '${themeId1}', '|') or search.in(publicationId, '${publicationId1}', '|')) and publishingOrganisationIds/any(g: search.in(g, '${organisationId1}', '|')) and search.in(releaseType, 'AccreditedOfficialStatistics', '|') and geographicLevelDetails/any(g: search.in(g/code, 'NAT', '|')) and latestData eq true and api/id ne null and api/id ne ''`,
         orderBy: 'title asc, published desc',
         page: 2,
         pageSize: 10,
@@ -192,8 +199,8 @@ describe('createDataSetSearchOptions', () => {
 
     test('ignores non-array and non-string id values', () => {
       const result = createDataSetSearchOptions({
-        themeIds: 'theme-1',
-        organisationIds: [1, { id: 'organisation-1' }],
+        themeIds: themeId1,
+        organisationIds: [1, { id: organisationId1 }],
         releaseVersionId: 123,
       } as unknown as AzureDataSetListRequest);
 
@@ -201,6 +208,61 @@ describe('createDataSetSearchOptions', () => {
         'isSuperseded eq false and latestData eq true',
       );
     });
+
+    test.each([
+      "abc' or 1 eq 1 or 'x",
+      `${themeId1}' or 1 eq 1 or 'x`,
+      `${themeId1}|${themeId2}`,
+      'not-a-guid',
+    ])('ignores id that is not a guid: %s', id => {
+      const result = createDataSetSearchOptions({
+        themeIds: [id],
+        organisationIds: [id],
+        publicationIds: [id],
+        releaseVersionId: id,
+      });
+
+      expect(result.filter).toBe(
+        'isSuperseded eq false and latestData eq true',
+      );
+    });
+
+    test('keeps valid ids when others are invalid', () => {
+      const result = createDataSetSearchOptions({
+        themeIds: ['not-a-guid', themeId1],
+      });
+
+      expect(result.filter).toContain(`search.in(themeId, '${themeId1}', '|')`);
+    });
+
+    test('limits the number of ids', () => {
+      const result = createDataSetSearchOptions({
+        themeIds: Array(201).fill(themeId1),
+      });
+
+      expect(result.filter?.match(new RegExp(themeId1, 'g'))).toHaveLength(200);
+    });
+
+    test('limits pageSize', () => {
+      expect(createDataSetSearchOptions({ pageSize: 100 }).pageSize).toBe(100);
+      expect(createDataSetSearchOptions({ pageSize: 101 }).pageSize).toBe(100);
+    });
+
+    test.each([
+      { pageSize: 10, maxPage: 10_001 },
+      { pageSize: 3, maxPage: 33_334 },
+    ])(
+      'limits page so that no more than 100,000 results are skipped with pageSize $pageSize',
+      ({ pageSize, maxPage }) => {
+        expect(
+          createDataSetSearchOptions({ page: maxPage, pageSize }).page,
+        ).toBe(maxPage);
+        expect(
+          createDataSetSearchOptions({ page: maxPage + 1, pageSize }).page,
+        ).toBe(maxPage);
+        expect((maxPage - 1) * pageSize).toBeLessThanOrEqual(100_000);
+      },
+    );
 
     test('defaults invalid sortBy, page, pageSize and search', () => {
       const result = createDataSetSearchOptions({

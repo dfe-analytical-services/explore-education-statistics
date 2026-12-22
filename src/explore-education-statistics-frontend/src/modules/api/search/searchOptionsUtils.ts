@@ -3,6 +3,7 @@ import {
   ReleaseType,
 } from '@common/services/types/releaseType';
 import typedKeys from '@common/utils/object/typedKeys';
+import isGuid from '@common/utils/string/isGuid';
 import isOneOf from '@common/utils/type-guards/isOneOf';
 import {
   SearchDataSortOption,
@@ -32,9 +33,23 @@ export interface AzureSearchOptions {
 }
 
 const defaultPageSize = 10;
+const maxPageSize = 100;
 
-export function parseString(value: unknown): string | undefined {
-  return typeof value === 'string' && value.length > 0 ? value : undefined;
+// Azure rejects requests that skip more results than this.
+const maxSkip = 100_000;
+
+// Limits the size of the filter that can be built from a request. There are
+// around 100 publications, so this is more than can be selected in the UI.
+const maxIds = 200;
+
+export function parseGuid(value: unknown): string | undefined {
+  return typeof value === 'string' && isGuid(value) ? value : undefined;
+}
+
+export function parseGuidArray(value: unknown): string[] | undefined {
+  const ids = parseStringArray(value)?.filter(isGuid).slice(0, maxIds);
+
+  return ids?.length ? ids : undefined;
 }
 
 export function parseStringArray(value: unknown): string[] | undefined {
@@ -64,12 +79,16 @@ export function parseReleaseTypes(value: unknown): ReleaseType[] | undefined {
   return parseAllowedValues(value, typedKeys(statisticsReleaseTypes));
 }
 
-export function parsePage(value: unknown): number {
-  return isPositiveInteger(value) ? value : 1;
+export function parsePageSize(value: unknown): number {
+  return isPositiveInteger(value)
+    ? Math.min(value, maxPageSize)
+    : defaultPageSize;
 }
 
-export function parsePageSize(value: unknown): number {
-  return isPositiveInteger(value) ? value : defaultPageSize;
+export function parsePage(value: unknown, pageSize: number): number {
+  const maxPage = Math.floor(maxSkip / pageSize) + 1;
+
+  return isPositiveInteger(value) ? Math.min(value, maxPage) : 1;
 }
 
 export function parseSortBy(value: unknown): SearchDataSortOption {

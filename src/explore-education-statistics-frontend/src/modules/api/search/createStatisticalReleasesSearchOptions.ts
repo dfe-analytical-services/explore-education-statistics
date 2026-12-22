@@ -2,11 +2,11 @@ import { odata } from '@azure/search-documents';
 import {
   AzureSearchOptions,
   getAzureOrderBy,
+  parseGuidArray,
   parsePage,
   parsePageSize,
   parseReleaseTypes,
   parseSortBy,
-  parseStringArray,
 } from '@frontend/modules/api/search/searchOptionsUtils';
 import { AzurePublicationListRequest } from '@frontend/services/azurePublicationService';
 
@@ -17,15 +17,17 @@ import { AzurePublicationListRequest } from '@frontend/services/azurePublication
 export default function createStatisticalReleasesSearchOptions(
   request: AzurePublicationListRequest = {},
 ): AzureSearchOptions {
+  const pageSize = parsePageSize(request.pageSize);
+
   return {
     filter: buildODataFilter({
-      organisationIds: parseStringArray(request.organisationIds),
+      organisationIds: parseGuidArray(request.organisationIds),
       releaseTypes: parseReleaseTypes(request.releaseTypes),
-      themeIds: parseStringArray(request.themeIds),
+      themeIds: parseGuidArray(request.themeIds),
     }),
     orderBy: getAzureOrderBy(parseSortBy(request.sortBy)),
-    page: parsePage(request.page),
-    pageSize: parsePageSize(request.pageSize),
+    page: parsePage(request.page, pageSize),
+    pageSize,
     search: typeof request.search === 'string' ? request.search : '',
   };
 }

@@ -45,8 +45,8 @@ export default withMethods({
         orderBy: orderBy ? [orderBy] : undefined,
         queryType: 'full',
         searchMode: 'any',
-        skip: page > 1 ? (page - 1) * 10 : 0,
-        top: 10,
+        skip: page > 1 ? (page - 1) * pageSize : 0,
+        top: pageSize,
       };
 
       // Get all search results

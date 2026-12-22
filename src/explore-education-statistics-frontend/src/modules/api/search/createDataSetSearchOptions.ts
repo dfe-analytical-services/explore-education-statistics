@@ -5,12 +5,12 @@ import {
   AzureSearchOptions,
   getAzureOrderBy,
   parseAllowedValues,
+  parseGuid,
+  parseGuidArray,
   parsePage,
   parsePageSize,
   parseReleaseTypes,
   parseSortBy,
-  parseString,
-  parseStringArray,
 } from '@frontend/modules/api/search/searchOptionsUtils';
 import { AzureDataSetListRequest } from '@frontend/services/azureDataSetService';
 
@@ -23,6 +23,8 @@ const geographicLevelCodes = typedKeys(geographicLevelCodesMap);
 export default function createDataSetSearchOptions(
   request: AzureDataSetListRequest = {},
 ): AzureSearchOptions {
+  const pageSize = parsePageSize(request.pageSize);
+
   return {
     filter: buildODataFilter({
       api: request.dataSetType === 'api',
@@ -31,15 +33,15 @@ export default function createDataSetSearchOptions(
         geographicLevelCodes,
       ),
       latestOnly: request.latestOnly !== false,
-      organisationIds: parseStringArray(request.organisationIds),
-      publicationIds: parseStringArray(request.publicationIds),
+      organisationIds: parseGuidArray(request.organisationIds),
+      publicationIds: parseGuidArray(request.publicationIds),
       releaseTypes: parseReleaseTypes(request.releaseTypes),
-      releaseVersionId: parseString(request.releaseVersionId),
-      themeIds: parseStringArray(request.themeIds),
+      releaseVersionId: parseGuid(request.releaseVersionId),
+      themeIds: parseGuidArray(request.themeIds),
     }),
     orderBy: getAzureOrderBy(parseSortBy(request.sortBy)),
-    page: parsePage(request.page),
-    pageSize: parsePageSize(request.pageSize),
+    page: parsePage(request.page, pageSize),
+    pageSize,
     search: typeof request.search === 'string' ? request.search : '',
   };
 }
