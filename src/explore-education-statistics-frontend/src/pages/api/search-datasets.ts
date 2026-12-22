@@ -3,6 +3,7 @@ import { PaginatedList } from '@common/services/types/pagination';
 import withMethods from '@frontend/middleware/api/withMethods';
 import createDataSetSearchOptions from '@frontend/modules/api/search/createDataSetSearchOptions';
 import { initialiseAzureDataSetsSearchClient } from '@frontend/modules/api/search/initialiseAzureSearchClient';
+import withTenantFilter from '@frontend/modules/api/search/withTenantFilter';
 import { ErrorBody } from '@frontend/modules/api/types/error';
 import transformDataSetListResults from '@frontend/modules/search-data/utils/transformDataSetListResults';
 import {
@@ -52,7 +53,7 @@ export default withMethods({
       // Get all search results
       const searchResults = await azureSearchClient.search(search, {
         ...searchOptionsBase,
-        filter,
+        filter: withTenantFilter(filter),
         select: [
           'dataSetFileId',
           'fileId',

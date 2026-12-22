@@ -3,6 +3,7 @@ import createStatisticalReleasesSearchOptions from '@frontend/modules/api/search
 import logger from '@common/services/logger';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { initialiseAzurePublicationsSearchClient } from '@frontend/modules/api/search/initialiseAzureSearchClient';
+import withTenantFilter from '@frontend/modules/api/search/withTenantFilter';
 import { ErrorBody } from '@frontend/modules/api/types/error';
 import {
   AzurePublicationListRequest,
@@ -34,7 +35,7 @@ export default withMethods({
         search?.length > 2
           ? await azureSearchClient.suggest(search, 'suggester-1', {
               select: ['releaseSlug', 'title', 'summary', 'publicationSlug'],
-              filter,
+              filter: withTenantFilter(filter),
               searchFields: ['title', 'summary'],
               useFuzzyMatching: true,
               top: 3,

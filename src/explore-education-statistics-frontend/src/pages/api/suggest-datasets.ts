@@ -2,6 +2,7 @@ import logger from '@common/services/logger';
 import withMethods from '@frontend/middleware/api/withMethods';
 import createDataSetSearchOptions from '@frontend/modules/api/search/createDataSetSearchOptions';
 import { initialiseAzureDataSetsSearchClient } from '@frontend/modules/api/search/initialiseAzureSearchClient';
+import withTenantFilter from '@frontend/modules/api/search/withTenantFilter';
 import { ErrorBody } from '@frontend/modules/api/types/error';
 import {
   AzureDataSetIndexItem,
@@ -42,7 +43,7 @@ export default withMethods({
               'nl-search-dataset-suggester',
               {
                 select: ['dataSetFileId', 'title', 'content'],
-                filter,
+                filter: withTenantFilter(filter),
                 searchFields: ['title', 'content'],
                 useFuzzyMatching: true,
                 top: 3,

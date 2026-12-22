@@ -10,6 +10,7 @@ import { ReleaseType } from '@common/services/types/releaseType';
 import withMethods from '@frontend/middleware/api/withMethods';
 import createStatisticalReleasesSearchOptions from '@frontend/modules/api/search/createStatisticalReleasesSearchOptions';
 import { initialiseAzurePublicationsSearchClient } from '@frontend/modules/api/search/initialiseAzureSearchClient';
+import withTenantFilter from '@frontend/modules/api/search/withTenantFilter';
 import { ErrorBody } from '@frontend/modules/api/types/error';
 import sortPublishingOrganisationTitles from '@frontend/modules/search-data/utils/sortPublishingOrganisationTitles';
 import {
@@ -68,7 +69,7 @@ export default withMethods({
       const searchResults = await azureSearchClient.search(search, {
         ...searchOptionsBase,
         highlightFields: 'title,summary,content-3',
-        filter,
+        filter: withTenantFilter(filter),
         select: [
           'content',
           'releaseSlug',
