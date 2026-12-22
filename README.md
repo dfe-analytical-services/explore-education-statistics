@@ -616,6 +616,15 @@ To add a variable:
      it with `getPublicEnv('MY_VAR')`. Don't use `process.env` for these, as it isn't populated in the
      browser. `_document` renders these values into every page, so never add secrets or keys here.
 
+### Branding
+
+The service can run under more than one brand, e.g. Explore education statistics or Explore
+government statistics, chosen for each environment. Brand text such as the service and organisation
+names comes from the brand rather than being hard-coded.
+
+See the [branding README](src/explore-education-statistics-common/src/tenants/README.md) for how to
+use the brand in code, add a brand or field, test with a brand, and choose an environment's brand.
+
 ### Dependency management with PNPM
 
 The project currently uses [PNPM](https://pnpm.io) and [PNPM workspaces](https://pnpm.io/workspaces) to handle dependencies as we have

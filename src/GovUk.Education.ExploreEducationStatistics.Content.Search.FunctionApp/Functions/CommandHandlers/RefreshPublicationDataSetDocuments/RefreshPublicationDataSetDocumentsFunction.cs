@@ -1,3 +1,4 @@
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Exceptions;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.ReindexDataSetDocuments.Dto;
@@ -34,14 +35,30 @@ public class RefreshPublicationDataSetDocumentsFunction(
             return [];
         }
 
-        var created = await dataSetDocumentCreator.CreatePublicationDataSetDocuments(
-            new CreatePublicationDataSetDocumentsRequest
-            {
-                PublicationId = message.PublicationId.Value,
-                PublicationSlug = message.PublicationSlug,
-            },
-            cancellationToken
-        );
+        CreateDataSetDocumentsResponse created;
+        try
+        {
+            created = await dataSetDocumentCreator.CreatePublicationDataSetDocuments(
+                new CreatePublicationDataSetDocumentsRequest
+                {
+                    PublicationId = message.PublicationId.Value,
+                    PublicationSlug = message.PublicationSlug,
+                },
+                cancellationToken
+            );
+        }
+        catch (UnableToGetPublicationDataSetDocumentsException e) when (e.PublicationNotFound)
+        {
+            // The Content API only finds a publication that has a published release. The not found we expect
+            // here is from archiving a publication which has never been published. That's an edge case that should
+            // never happen in practice, probably only when test data is set up that way. Retrying would only fail
+            // again until the message is poisoned, so we skip it instead.
+            //
+            // The risk is that an unexpected not found is skipped too, e.g. if the publication's slug changed
+            // after this message was queued, leaving its data set documents out of date until they are next
+            // refreshed. Only the Content API client's warning records it.
+            return [];
+        }
 
         // Remove the data set documents which the publication should no longer have
         var removed = await dataSetDocumentRemover.RemoveDataSetDocuments(

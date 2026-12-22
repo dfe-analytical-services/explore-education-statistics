@@ -6,8 +6,7 @@ import React from 'react';
 
 const HomePageMasthead = () => {
   const {
-    service: { nameStartSentence },
-    organisation,
+    organisation: { nameWithArticleMidSentence },
   } = useTenant();
 
   return (
@@ -19,19 +18,19 @@ const HomePageMasthead = () => {
               <h1
                 className={`govuk-!-margin-bottom-4 govuk-heading-xl ${styles.mastheadTitle}`}
               >
-                {nameStartSentence}
+                Welcome to {nameWithArticleMidSentence}'s official statistics
+                service
               </h1>
               <p
                 className={`govuk-!-font-size-24 govuk-!-margin-bottom-6 ${styles.mastheadSubtitle}`}
               >
                 View statistical releases, find data sets and create tables from{' '}
-                {organisation.nameWithArticle}
+                {nameWithArticleMidSentence}
               </p>
 
-              {/* TODO: remove ?prototype=true when making prototype live */}
               <SearchDataSearchForm
                 method="get"
-                action="/search-releases?prototype=true"
+                action="/find-statistics"
                 fromHomepage
               />
             </div>
@@ -46,20 +45,12 @@ const HomePageMasthead = () => {
               </h2>
               <ul className="govuk-list">
                 <li>
-                  {/* TODO: remove ?prototype=true when making prototype live */}
-                  <Link
-                    to="/search-releases?prototype=true"
-                    className={styles.link}
-                  >
+                  <Link to="/find-statistics" className={styles.link}>
                     Explore publications
                   </Link>
                 </li>
                 <li>
-                  {/* TODO: remove ?prototype=true when making prototype live */}
-                  <Link
-                    to="/search-data?prototype=true"
-                    className={styles.link}
-                  >
+                  <Link to="/data-catalogue" className={styles.link}>
                     Browse data catalogue
                   </Link>
                 </li>

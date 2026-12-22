@@ -39,6 +39,10 @@ param dateProvisioned string = utcNow('u')
 //
 // Environment-wide config.
 //
+
+@description('Identifier for resources in this environment, used as a prefix for all resources e.g. s101d01. Supplied by the pipeline from the environment\'s variable group ("subscription").')
+param subscription string = ''
+
 param environmentConfigParam EnvironmentConfig = {}
 
 // Merge default configuration with overridden configuration.
@@ -207,7 +211,7 @@ param publicSiteStagingSlotAppSettings object = {}
 //
 
 var resourceNames = getResourceNamesForEnvironment({
-  environmentIdentifier: environmentConfig.environmentIdentifier!
+  environmentIdentifier: subscription
   environmentName: environmentConfig.environmentName!
   elz: elz
 })

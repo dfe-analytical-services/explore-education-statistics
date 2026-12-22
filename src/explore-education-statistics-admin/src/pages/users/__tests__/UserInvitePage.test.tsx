@@ -4,6 +4,7 @@ import {
   testReleases,
 } from '@admin/pages/users/__data__/testUserData';
 import _publicationService from '@admin/services/publicationService';
+import { createServerValidationErrorMock } from '@common-test/createAxiosErrorMock';
 import render from '@common-test/render';
 import { screen, waitFor, within } from '@testing-library/react';
 import React from 'react';
@@ -447,6 +448,62 @@ describe('UserInvitePage', () => {
       userPreReleaseRoles: [],
       userPublicationRoles: [],
     });
+  });
+
+  test('shows error modal if the invite would downgrade a pending invite from Approver to Drafter', async () => {
+    userInvitesService.inviteUser.mockRejectedValueOnce(
+      createServerValidationErrorMock([
+        { code: 'UserAlreadyHasMorePowerfulRole', message: '' },
+      ]),
+    );
+
+    const { user } = renderPage();
+    expect(
+      await screen.findByText('Manage access to this service'),
+    ).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('User email'), 'test@test.com');
+
+    await user.selectOptions(
+      screen.getByLabelText('Publication'),
+      'Publication 1',
+    );
+    await user.selectOptions(
+      screen.getByLabelText('Publication role'),
+      PublicationRole.Drafter,
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'Add publication role' }),
+    );
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Send invite' }));
+
+    const modal = within(await screen.findByRole('dialog'));
+
+    expect(
+      modal.getByRole('heading', {
+        name: 'User already has a more powerful role',
+      }),
+    ).toBeInTheDocument();
+    expect(
+      modal.getByText(/cancel their existing invite and invite them again/),
+    ).toBeInTheDocument();
+
+    expect(userInvitesService.inviteUser).toHaveBeenCalledTimes(1);
+
+    await user.click(modal.getByRole('button', { name: 'Back to form' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    // Should still be on the invite page, rather than navigating away
+    expect(
+      screen.getByRole('heading', { name: 'Invite user' }),
+    ).toBeInTheDocument();
   });
 
   const renderPage = () => {

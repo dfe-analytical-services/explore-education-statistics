@@ -91,7 +91,6 @@ using Thinktecture;
 using static GovUk.Education.ExploreEducationStatistics.Common.Utils.StartupUtils;
 using ContentGlossaryService = GovUk.Education.ExploreEducationStatistics.Content.Services.GlossaryService;
 using ContentMethodologyService = GovUk.Education.ExploreEducationStatistics.Content.Services.MethodologyService;
-using ContentPublicationService = GovUk.Education.ExploreEducationStatistics.Content.Services.PublicationService;
 using ContentReleaseService = GovUk.Education.ExploreEducationStatistics.Content.Services.ReleaseService;
 using DataGuidanceService = GovUk.Education.ExploreEducationStatistics.Admin.Services.DataGuidanceService;
 using DataSet = GovUk.Education.ExploreEducationStatistics.Public.Data.Model.DataSet;
@@ -101,7 +100,6 @@ using File = GovUk.Education.ExploreEducationStatistics.Content.Model.File;
 using GlossaryService = GovUk.Education.ExploreEducationStatistics.Admin.Services.GlossaryService;
 using IContentGlossaryService = GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces.IGlossaryService;
 using IContentMethodologyService = GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces.IMethodologyService;
-using IContentPublicationService = GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces.IPublicationService;
 using IContentReleaseService = GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces.IReleaseService;
 using IDataGuidanceService = GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.IDataGuidanceService;
 using IDataSetService = GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Public.Data.IDataSetService;
@@ -237,37 +235,27 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
         // TODO EES-4869 - review if we need to retain these tables.
         services.AddDbContext<UsersAndRolesDbContext>(options =>
             options
-                .UseSqlServer(
-                    configuration.GetConnectionString("ContentDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly(typeof(Startup).Assembly.FullName)
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(configuration.GetConnectionString("ContentDb"), providerOptions =>
+                    providerOptions.MigrationsAssembly(typeof(Startup).Assembly.FullName).EnableCustomRetryOnFailure()
                 )
                 .EnableSensitiveDataLogging(hostEnvironment.IsDevelopment())
         );
 
         services.AddDbContext<ContentDbContext>(options =>
             options
-                .UseSqlServer(
-                    configuration.GetConnectionString("ContentDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly(typeof(Startup).Assembly.FullName)
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(configuration.GetConnectionString("ContentDb"), providerOptions =>
+                    providerOptions.MigrationsAssembly(typeof(Startup).Assembly.FullName).EnableCustomRetryOnFailure()
                 )
                 .EnableSensitiveDataLogging(hostEnvironment.IsDevelopment())
         );
 
         services.AddDbContext<StatisticsDbContext>(options =>
             options
-                .UseSqlServer(
-                    configuration.GetConnectionString("StatisticsDb"),
-                    providerOptions =>
-                        providerOptions
-                            .MigrationsAssembly("GovUk.Education.ExploreEducationStatistics.Data.Model")
-                            .AddBulkOperationSupport()
-                            .EnableCustomRetryOnFailure()
+                .UseSqlServer(configuration.GetConnectionString("StatisticsDb"), providerOptions =>
+                    providerOptions
+                        .MigrationsAssembly("GovUk.Education.ExploreEducationStatistics.Data.Model")
+                        .AddBulkOperationSupport()
+                        .EnableCustomRetryOnFailure()
                 )
                 .EnableSqlServerQueryOptionsInterceptor()
                 .EnableSensitiveDataLogging(hostEnvironment.IsDevelopment())
@@ -355,28 +343,25 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
             // "access_token" query parameter. This code grabs the token from the query parameter and makes it
             // available for Identity Framework to find (in order for it to validate it and build its
             // ClaimsPrincipal).
-            services.Configure<JwtBearerOptions>(
-                JwtBearerDefaults.AuthenticationScheme,
-                options =>
+            services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, options =>
+            {
+                var originalOnMessageReceived = options.Events.OnMessageReceived;
+
+                options.Events.OnMessageReceived = async context =>
                 {
-                    var originalOnMessageReceived = options.Events.OnMessageReceived;
+                    await originalOnMessageReceived(context);
 
-                    options.Events.OnMessageReceived = async context =>
+                    if (!context.Token.IsNullOrEmpty())
                     {
-                        await originalOnMessageReceived(context);
+                        return;
+                    }
 
-                        if (!context.Token.IsNullOrEmpty())
-                        {
-                            return;
-                        }
-
-                        if (context.Request.Query.ContainsKey("access_token"))
-                        {
-                            context.Token = context.Request.Query["access_token"];
-                        }
-                    };
-                }
-            );
+                    if (context.Request.Query.ContainsKey("access_token"))
+                    {
+                        context.Token = context.Request.Query["access_token"];
+                    }
+                };
+            });
         }
 
         /*
@@ -434,7 +419,6 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
         // being done from Admin directly, and so these DI dependencies should eventually be removed.
         services.AddTransient<IContentGlossaryService, ContentGlossaryService>();
         services.AddTransient<IContentMethodologyService, ContentMethodologyService>();
-        services.AddTransient<IContentPublicationService, ContentPublicationService>();
         services.AddTransient<IContentReleaseService, ContentReleaseService>();
         services.AddTransient<IGlossaryCacheService, GlossaryCacheService>();
         services.AddTransient<IMethodologyCacheService, MethodologyCacheService>();
@@ -473,6 +457,9 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
         services.AddTransient<IReleaseVersionService, ReleaseVersionService>();
         services.AddTransient<IReleaseService, ReleaseService>();
         services.AddTransient<IReleaseRolloverService, ReleaseRolloverService>();
+        services.AddTransient<IRolloverReviewService, RolloverReviewService>();
+        services.AddTransient<IRolloverDependentsService, RolloverDependentsService>();
+        services.AddTransient<IRolloverReviewSummaryService, RolloverReviewSummaryService>();
         services.AddTransient<IReleaseAmendmentService, ReleaseAmendmentService>();
         services.AddTransient<IUserResourceRoleNotificationService, UserResourceRoleNotificationService>();
         services.AddTransient<IReleaseApprovalService, ReleaseApprovalService>();

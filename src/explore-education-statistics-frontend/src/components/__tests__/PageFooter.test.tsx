@@ -16,6 +16,17 @@ describe('PageFooter', () => {
     );
   });
 
+  test('renders the accessibility link to the AISS statement', () => {
+    render(<PageFooter />);
+
+    expect(
+      screen.getByRole('link', { name: 'Accessibility (opens in new tab)' }),
+    ).toHaveAttribute(
+      'href',
+      'https://accessibility-statements.education.gov.uk/statement/98',
+    );
+  });
+
   test('renders the organisation from a different tenant', () => {
     render(<PageFooter />, { tenant: testTenant });
 

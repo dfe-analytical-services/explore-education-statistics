@@ -9,6 +9,9 @@ param customName string?
 @description('Specifies the name of the VNet that this DNS Zone will be attached to')
 param vnetName string
 
+@description('Resource group holding the VNet.')
+param vnetResourceGroupName string
+
 @description('Specifies the name of the link between this zone and the VNet. Defaults to "<vnet name>-<zone name>-vnetlink".')
 param customVNetLinkName string?
 
@@ -19,6 +22,7 @@ var zoneName = zoneType == 'custom' ? customName : dnsZones[zoneType].zoneName
 
 resource vnet 'Microsoft.Network/virtualNetworks@2023-11-01' existing = {
   name: vnetName
+  scope: resourceGroup(vnetResourceGroupName)
 }
 
 // A DNS zone in which internal DNS records can be managed.

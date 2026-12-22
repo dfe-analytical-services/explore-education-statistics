@@ -68,6 +68,40 @@ export function setupPublicPageTest(name: string): PublicPageSetupData {
   };
 }
 
+/**
+ * Gets the results of a React Query query that a page prefetched server-side,
+ * from the dehydrated state in the page's Next.js data JSON.
+ *
+ * The query is matched by the first element of its query key rather than by
+ * its position, as a page can prefetch several queries.
+ */
+export function getDehydratedQueryResults<TResult>({
+  buildId,
+  pagePath,
+  queryKeyName,
+}: {
+  buildId: string;
+  pagePath: string;
+  queryKeyName: string;
+}): TResult[] {
+  const url = `${environmentAndUsers.environment.publicUrl}/_next/data/${buildId}${pagePath}.json`;
+
+  console.log(`Getting dehydrated '${queryKeyName}' query results from ${url}`);
+
+  const queries = http.get(url).json('pageProps.dehydratedState.queries') as {
+    queryKey: unknown[];
+    state: { data?: { results?: TResult[] } };
+  }[];
+
+  const query = queries?.find(q => q.queryKey[0] === queryKeyName);
+
+  if (!query?.state.data?.results) {
+    fail(`Could not find results of query '${queryKeyName}' at ${url}`);
+  }
+
+  return query.state.data.results;
+}
+
 function logTestStart(config: Options, name: string) {
   console.log(
     `Starting test ${name}, with configuration:\n\n${stringifyWithoutNulls(

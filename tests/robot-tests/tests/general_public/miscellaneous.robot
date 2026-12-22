@@ -27,9 +27,29 @@ Verify can accept cookie banner
     user checks page does not contain button    Hide cookie message
 
 Validate homepage
-    user checks page contains element    link:Explore
-    user checks page contains element    link:Browse
-    user checks page contains element    link:Create
+    user waits until h1 is visible    Welcome to the Department for Education's official statistics service
+    user checks page contains element    id:search
+
+    user waits until h2 is visible    Quick links
+    user checks page contains link    Explore publications    css:nav[aria-labelledby="quick-links"]
+    user checks page contains link    Browse data catalogue    css:nav[aria-labelledby="quick-links"]
+    user checks page contains link with text and url    Create your own tables    /data-tables
+    ...    css:nav[aria-labelledby="quick-links"]
+    user checks page contains link with text and url    Glossary    /glossary
+    ...    css:nav[aria-labelledby="quick-links"]
+
+    user waits until h2 is visible    On this page
+    user checks page contains link with text and url    Latest releases    \#latest-releases
+    ...    css:nav[aria-labelledby="page-nav"]
+    user checks page contains link with text and url    Supporting information    \#supporting-information
+    ...    css:nav[aria-labelledby="page-nav"]
+    user checks page contains link with text and url    Contact us    \#contact-us
+    ...    css:nav[aria-labelledby="page-nav"]
+    user checks page contains link with text and url    Related services    \#related-services
+    ...    css:nav[aria-labelledby="page-nav"]
+
+    user waits until h2 is visible    Latest releases
+    user checks page contains link    Explore all of our statistical releases
 
     user waits until h2 is visible    Supporting information
     user checks page contains element    link:Methodology
@@ -42,7 +62,7 @@ Validate homepage
     user checks page contains link    Get information about schools (opens in new tab)
     user checks page contains link    Financial Benchmarking and Insights Tool (opens in new tab)
 
-    user checks page contains element    xpath://h2[text()="Contact us for help and support"]
+    user checks page contains element    xpath://h2[text()="Contact us"]
 
     user checks page contains link with text and url    explore.statistics@education.gov.uk
     ...    mailto:explore.statistics@education.gov.uk
@@ -123,16 +143,10 @@ Validate Contact page
     user checks nth breadcrumb contains    1    Home
     user checks nth breadcrumb contains    2    Contact
 
-Validate Accessibility statement page
-    user clicks link    Accessibility statement
-    user waits until h1 is visible    Accessibility statement for explore education statistics
-    user waits until h2 is visible    How you should be able to use this website
-
-    user checks url contains    %{PUBLIC_URL}/accessibility-statement
-
-    user checks breadcrumb count should be    2
-    user checks nth breadcrumb contains    1    Home
-    user checks nth breadcrumb contains    2    Accessibility statement
+Validate Accessibility link
+    user checks page contains link with text and url
+    ...    Accessibility (opens in new tab)
+    ...    https://accessibility-statements.education.gov.uk/statement/98
 
 Validate Help and support page
     user clicks link    Help and support

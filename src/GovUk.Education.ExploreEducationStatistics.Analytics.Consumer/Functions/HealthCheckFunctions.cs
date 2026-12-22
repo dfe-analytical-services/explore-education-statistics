@@ -13,7 +13,8 @@ public class HealthCheckFunctions(ILogger<HealthCheckFunctions> logger, IAnalyti
     [Produces("application/json")]
     public Task<IActionResult> HealthCheck(
 #pragma warning disable IDE0060
-        [HttpTrigger(AuthorizationLevel.Anonymous, "get")] HttpRequest request)
+        [HttpTrigger(AuthorizationLevel.Anonymous, "get")] HttpRequest request
+    )
 #pragma warning restore IDE0060
     {
         var fileShareMountHealthCheck = CheckFileShareMountHealth();

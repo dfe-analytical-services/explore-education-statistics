@@ -53,14 +53,11 @@ public static class DbContextTransactionExtensions
     public static async Task RequireTransaction<TDbContext>(this TDbContext context, Func<Task> transactionalUnit)
         where TDbContext : DbContext
     {
-        await RequireTransaction(
-            context,
-            async () =>
-            {
-                await transactionalUnit.Invoke();
-                return Unit.Instance;
-            }
-        );
+        await RequireTransaction(context, async () =>
+        {
+            await transactionalUnit.Invoke();
+            return Unit.Instance;
+        });
     }
 
     /// <summary>

@@ -1,13 +1,12 @@
 /* eslint-disable no-console */
 import { check } from 'k6';
-import http from 'k6/http';
 import getStandardOptions from '../../configuration/options';
 import testPageAndDataUrls, {
+  getDehydratedQueryResults,
   getPrefetchRequestConfig,
   PublicPageSetupData,
   setupPublicPageTest,
 } from './utils/publicPageTest';
-import getEnvironmentAndUsersFromFile from '../../utils/environmentAndUsers';
 
 type SetupData = PublicPageSetupData & {
   dataUrls: string[];
@@ -17,20 +16,16 @@ const numberOfSearchResultsToPrefetch = 4;
 
 const excludeDataUrls = __ENV.EXCLUDE_DATA_REQUESTS?.toLowerCase() === 'true';
 
-const expectedContent = 'showing all available data sets';
-
-const environmentAndUsers = getEnvironmentAndUsersFromFile(
-  __ENV.TEST_ENVIRONMENT,
-);
+const expectedTitle = 'Explore our education statistics';
 
 export const options = getStandardOptions();
 
-const name = 'findStatisticsPage.test.ts';
+const name = 'dataCataloguePageDirect.test.ts';
 
 export function setup(): SetupData {
   const { buildId, response } = setupPublicPageTest(name);
 
-  const dataUrls = excludeDataUrls ? [] : getDataUrls();
+  const dataUrls = excludeDataUrls ? [] : getDataUrls(buildId);
 
   return {
     buildId,
@@ -49,8 +44,8 @@ const performTest = ({ buildId, dataUrls }: SetupData) =>
         check(response, {
           'response code was 200': ({ status }) => status === 200,
           'response should have contained body': ({ body }) => body != null,
-          'response contains expected content': res =>
-            res.html().text().includes(expectedContent),
+          'response contains expected title': res =>
+            res.html().text().includes(expectedTitle),
         }),
     },
     dataUrls: dataUrls.map(getPrefetchRequestConfig),
@@ -58,26 +53,22 @@ const performTest = ({ buildId, dataUrls }: SetupData) =>
 
 /**
  * This function collects the NextJS prefetch URLs that are fired by the top data sets in the search results
- * being in the viewport on page load.  It finds these by interrogating the Content API for search results
- * and building the data URLs from there.
+ * being in the viewport on page load.  It finds these from the default data set search results that the page
+ * fetches server-side, and builds the data URLs from there.
  */
-function getDataUrls(): string[] {
-  const dataSetSearchResultsUrl = `${environmentAndUsers.environment.contentApiUrl}/data-set-files?page=1&sort=published&sortDirection=Desc`;
-
-  console.log(
-    `Getting data set search results from ${dataSetSearchResultsUrl}`,
-  );
-
-  const dataSetsJson = http.get(dataSetSearchResultsUrl);
-
-  const dataSets = dataSetsJson.json('results') as {
+function getDataUrls(buildId: string): string[] {
+  const dataSets = getDehydratedQueryResults<{
     publication: {
       slug: string;
     };
     release: {
       slug: string;
     };
-  }[];
+  }>({
+    buildId,
+    pagePath: '/data-catalogue',
+    queryKeyName: 'listDataSets',
+  });
 
   const topSearchResultDataSets = dataSets.slice(
     0,

@@ -162,13 +162,11 @@ public class TableBuilderMetaControllerIntegrationTests(TableBuilderMetaControll
 
         Assert.Equal(indicatorIds.Count, options.Count);
 
-        Assert.All(
-            options,
-            option =>
-                Assert.Equal(
-                    expectedParentIdsByChildId.TryGetValue(option.Value, out var parentId) ? (Guid?)parentId : null,
-                    option.ParentIndicatorId
-                )
+        Assert.All(options, option =>
+            Assert.Equal(
+                expectedParentIdsByChildId.TryGetValue(option.Value, out var parentId) ? (Guid?)parentId : null,
+                option.ParentIndicatorId
+            )
         );
     }
 }

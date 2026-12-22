@@ -1,6 +1,9 @@
 @description('Specifies the name of the virtual network that DNS zones will be attached to.')
 param vnetName string
 
+@description('Resource group holding the VNet.')
+param vnetResourceGroupName string
+
 @description('Specifies a set of tags with which to tag the resource in Azure.')
 param tagValues object
 
@@ -11,6 +14,7 @@ module azureSqlPrivateDnsZoneModule '../../../common/components/private-dns-zone
     zoneType: 'azureSql'
     customVNetLinkName: '${vnetName}-database-vnetlink'
     vnetName: vnetName
+    vnetResourceGroupName: vnetResourceGroupName
     tagValues: tagValues
   }
 }
@@ -21,6 +25,7 @@ module postgreSqlPrivateDnsZoneModule '../../../common/components/private-dns-zo
   params: {
     zoneType: 'postgres'
     vnetName: vnetName
+    vnetResourceGroupName: vnetResourceGroupName
     tagValues: tagValues
   }
 }
@@ -32,6 +37,7 @@ module sitesPrivateDnsZoneModule '../../../common/components/private-dns-zone/pr
   params: {
     zoneType: 'sites'
     vnetName: vnetName
+    vnetResourceGroupName: vnetResourceGroupName
     tagValues: tagValues
   }
 }
@@ -42,6 +48,7 @@ module eventGridTopicPrivateDnsZoneModule '../../../common/components/private-dn
   params: {
     zoneType: 'eventGridTopic'
     vnetName: vnetName
+    vnetResourceGroupName: vnetResourceGroupName
     tagValues: tagValues
   }
 }
@@ -52,6 +59,7 @@ module fileServicePrivateDnsZoneModule '../../../common/components/private-dns-z
   params: {
     zoneType: 'fileService'
     vnetName: vnetName
+    vnetResourceGroupName: vnetResourceGroupName
     tagValues: tagValues
   }
 }
@@ -62,6 +70,7 @@ module blobStoragePrivateDnsZoneModule '../../../common/components/private-dns-z
   params: {
     zoneType: 'blobStorage'
     vnetName: vnetName
+    vnetResourceGroupName: vnetResourceGroupName
     tagValues: tagValues
   }
 }
@@ -72,6 +81,7 @@ module queuePrivateDnsZoneModule '../../../common/components/private-dns-zone/pr
   params: {
     zoneType: 'queue'
     vnetName: vnetName
+    vnetResourceGroupName: vnetResourceGroupName
     tagValues: tagValues
   }
 }
@@ -82,6 +92,7 @@ module tableStoragePrivateDnsZoneModule '../../../common/components/private-dns-
   params: {
     zoneType: 'tableStorage'
     vnetName: vnetName
+    vnetResourceGroupName: vnetResourceGroupName
     tagValues: tagValues
   }
 }

@@ -340,6 +340,101 @@ describe('EditableApiQueryStatTileForm', () => {
       ).toBeInTheDocument();
     });
 
+    function createValidationProblemError(
+      errors: { message: string; path?: string; code?: string }[],
+    ) {
+      return createAxiosError({
+        contentType: 'application/problem+json; charset=utf-8',
+        data: {
+          type: 'https://tools.ietf.org/html/rfc9110#section-15.5.1',
+          title: 'One or more validation errors occurred.',
+          status: 400,
+          errors,
+        },
+      });
+    }
+
+    test('shows a Public API time period validation error with its path', async () => {
+      const summary = await submitWithError(
+        createValidationProblemError([
+          {
+            message:
+              'Must be a valid time period range where the start year is one year before the end year.',
+            path: 'criteria.timePeriods.eq.period',
+            code: 'TimePeriodInvalidYearRange',
+          },
+        ]),
+      );
+
+      expect(
+        summary.getByRole('link', {
+          name: 'criteria.timePeriods.eq.period: Must be a valid time period range where the start year is one year before the end year.',
+        }),
+      ).toHaveAttribute(
+        'href',
+        `#editableApiQueryStatTileForm-${testApiQueryTile.id}-submit`,
+      );
+      expect(
+        summary.queryByText(
+          'The form submission is invalid and could not be processed',
+        ),
+      ).not.toBeInTheDocument();
+    });
+
+    test('shows all Public API validation errors', async () => {
+      const summary = await submitWithError(
+        createValidationProblemError([
+          {
+            message: 'Must be a time period for a valid year.',
+            path: 'criteria.timePeriods.in[0].period',
+          },
+          {
+            message: 'Must be a time period with an allowed code.',
+            path: 'criteria.timePeriods.in[1].code',
+          },
+        ]),
+      );
+
+      expect(summary.getAllByRole('link')).toHaveLength(2);
+      expect(
+        summary.getByRole('link', {
+          name: 'criteria.timePeriods.in[0].period: Must be a time period for a valid year.',
+        }),
+      ).toBeInTheDocument();
+      expect(
+        summary.getByRole('link', {
+          name: 'criteria.timePeriods.in[1].code: Must be a time period with an allowed code.',
+        }),
+      ).toBeInTheDocument();
+    });
+
+    test('shows only the message for a Public API validation error with no path', async () => {
+      const summary = await submitWithError(
+        createValidationProblemError([
+          {
+            message:
+              'The query did not match any results. You may need to refine your criteria.',
+          },
+        ]),
+      );
+
+      expect(
+        summary.getByRole('link', {
+          name: 'The query did not match any results. You may need to refine your criteria.',
+        }),
+      ).toBeInTheDocument();
+    });
+
+    test('shows the fallback validation error if the validation problem has no errors', async () => {
+      const summary = await submitWithError(createValidationProblemError([]));
+
+      expect(
+        summary.getByRole('link', {
+          name: 'The form submission is invalid and could not be processed',
+        }),
+      ).toBeInTheDocument();
+    });
+
     test('shows the fallback error for non-plain text responses', async () => {
       const summary = await submitWithError(
         createAxiosError({

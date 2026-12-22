@@ -70,8 +70,8 @@ public class ProcessRequestFilesWorkflow(
 
         await actor.InitialiseDuckDb(duckDbConnection);
 
-        var temporaryProcessingDirectoryName =
-            temporaryProcessingFolderNameGenerator?.Invoke() ?? Guid.NewGuid().ToString();
+        var temporaryProcessingDirectoryName = temporaryProcessingFolderNameGenerator?.Invoke()
+            ?? Guid.NewGuid().ToString();
 
         var temporaryProcessingDirectory = Path.Combine(baseProcessingDirectory, temporaryProcessingDirectoryName);
 
@@ -215,14 +215,11 @@ public class ProcessRequestFilesWorkflow(
             fileAccessor.CreateDirectory(targetDirectory);
         }
 
-        Parallel.ForEach(
-            filenames,
-            filename =>
-            {
-                var fileSourcePath = Path.Combine(sourceDirectory, filename);
-                var fileDestPath = Path.Combine(targetDirectory, filename);
-                fileAccessor.Move(fileSourcePath, fileDestPath);
-            }
-        );
+        Parallel.ForEach(filenames, filename =>
+        {
+            var fileSourcePath = Path.Combine(sourceDirectory, filename);
+            var fileDestPath = Path.Combine(targetDirectory, filename);
+            fileAccessor.Move(fileSourcePath, fileDestPath);
+        });
     }
 }

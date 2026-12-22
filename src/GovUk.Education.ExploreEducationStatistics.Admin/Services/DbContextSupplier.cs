@@ -45,9 +45,8 @@ public class DbContextSupplier(IConfiguration configuration) : IDbContextSupplie
     private ContentDbContext CreateContentDbContext()
     {
         var optionsBuilder = new DbContextOptionsBuilder<ContentDbContext>();
-        optionsBuilder.UseSqlServer(
-            _contentDbConnectionString,
-            providerOptions => providerOptions.EnableCustomRetryOnFailure()
+        optionsBuilder.UseSqlServer(_contentDbConnectionString, providerOptions =>
+            providerOptions.EnableCustomRetryOnFailure()
         );
         return new ContentDbContext(optionsBuilder.Options);
     }
@@ -55,9 +54,8 @@ public class DbContextSupplier(IConfiguration configuration) : IDbContextSupplie
     private StatisticsDbContext CreateStatisticsDbContext()
     {
         var optionsBuilder = new DbContextOptionsBuilder<StatisticsDbContext>();
-        optionsBuilder.UseSqlServer(
-            _statisticsDbConnectionString,
-            providerOptions => providerOptions.EnableCustomRetryOnFailure()
+        optionsBuilder.UseSqlServer(_statisticsDbConnectionString, providerOptions =>
+            providerOptions.EnableCustomRetryOnFailure()
         );
         return new StatisticsDbContext(optionsBuilder.Options);
     }

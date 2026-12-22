@@ -106,33 +106,24 @@ public abstract class ImportMetadataFunctionMetaInsertBatchSizeTests(
             // Locations are expected in order of level
             // Location options are expected in order of code(s) and then by label
             Assert.Equal(testData.ExpectedLocations.Count, actualLocations.Count);
-            Assert.All(
-                testData.ExpectedLocations,
-                (expectedLocation, index) =>
+            Assert.All(testData.ExpectedLocations, (expectedLocation, index) =>
+            {
+                var actualLocation = actualLocations[index];
+                actualLocation.AssertDeepEqualTo(
+                    expectedLocation,
+                    ignoreProperties: [l => l.DataSetVersionId, l => l.Options, l => l.OptionLinks, l => l.Created]
+                );
+
+                Assert.Equal(dataSetVersion.Id, actualLocation.DataSetVersionId);
+                Assert.NotEqual(expectedLocation.Created, actualLocation.Created);
+
+                Assert.Equal(expectedLocation.Options.Count, actualLocation.Options.Count);
+                Assert.All(expectedLocation.Options, (expectedOption, optionIndex) =>
                 {
-                    var actualLocation = actualLocations[index];
-                    actualLocation.AssertDeepEqualTo(
-                        expectedLocation,
-                        ignoreProperties: [l => l.DataSetVersionId, l => l.Options, l => l.OptionLinks, l => l.Created]
-                    );
-
-                    Assert.Equal(dataSetVersion.Id, actualLocation.DataSetVersionId);
-                    Assert.NotEqual(expectedLocation.Created, actualLocation.Created);
-
-                    Assert.Equal(expectedLocation.Options.Count, actualLocation.Options.Count);
-                    Assert.All(
-                        expectedLocation.Options,
-                        (expectedOption, optionIndex) =>
-                        {
-                            var actualOption = actualLocation.Options[optionIndex];
-                            actualOption.AssertDeepEqualTo(
-                                expectedOption,
-                                ignoreProperties: [o => o.Metas, o => o.MetaLinks]
-                            );
-                        }
-                    );
-                }
-            );
+                    var actualOption = actualLocation.Options[optionIndex];
+                    actualOption.AssertDeepEqualTo(expectedOption, ignoreProperties: [o => o.Metas, o => o.MetaLinks]);
+                });
+            });
 
             // Public Ids should be Sqids based on the option's id.
             var actualLinks = actualLocations.SelectMany(level => level.OptionLinks).ToList();
@@ -214,33 +205,24 @@ public abstract class ImportMetadataFunctionMetaInsertBatchSizeTests(
             // Locations are expected in order of level
             // Location options are expected in order of code(s) and then by label
             Assert.Equal(testData.ExpectedLocations.Count, actualLocations.Count);
-            Assert.All(
-                testData.ExpectedLocations,
-                (expectedLocation, index) =>
+            Assert.All(testData.ExpectedLocations, (expectedLocation, index) =>
+            {
+                var actualLocation = actualLocations[index];
+                actualLocation.AssertDeepEqualTo(
+                    expectedLocation,
+                    ignoreProperties: [l => l.DataSetVersionId, l => l.Options, l => l.OptionLinks, l => l.Created]
+                );
+
+                Assert.Equal(targetDataSetVersion.Id, actualLocation.DataSetVersionId);
+                Assert.NotEqual(expectedLocation.Created, actualLocation.Created);
+
+                Assert.Equal(expectedLocation.Options.Count, actualLocation.Options.Count);
+                Assert.All(expectedLocation.Options, (expectedOption, optionIndex) =>
                 {
-                    var actualLocation = actualLocations[index];
-                    actualLocation.AssertDeepEqualTo(
-                        expectedLocation,
-                        ignoreProperties: [l => l.DataSetVersionId, l => l.Options, l => l.OptionLinks, l => l.Created]
-                    );
-
-                    Assert.Equal(targetDataSetVersion.Id, actualLocation.DataSetVersionId);
-                    Assert.NotEqual(expectedLocation.Created, actualLocation.Created);
-
-                    Assert.Equal(expectedLocation.Options.Count, actualLocation.Options.Count);
-                    Assert.All(
-                        expectedLocation.Options,
-                        (expectedOption, optionIndex) =>
-                        {
-                            var actualOption = actualLocation.Options[optionIndex];
-                            actualOption.AssertDeepEqualTo(
-                                expectedOption,
-                                ignoreProperties: [o => o.Metas, o => o.MetaLinks]
-                            );
-                        }
-                    );
-                }
-            );
+                    var actualOption = actualLocation.Options[optionIndex];
+                    actualOption.AssertDeepEqualTo(expectedOption, ignoreProperties: [o => o.Metas, o => o.MetaLinks]);
+                });
+            });
 
             var actualLinks = actualLocations.SelectMany(level => level.OptionLinks).ToList();
 
@@ -275,16 +257,13 @@ public abstract class ImportMetadataFunctionMetaInsertBatchSizeTests(
             var actualFilters = await GetDbFilterMetas(dataSetVersion.Id);
 
             Assert.Equal(testData.ExpectedFilters.Count, actualFilters.Count);
-            Assert.All(
-                testData.ExpectedFilters,
-                (expectedFilter, filterIndex) =>
-                {
-                    var actualFilter = actualFilters[filterIndex];
+            Assert.All(testData.ExpectedFilters, (expectedFilter, filterIndex) =>
+            {
+                var actualFilter = actualFilters[filterIndex];
 
-                    AssertFiltersEqual(expectedFilter, actualFilter);
-                    AssertAllFilterOptionsEqual(expectedFilter, actualFilter);
-                }
-            );
+                AssertFiltersEqual(expectedFilter, actualFilter);
+                AssertAllFilterOptionsEqual(expectedFilter, actualFilter);
+            });
         }
     }
 
@@ -314,19 +293,16 @@ public abstract class ImportMetadataFunctionMetaInsertBatchSizeTests(
         Assert.Equal(expectedFilter.Options.Count, actualFilter.Options.Count);
         Assert.Equal(expectedFilter.OptionLinks.Count, actualFilter.OptionLinks.Count);
 
-        Assert.All(
-            expectedFilter.OptionLinks,
-            (expectedOptionLink, linkIndex) =>
-            {
-                var actualOptionLink = actualFilter.OptionLinks[linkIndex];
+        Assert.All(expectedFilter.OptionLinks, (expectedOptionLink, linkIndex) =>
+        {
+            var actualOptionLink = actualFilter.OptionLinks[linkIndex];
 
-                Assert.Equal(expectedOptionLink.PublicId, actualOptionLink.PublicId);
+            Assert.Equal(expectedOptionLink.PublicId, actualOptionLink.PublicId);
 
-                var expectedOption = expectedFilter.Options[linkIndex];
+            var expectedOption = expectedFilter.Options[linkIndex];
 
-                Assert.Equal(expectedOption.Label, actualOptionLink.Option.Label);
-            }
-        );
+            Assert.Equal(expectedOption.Label, actualOptionLink.Option.Label);
+        });
     }
 
     private static void AssertFiltersEqual(FilterMeta expectedFilter, FilterMeta actualFilter)

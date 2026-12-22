@@ -183,6 +183,18 @@ export type ReleaseVersionChecklistWarning =
       methodologyId: string;
     };
 
+export interface RolloverDependentsReviewSummary {
+  awaitingDataFile: number;
+  dataFilesAwaited: number;
+  readyToValidate: number;
+}
+
+export interface RolloverReviewSummary {
+  dataFilesNeedingReview: number;
+  dataBlocks: RolloverDependentsReviewSummary;
+  footnotes: RolloverDependentsReviewSummary;
+}
+
 export interface ReleaseVersionChecklist {
   valid: boolean;
   errors: ReleaseVersionChecklistError[];
@@ -279,6 +291,10 @@ const releaseVersionService = {
 
   getReleaseVersionChecklist(id: string): Promise<ReleaseVersionChecklist> {
     return client.get(`/releaseVersions/${id}/checklist`);
+  },
+
+  getRolloverReviewSummary(id: string): Promise<RolloverReviewSummary> {
+    return client.get(`/releaseVersions/${id}/rollover-review-summary`);
   },
 
   createReleaseVersionAmendment(id: string): Promise<IdResponse> {

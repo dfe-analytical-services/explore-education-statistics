@@ -1,6 +1,13 @@
 import DataUploadsPermissions from '@admin/pages/release/data/types/dataUploadsPermissions';
 import { useAuthContext } from '@admin/contexts/AuthContext';
+import useRolloverHighlight from '@admin/hooks/useRolloverHighlight';
+import {
+  getDataFileRowId,
+  highlightDataFileQueryParam,
+} from '@admin/pages/release/data/utils/dataFileHighlight';
+import RolloverReviewBanner from '@admin/pages/release/components/RolloverReviewBanner';
 import releaseDataFileQueries from '@admin/queries/releaseDataFileQueries';
+import releaseVersionQueries from '@admin/queries/releaseVersionQueries';
 import dataReplacementService from '@admin/services/dataReplacementService';
 import permissionService from '@admin/services/permissionService';
 import releaseDataFileService, {
@@ -64,6 +71,12 @@ export default function ReleaseDataUploadsSection({
     isLoading: isLoadingUploads,
     refetch: refetchDataSetUploads,
   } = useQuery(releaseDataFileQueries.listUploads(releaseVersionId));
+
+  useRolloverHighlight({
+    queryParam: highlightDataFileQueryParam,
+    getElementId: getDataFileRowId,
+    ready: !isLoading && !isLoadingUploads,
+  });
 
   const hasLinkedApiDataFiles = importStageDataFiles.some(
     file => !!file.publicApiDataSetId,
@@ -212,13 +225,25 @@ export default function ReleaseDataUploadsSection({
     [releaseVersionId, setAllDataUploads, refreshDataFileLists],
   );
 
+  const invalidateRolloverReviewSummary = useCallback(
+    () =>
+      queryClient.invalidateQueries({
+        queryKey:
+          releaseVersionQueries.getRolloverReviewSummary(releaseVersionId)
+            .queryKey,
+      }),
+    [queryClient, releaseVersionId],
+  );
+
   const handleDeleteFile = useCallback(
     async (deletedFileId: string) => {
       setAllDataFiles(files =>
         files?.filter(dataFile => dataFile.id !== deletedFileId),
       );
+
+      await invalidateRolloverReviewSummary();
     },
-    [setAllDataFiles],
+    [invalidateRolloverReviewSummary, setAllDataFiles],
   );
 
   const handleDeleteUpload = refreshDataFileLists;
@@ -236,12 +261,16 @@ export default function ReleaseDataUploadsSection({
     [releaseVersionId, setAllDataFiles, toggleReordering],
   );
 
+  const handleConfirmReplacement = useCallback(async () => {
+    await Promise.all([refetchDataFiles(), invalidateRolloverReviewSummary()]);
+  }, [invalidateRolloverReviewSummary, refetchDataFiles]);
+
   const handleConfirmAllReplacements = async () => {
     await dataReplacementService.replaceData(
       releaseVersionId,
       dataFilesWithValidReplacements.map(file => file.id),
     );
-    await refetchDataFiles();
+    await handleConfirmReplacement();
   };
 
   const errorFetchingData = dataFilesError || dataSetUploadsError;
@@ -251,6 +280,8 @@ export default function ReleaseDataUploadsSection({
       <h2>Add data file to release</h2>
 
       <DataUploadsGuidance />
+
+      <RolloverReviewBanner tab="dataUploads" />
 
       {canUpdateRelease ? (
         <DataFileUploadForm
@@ -307,7 +338,7 @@ export default function ReleaseDataUploadsSection({
                     releaseVersionId={releaseVersionId}
                     testId="Data file replacements table"
                     onCancelReplacement={refetchDataFiles}
-                    onConfirmReplacement={refetchDataFiles}
+                    onConfirmReplacement={handleConfirmReplacement}
                     onRefreshUploads={refetchDataSetUploads}
                     onDeleteUpload={handleDeleteUpload}
                     onImportDataSets={handleImportDataSets}

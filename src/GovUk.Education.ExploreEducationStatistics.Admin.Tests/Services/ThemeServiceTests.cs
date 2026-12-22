@@ -292,9 +292,8 @@ public class ThemeServiceTests
             .ForIndex(2, s => s.SetUser(user).SetPublication(publication1).SetRole(PublicationRole.Drafter))
             // This role should not result in the theme being included.
             // This role is for a different user
-            .ForIndex(
-                3,
-                s => s.SetUser(_fixture.DefaultUser()).SetPublication(publication3).SetRole(PublicationRole.Drafter)
+            .ForIndex(3, s =>
+                s.SetUser(_fixture.DefaultUser()).SetPublication(publication3).SetRole(PublicationRole.Drafter)
             )
             .GenerateList(4);
 
@@ -468,26 +467,14 @@ public class ThemeServiceTests
         var dataSetVersions = _fixture
             .DefaultDataSetVersion()
             .WithDataSet(dataSet)
-            .ForIndex(
-                0,
-                s =>
-                    s.SetRelease(
-                        _fixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseVersion1ReleaseFile.Id)
-                    )
+            .ForIndex(0, s =>
+                s.SetRelease(_fixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseVersion1ReleaseFile.Id))
             )
-            .ForIndex(
-                1,
-                s =>
-                    s.SetRelease(
-                        _fixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseVersion3ReleaseFile.Id)
-                    )
+            .ForIndex(1, s =>
+                s.SetRelease(_fixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseVersion3ReleaseFile.Id))
             )
-            .ForIndex(
-                2,
-                s =>
-                    s.SetRelease(
-                        _fixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseVersion2ReleaseFile.Id)
-                    )
+            .ForIndex(2, s =>
+                s.SetRelease(_fixture.DefaultDataSetVersionRelease().WithReleaseFileId(releaseVersion2ReleaseFile.Id))
             )
             .GenerateList();
 

@@ -64,25 +64,23 @@ public static class GeographicLevelUtils
                 { GeographicLevel.Sponsor, new GeographicCsvColumns(Codes: ["sponsor_id"], Name: "sponsor_name") },
                 { GeographicLevel.Ward, new GeographicCsvColumns(Codes: ["ward_code"], Name: "ward_name") },
                 { GeographicLevel.PoliceForceArea, new GeographicCsvColumns(Codes: ["pfa_code"], Name: "pfa_name") },
+                { GeographicLevel.Campus, new GeographicCsvColumns(Codes: ["campus_code"], Name: "campus_name") },
             }
         );
 
     private static readonly Lazy<IReadOnlyDictionary<string, GeographicLevel>> CsvColumnsToGeographicLevelLazy = new(
         () =>
-            GeographicLevelCsvColumns.Value.Aggregate(
-                new Dictionary<string, GeographicLevel>(),
-                (acc, pair) =>
+            GeographicLevelCsvColumns.Value.Aggregate(new Dictionary<string, GeographicLevel>(), (acc, pair) =>
+            {
+                var columns = new List<string>(pair.Value.Codes) { pair.Value.Name };
+
+                foreach (var column in columns)
                 {
-                    var columns = new List<string>(pair.Value.Codes) { pair.Value.Name };
-
-                    foreach (var column in columns)
-                    {
-                        acc[column] = pair.Key;
-                    }
-
-                    return acc;
+                    acc[column] = pair.Key;
                 }
-            )
+
+                return acc;
+            })
     );
 
     public static readonly IReadOnlyList<GeographicLevel> Levels = EnumUtil.GetEnums<GeographicLevel>();
@@ -96,6 +94,33 @@ public static class GeographicLevelUtils
         .GetEnumLabels<GeographicLevel>()
         .NaturalOrder()
         .ToList();
+
+    /// <summary>
+    /// Geographic levels which can be the parent of a <see cref="GeographicLevel.Campus"/>.
+    /// </summary>
+    public static readonly IReadOnlySet<GeographicLevel> CampusParentLevels = new HashSet<GeographicLevel>
+    {
+        GeographicLevel.School,
+        GeographicLevel.Provider,
+        GeographicLevel.Institution,
+    };
+
+    /// <summary>
+    /// Determines if a set of geographic levels counts as a sole geographic level.
+    /// This is true if there is one level, or if there are only campuses and one campus parent level
+    /// (e.g. School + Campus), as campus rows always appear alongside rows for their parent.
+    /// </summary>
+    public static bool IsSoleGeographicLevel(this IReadOnlyCollection<GeographicLevel> levels)
+    {
+        if (levels.Count == 1)
+        {
+            return true;
+        }
+
+        return levels.Count == 2
+            && levels.Contains(GeographicLevel.Campus)
+            && levels.Any(level => CampusParentLevels.Contains(level));
+    }
 
     public static GeographicCsvColumns CsvColumns(this GeographicLevel level) => GeographicLevelCsvColumns.Value[level];
 

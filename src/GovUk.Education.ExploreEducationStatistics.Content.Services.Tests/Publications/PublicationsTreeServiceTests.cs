@@ -105,16 +105,14 @@ public abstract class PublicationsTreeServiceTests
                 .DefaultTheme()
                 // Index 0 has no publications,
                 // Index 1 has one publication
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublications(_ =>
-                            [
-                                _dataFixture
-                                    .DefaultPublication()
-                                    .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]),
-                            ]
-                        )
+                .ForIndex(1, s =>
+                    s.SetPublications(_ =>
+                        [
+                            _dataFixture
+                                .DefaultPublication()
+                                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]),
+                        ]
+                    )
                 )
                 .GenerateTuple2();
 
@@ -151,46 +149,40 @@ public abstract class PublicationsTreeServiceTests
                 // Index 1 has a publication with a published and unpublished release
                 // Index 2 has a publication with no releases
                 // Index 3 has a publication with an unpublished release
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetPublications(_ =>
-                            [
-                                _dataFixture
-                                    .DefaultPublication()
-                                    .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]),
-                            ]
-                        )
+                .ForIndex(0, s =>
+                    s.SetPublications(_ =>
+                        [
+                            _dataFixture
+                                .DefaultPublication()
+                                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]),
+                        ]
+                    )
                 )
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetPublications(_ =>
-                            [
-                                _dataFixture
-                                    .DefaultPublication()
-                                    .WithReleases(_ =>
-                                        [
-                                            _dataFixture.DefaultRelease(publishedVersions: 1),
-                                            _dataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true),
-                                        ]
-                                    ),
-                            ]
-                        )
+                .ForIndex(1, s =>
+                    s.SetPublications(_ =>
+                        [
+                            _dataFixture
+                                .DefaultPublication()
+                                .WithReleases(_ =>
+                                    [
+                                        _dataFixture.DefaultRelease(publishedVersions: 1),
+                                        _dataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true),
+                                    ]
+                                ),
+                        ]
+                    )
                 )
                 .ForIndex(2, s => s.SetPublications(_ => [_dataFixture.DefaultPublication()]))
-                .ForIndex(
-                    3,
-                    s =>
-                        s.SetPublications(_ =>
-                            [
-                                _dataFixture
-                                    .DefaultPublication()
-                                    .WithReleases(_ =>
-                                        [_dataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true)]
-                                    ),
-                            ]
-                        )
+                .ForIndex(3, s =>
+                    s.SetPublications(_ =>
+                        [
+                            _dataFixture
+                                .DefaultPublication()
+                                .WithReleases(_ =>
+                                    [_dataFixture.DefaultRelease(publishedVersions: 0, draftVersion: true)]
+                                ),
+                        ]
+                    )
                 )
                 .GenerateList(4);
 
@@ -248,18 +240,14 @@ public abstract class PublicationsTreeServiceTests
             var releaseFiles = _dataFixture
                 .DefaultReleaseFile()
                 // Non-latest release has no data
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetFile(() => _dataFixture.DefaultFile(FileType.Ancillary))
-                            .SetReleaseVersion(nonLatestRelease.Versions.Single())
+                .ForIndex(0, s =>
+                    s.SetFile(() => _dataFixture.DefaultFile(FileType.Ancillary))
+                        .SetReleaseVersion(nonLatestRelease.Versions.Single())
                 )
                 // Latest release has data
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetFile(() => _dataFixture.DefaultFile(FileType.Data))
-                            .SetReleaseVersion(latestRelease.Versions.Single())
+                .ForIndex(1, s =>
+                    s.SetFile(() => _dataFixture.DefaultFile(FileType.Data))
+                        .SetReleaseVersion(latestRelease.Versions.Single())
                 )
                 .GenerateList(2);
 
@@ -317,18 +305,14 @@ public abstract class PublicationsTreeServiceTests
             var releaseFiles = _dataFixture
                 .DefaultReleaseFile()
                 // Non-latest release has data
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetFile(() => _dataFixture.DefaultFile(FileType.Data))
-                            .SetReleaseVersion(nonLatestRelease.Versions.Single())
+                .ForIndex(0, s =>
+                    s.SetFile(() => _dataFixture.DefaultFile(FileType.Data))
+                        .SetReleaseVersion(nonLatestRelease.Versions.Single())
                 )
                 // Latest release has no data
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetFile(() => _dataFixture.DefaultFile(FileType.Ancillary))
-                            .SetReleaseVersion(latestRelease.Versions.Single())
+                .ForIndex(1, s =>
+                    s.SetFile(() => _dataFixture.DefaultFile(FileType.Ancillary))
+                        .SetReleaseVersion(latestRelease.Versions.Single())
                 )
                 .GenerateList(2);
 
@@ -386,18 +370,14 @@ public abstract class PublicationsTreeServiceTests
             var releaseFiles = _dataFixture
                 .DefaultReleaseFile()
                 // Published release has no data
-                .ForIndex(
-                    0,
-                    s =>
-                        s.SetFile(() => _dataFixture.DefaultFile(FileType.Ancillary))
-                            .SetReleaseVersion(publishedRelease.Versions.Single())
+                .ForIndex(0, s =>
+                    s.SetFile(() => _dataFixture.DefaultFile(FileType.Ancillary))
+                        .SetReleaseVersion(publishedRelease.Versions.Single())
                 )
                 // Unpublished release has data
-                .ForIndex(
-                    1,
-                    s =>
-                        s.SetFile(() => _dataFixture.DefaultFile(FileType.Data))
-                            .SetReleaseVersion(unpublishedRelease.Versions.Single())
+                .ForIndex(1, s =>
+                    s.SetFile(() => _dataFixture.DefaultFile(FileType.Data))
+                        .SetReleaseVersion(unpublishedRelease.Versions.Single())
                 )
                 .GenerateList(2);
 

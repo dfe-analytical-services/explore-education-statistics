@@ -6,24 +6,21 @@ public static class JsonPathUtils
 
     public static string Concat(IEnumerable<string> paths)
     {
-        return paths.Aggregate(
-            string.Empty,
-            (acc, inputPath) =>
+        return paths.Aggregate(string.Empty, (acc, inputPath) =>
+        {
+            var path = inputPath.Trim();
+
+            if (path == "$")
             {
-                var path = inputPath.Trim();
-
-                if (path == "$")
-                {
-                    return acc;
-                }
-
-                if (path.StartsWith("$."))
-                {
-                    return acc == string.Empty ? acc + path[2..] : acc + path[1..];
-                }
-
-                return acc == string.Empty ? path : $"{acc}.{path}";
+                return acc;
             }
-        );
+
+            if (path.StartsWith("$."))
+            {
+                return acc == string.Empty ? acc + path[2..] : acc + path[1..];
+            }
+
+            return acc == string.Empty ? path : $"{acc}.{path}";
+        });
     }
 }

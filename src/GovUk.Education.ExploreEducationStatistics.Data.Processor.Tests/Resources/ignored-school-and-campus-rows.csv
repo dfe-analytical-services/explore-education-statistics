@@ -1,0 +1,9 @@
+time_period,time_identifier,geographic_level,country_code,country_name,old_la_code,new_la_code,la_name,school_urn,school_laestab,school_name,campus_code,campus_name,filter_one,ind_one
+2018,Calendar year,Local authority,E92000001,England,330,E08000025,Birmingham,,,,,,Total,1
+2018,Calendar year,School,E92000001,England,,,,130843,9384001,Test college,,,Total,2
+2018,Calendar year,Local authority,E92000001,England,203,E09000011,Greenwich,,,,,,Total,3
+2018,Calendar year,Campus,E92000001,England,,,,130843,9384001,Test college,M0781701,Main site,Total,4
+2018,Calendar year,Local authority,E92000001,England,370,E08000016,Barnsley,,,,,,Total,5
+2018,Calendar year,Campus,E92000001,England,,,,130843,9384001,Test college,C0781702,Other campus,Total,6
+2018,Calendar year,Local authority,E92000001,England,202,E09000007,Camden,,,,,,Total,7
+2018,Calendar year,Campus,E92000001,England,,,,130843,9384001,Test college,S0781700,Unassigned students,Total,8

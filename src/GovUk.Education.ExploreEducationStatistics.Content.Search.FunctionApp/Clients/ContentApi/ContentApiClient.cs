@@ -6,6 +6,7 @@ using System.Text.Json;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Clients.ContentApi.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Domain;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Exceptions;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 
 namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Clients.ContentApi;
@@ -18,9 +19,7 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
     private const string GetPublicationLatestReleaseSearchableDocumentApiEndpointFormat =
         "api/publications/{0}/releases/latest/searchable";
 
-    private const string GetPublicationsEndpoint = "/api/publicationInfos";
-
-    private const string GetPublicationsByThemeEndpointFormat = "/api/publicationInfos?ThemeId={0}";
+    private const string GetReleaseDocumentPublicationsEndpoint = "/api/releases/searchable/publications";
 
     private const string GetReleaseVersionSummaryEndpointFormat = "/api/publications/{0}/releases/{1}/version-summary";
 
@@ -116,18 +115,6 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
         };
     }
 
-    public async Task<PublicationInfo[]> GetPublicationsForTheme(Guid themeId, CancellationToken cancellationToken)
-    {
-        var apiEndpoint = BuildGetPublicationsByThemeEndpoint(themeId);
-        var response = await Get<PublicationInfoDto[]>(apiEndpoint, cancellationToken);
-
-        return Process(
-            response,
-            onSuccess: dtos => dtos.Select(dto => dto.ToModel()).ToArray(),
-            onError: errorMessage => new UnableToGetPublicationsByThemeException(themeId, errorMessage)
-        );
-    }
-
     public async Task<Guid[]> GetPublicationReleaseIds(
         string publicationSlug,
         CancellationToken cancellationToken = default
@@ -163,14 +150,18 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
         );
     }
 
-    public async Task<PublicationInfo[]> GetAllLivePublicationInfos(CancellationToken cancellationToken)
+    public async Task<ReleaseDocumentPublication[]> GetReleaseDocumentPublications(
+        Guid? themeId = null,
+        CancellationToken cancellationToken = default
+    )
     {
-        var response = await Get<PublicationInfoDto[]>(GetPublicationsEndpoint, cancellationToken);
+        var apiEndpoint = WithThemeIdQuery(GetReleaseDocumentPublicationsEndpoint, themeId);
+        var response = await Get<ReleaseDocumentPublicationDto[]>(apiEndpoint, cancellationToken);
 
         return Process(
             response,
             onSuccess: dtos => dtos.Select(dto => dto.ToModel()).ToArray(),
-            onError: errorMessage => new UnableToGetPublicationInfosException(errorMessage)
+            onError: errorMessage => new UnableToGetReleaseDocumentPublicationsException(errorMessage)
         );
     }
 
@@ -186,13 +177,12 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
     }
 
     public async Task<DataSetDocumentPublication[]> GetDataSetDocumentPublications(
+        Guid? themeId = null,
         CancellationToken cancellationToken = default
     )
     {
-        var response = await Get<DataSetDocumentPublicationDto[]>(
-            GetDataSetDocumentPublicationsEndpoint,
-            cancellationToken
-        );
+        var apiEndpoint = WithThemeIdQuery(GetDataSetDocumentPublicationsEndpoint, themeId);
+        var response = await Get<DataSetDocumentPublicationDto[]>(apiEndpoint, cancellationToken);
 
         return Process(
             response,
@@ -211,7 +201,9 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
         var response = await Get<DataSetSearchableDocumentDto[]>(apiEndpoint, cancellationToken);
 
         // A release that is not found is treated as an error rather than as a release without data set documents.
-        // Otherwise a slug that no longer resolves would lead to the removal of the documents of a published release.
+        // A not found doesn't mean the release is no longer published, as its slug or its publication's slug may
+        // have changed since the request was made, or the Content API may be misconfigured or mid-deployment.
+        // Treating it as having no documents by returning an empty array would remove those of a published release.
         if (response is GetResponse<DataSetSearchableDocumentDto[]>.NotFound)
         {
             logger.LogWarning(
@@ -241,8 +233,9 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
         var response = await Get<DataSetSearchableDocumentDto[]>(apiEndpoint, cancellationToken);
 
         // A publication that is not found is treated as an error rather than as a publication without data set
-        // documents. Otherwise a slug that no longer resolves would lead to the removal of the documents of a
-        // published publication.
+        // documents. A not found doesn't mean the publication is no longer published, as its slug may have changed
+        // since the request was made, or the Content API may be misconfigured or mid-deployment. Treating it as
+        // having no documents by returning an empty array would remove those of a published publication.
         if (response is GetResponse<DataSetSearchableDocumentDto[]>.NotFound)
         {
             logger.LogWarning(
@@ -254,12 +247,16 @@ internal class ContentApiClient(HttpClient httpClient, ILogger<ContentApiClient>
         return Process(
             response,
             onSuccess: dtos => dtos.Select(dto => dto.ToModel()).ToArray(),
-            onError: errorMessage => new UnableToGetPublicationDataSetDocumentsException(publicationSlug, errorMessage)
+            onError: errorMessage => new UnableToGetPublicationDataSetDocumentsException(
+                publicationSlug,
+                errorMessage,
+                publicationNotFound: response is GetResponse<DataSetSearchableDocumentDto[]>.NotFound
+            )
         );
     }
 
-    private static string BuildGetPublicationsByThemeEndpoint(Guid themeId) =>
-        string.Format(GetPublicationsByThemeEndpointFormat, themeId.ToString());
+    private static string WithThemeIdQuery(string apiEndpoint, Guid? themeId) =>
+        themeId is null ? apiEndpoint : QueryHelpers.AddQueryString(apiEndpoint, "themeId", themeId.Value.ToString());
 
     private static string BuildGetReleaseVersionSummaryEndpoint(string publicationSlug, string releaseSlug) =>
         string.Format(GetReleaseVersionSummaryEndpointFormat, publicationSlug, releaseSlug);

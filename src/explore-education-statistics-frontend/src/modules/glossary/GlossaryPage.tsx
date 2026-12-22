@@ -1,4 +1,5 @@
 import Accordion from '@common/components/Accordion';
+import { useTenant } from '@common/contexts/TenantContext';
 import AccordionSection from '@common/components/AccordionSection';
 import RelatedInformation from '@common/components/RelatedInformation';
 import Link from '@frontend/components/Link';
@@ -27,13 +28,17 @@ const sanitizeHtmlOptions: SanitizeHtmlOptions = {
 };
 
 const GlossaryPage: NextPage<Props> = ({ categories = [] }) => {
+  const {
+    service: { subjectStartSentence, subjectMidSentence },
+  } = useTenant();
+
   return (
     <Page title="Glossary">
       <div className="govuk-grid-row">
         <div className="govuk-grid-column-two-thirds">
           <p className="govuk-body-l">
-            Browse our A to Z list of definitions for terms used across
-            education statistics and data.
+            Browse our A to Z list of definitions for terms used across{' '}
+            {subjectMidSentence} statistics and data.
           </p>
           <p className="govuk-body">
             The glossary is intended to grow over time as the service is
@@ -56,15 +61,16 @@ const GlossaryPage: NextPage<Props> = ({ categories = [] }) => {
           </p>
 
           <PageSearchFormWithAnalytics
-            inputLabel="Search our A to Z list of definitions for terms used across
-            education statistics and data."
+            inputLabel={`Search our A to Z list of definitions for terms used across ${subjectMidSentence} statistics and data.`}
           />
         </div>
         <div className="govuk-grid-column-one-third">
           <RelatedInformation>
             <ul className="govuk-list">
               <li>
-                <Link to="/methodology">Education statistics: methodology</Link>
+                <Link to="/methodology">
+                  {subjectStartSentence} statistics: methodology
+                </Link>
               </li>
             </ul>
           </RelatedInformation>

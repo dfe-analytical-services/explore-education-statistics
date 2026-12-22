@@ -32,6 +32,12 @@ const nextConfig = {
           '/find-statistics/:publication/:release/help#pre-release-access-list-section',
         permanent: true,
       },
+      {
+        source: '/accessibility-statement',
+        destination:
+          'https://accessibility-statements.education.gov.uk/statement/98',
+        permanent: false,
+      },
     ];
   },
   webpack(config, options) {

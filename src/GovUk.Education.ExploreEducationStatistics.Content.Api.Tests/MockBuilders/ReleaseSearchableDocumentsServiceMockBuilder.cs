@@ -14,6 +14,8 @@ public class ReleaseSearchableDocumentsServiceMockBuilder
 
     private ReleaseSearchableDocumentDto? _searchableDocument;
 
+    private ReleaseSearchableDocumentPublicationDto[] _searchableDocumentPublications = [];
+
     private static readonly Expression<
         Func<IReleaseSearchableDocumentsService, Task<Either<ActionResult, ReleaseSearchableDocumentDto>>>
     > GetLatestReleaseAsSearchableDocument = m =>
@@ -24,6 +26,10 @@ public class ReleaseSearchableDocumentsServiceMockBuilder
         _mock
             .Setup(GetLatestReleaseAsSearchableDocument)
             .ReturnsAsync(() => _searchableDocument ?? new ReleaseSearchableDocumentDtoBuilder().Build());
+
+        _mock
+            .Setup(m => m.GetReleaseSearchableDocumentPublications(It.IsAny<Guid?>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(() => _searchableDocumentPublications);
     }
 
     public IReleaseSearchableDocumentsService Build() => _mock.Object;
@@ -33,6 +39,14 @@ public class ReleaseSearchableDocumentsServiceMockBuilder
     )
     {
         _searchableDocument = searchableDocument;
+        return this;
+    }
+
+    public ReleaseSearchableDocumentsServiceMockBuilder WhereHasSearchableDocumentPublications(
+        params ReleaseSearchableDocumentPublicationDto[] searchableDocumentPublications
+    )
+    {
+        _searchableDocumentPublications = searchableDocumentPublications;
         return this;
     }
 
@@ -55,6 +69,18 @@ public class ReleaseSearchableDocumentsServiceMockBuilder
                 m =>
                     m.GetLatestReleaseAsSearchableDocument(
                         It.Is<string>(actual => publicationSlug == null || actual == publicationSlug),
+                        It.IsAny<CancellationToken>()
+                    ),
+                Times.Once
+            );
+        }
+
+        public void GetReleaseSearchableDocumentPublicationsWasCalled(Guid? themeId = null)
+        {
+            mock.Verify(
+                m =>
+                    m.GetReleaseSearchableDocumentPublications(
+                        It.Is<Guid?>(actual => actual == themeId),
                         It.IsAny<CancellationToken>()
                     ),
                 Times.Once

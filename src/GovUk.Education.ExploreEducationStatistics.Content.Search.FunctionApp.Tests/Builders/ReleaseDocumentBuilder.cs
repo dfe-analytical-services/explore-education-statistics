@@ -28,8 +28,7 @@ public class ReleaseDocumentBuilder
             TypeBoost = 10,
             PublicationSlug = "publication-slug",
             ReleaseSlug = "release-slug",
-            PublishingOrganisations =
-                _publishingOrganisations
+            PublishingOrganisations = _publishingOrganisations
                 ??
                 [
                     new PublishingOrganisation

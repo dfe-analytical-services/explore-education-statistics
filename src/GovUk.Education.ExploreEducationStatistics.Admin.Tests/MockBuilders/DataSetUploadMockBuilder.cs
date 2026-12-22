@@ -53,8 +53,7 @@ public class DataSetUploadMockBuilder(TimeProvider? timeProvider = null)
             {
                 Passed = _screenerResult == "Passed",
                 OverallResult = _screenerResult ?? "Passed",
-                TestResults =
-                    _testResults
+                TestResults = _testResults
                     ??
                     [
                         new()

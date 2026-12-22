@@ -671,9 +671,8 @@ public class DataSetFileStorageTestFixture
                 .ReturnsAsync(dataSetVersion);
         }
 
-        var releaseFilesAndVersions = releaseFiles.Zip(
-            dataSetVersions,
-            (releaseFile, dataSetVersion) => (releaseFile, dataSetVersion)
+        var releaseFilesAndVersions = releaseFiles.Zip(dataSetVersions, (releaseFile, dataSetVersion) =>
+            (releaseFile, dataSetVersion)
         );
         foreach (var releaseFileAndVersion in releaseFilesAndVersions)
         {

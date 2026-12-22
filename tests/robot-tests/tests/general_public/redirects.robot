@@ -13,7 +13,7 @@ Force Tags          GeneralPublic    Local    Dev    Test    Preprod
 *** Test Cases ***
 Verify that absolute paths with trailing slashes are redirected without them
     user navigates to    %{PUBLIC_URL}/data-catalogue/
-    user waits until page contains    Data catalogue
+    user waits until h1 is visible    Explore our education statistics
     user checks url equals    %{PUBLIC_URL}/data-catalogue
 
     user navigates to    %{PUBLIC_URL}/glossary/?someRandomUrlParameter=123
@@ -26,7 +26,7 @@ Verify that redirects do not affect browser history
     user navigates to    about:blank
 
     user navigates to    %{PUBLIC_URL}/data-catalogue/
-    user waits until page contains    Data catalogue
+    user waits until h1 is visible    Explore our education statistics
     user checks url equals    %{PUBLIC_URL}/data-catalogue
 
     user goes back
@@ -43,19 +43,19 @@ Verify that routes without an absolute path still permit trailing slashes
 
 Verify that routes with /1000 are redirected without them
     user navigates to    %{PUBLIC_URL}/data-catalogue/1000
-    user waits until page contains    Data catalogue
+    user waits until h1 is visible    Explore our education statistics
     user checks url equals    %{PUBLIC_URL}/data-catalogue
 
 Verify that routes with search parameters retain them
     user navigates to    %{PUBLIC_URL}/data-catalogue/?foo=bar&baz=zod
-    user waits until page contains    Data catalogue
+    user waits until h1 is visible    Explore our education statistics
     user checks url equals    %{PUBLIC_URL}/data-catalogue?foo=bar&baz=zod
 
 Verify that multiple rules work together
     user navigates to    %{PUBLIC_URL}/data-catalogue/1000?foo=bar&baz=zod
-    user waits until page contains    Data catalogue
+    user waits until h1 is visible    Explore our education statistics
     user checks url equals    %{PUBLIC_URL}/data-catalogue?foo=bar&baz=zod
 
     user navigates to    %{PUBLIC_URL}/data-catalogue/1000/?foo=bar
-    user waits until page contains    Data catalogue
+    user waits until h1 is visible    Explore our education statistics
     user checks url equals    %{PUBLIC_URL}/data-catalogue?foo=bar

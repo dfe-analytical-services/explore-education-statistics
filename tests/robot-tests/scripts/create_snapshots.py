@@ -3,6 +3,7 @@ import base64
 import json
 import math
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -12,10 +13,9 @@ sys.path.insert(0, str(ROBOT_TESTS_DIRECTORY))
 import requests  # noqa: E402
 from bs4 import BeautifulSoup  # noqa: E402
 from selenium import webdriver  # noqa: E402
-from selenium.common import NoSuchElementException  # noqa: E402
 from selenium.webdriver.chrome.options import Options  # noqa: E402
 from selenium.webdriver.common.by import By  # noqa: E402
-from selenium.webdriver.support.ui import Select, WebDriverWait  # noqa: E402
+from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 from tests.libs.snapshot_notification import snapshot_process_failed, snapshots_do_not_match  # noqa: E402
 from tests.libs.snapshot_notifier import SnapshotNotifier  # noqa: E402
 
@@ -96,68 +96,67 @@ class SnapshotService:
             file.write(snapshot)
             file.close()
 
+    def _get_total_results(self, parsed_html: BeautifulSoup, page_name: str) -> str:
+        total_results = self._get_html_text(parsed_html.select_one("[data-testid='total-results']"))
+
+        # The page is rendered with 0 results and 'No data currently published' if
+        # its server-side search fails, so treat 0 as a failure rather than
+        # creating an empty snapshot.
+        if int(total_results.split(" ")[0]) == 0:
+            raise Exception(f"{page_name} page has 0 results. Its search may have failed.")
+
+        return total_results
+
     def _create_find_statistics_snapshot(self) -> str:
-        driver.get(f"{self.public_url}/find-statistics")
-
-        total_results = driver.find_element(By.XPATH, "//*[@data-testid='total-results']").text.split(" ")[0]
-
-        total_pages = math.ceil(int(total_results) / self.page_size)
-
-        # A-Z sort in order to get all the publications
-        Select(driver.find_element(By.XPATH, '//select[@id="filters-form-sortBy"]')).select_by_value("title")
-        driver.find_element(By.CSS_SELECTOR, "body").click()
+        # The page is server-rendered from its query string, so parse each page's
+        # HTML (A-Z sort, to get all the publications) rather than reading the
+        # browser's DOM, which the client re-renders as it loads.
         publications = []
+        page = 1
+        total_pages = 1
 
-        for page in range(total_pages):
-            print(f"Adding page {page + 1} of {total_pages} to find statistics snapshot")
-
-            WebDriverWait(driver, self.timeout).until(
-                lambda driver: driver.find_element(By.CSS_SELECTOR, "form[id='filters-form']"),
-                message=f"Failed to find filters form on page {page + 1}",
+        while page <= total_pages:
+            parsed_html = self._gets_parsed_html_from_page(
+                f"{self.public_url}/find-statistics?sortBy=title&page={page}"
             )
 
-            WebDriverWait(driver, self.timeout).until(
-                lambda driver: driver.find_element(By.XPATH, "//*[@data-testid='publicationsList']"),
-                message=f"Failed to find publications list on page {page + 1}",
-            )
+            if page == 1:
+                total_results = self._get_total_results(parsed_html, "Find statistics")
+                total_pages = math.ceil(int(total_results.split(" ")[0]) / self.page_size)
 
-            publications_list_items = driver.find_elements(By.XPATH, "//*[@data-testid='publicationsList']/li")
+            print(f"Adding page {page} of {total_pages} to find statistics snapshot")
 
-            for publication in publications_list_items:
-                publication_title = publication.find_element(By.CSS_SELECTOR, "h3").text
+            publications_list = parsed_html.select_one("[data-testid='publicationsList']")
 
-                try:
-                    publication_summary = publication.find_element(By.CSS_SELECTOR, "p").text
-                except NoSuchElementException:
-                    publication_summary = ""
+            assert publications_list is not None, f"Failed to find publications list on page {page}"
 
-                release_type = publication.find_element(By.XPATH, "./dl//dd[@data-testid='Release type-value']").text
-
-                theme = publication.find_element(By.XPATH, "./dl//dd[@data-testid='Theme-value']").text
-
-                published = publication.find_element(By.XPATH, "./dl//dd[@data-testid='Published-value']").text
+            for publication in publications_list.find_all("li", recursive=False):
+                summary = publication.select_one("p")
 
                 publications.append(
                     {
-                        "publication_title": publication_title,
-                        "publication_summary": publication_summary,
-                        "release_type": release_type,
-                        "published": published,
-                        "theme": theme,
+                        "publication_title": self._get_html_text(publication.select_one("h3")),
+                        "publication_summary": self._get_html_text(summary) if summary else "",
+                        "release_type": self._get_html_text(
+                            publication.select_one("dl dd[data-testid='Release type-value']")
+                        ),
+                        "published": self._get_html_text(
+                            publication.select_one("dl dd[data-testid='Published-value']")
+                        ),
+                        "theme": self._get_html_text(publication.select_one("dl dd[data-testid='Theme-value']")),
                     }
                 )
 
-                WebDriverWait(driver, self.timeout).until(
-                    lambda driver: driver.find_element(By.XPATH, "//*[@data-testid='publicationsList']"),
-                    message=f"Failed to find publications list on page {page + 1}",
-                )
+            page += 1
 
-            try:
-                driver.execute_script("window.scrollTo(0, document.body.scrollHeight);")
-                driver.find_element(By.XPATH, "//*[@data-testid='pagination-next']").click()
-            except NoSuchElementException:
-                break
         return json.dumps(publications, sort_keys=True, indent=2)
+
+    @staticmethod
+    def _get_html_text(element) -> str:
+        # Collapse whitespace as a browser renders it, keeping other Unicode
+        # spaces (e.g. narrow no-break spaces) that are part of the content.
+        text = element.get_text().replace("\xa0", " ")
+        return re.sub(r"[ \t\n\r\f]+", " ", text).strip()
 
     def _create_table_tool_snapshot(self) -> str:
         driver.get(f"{self.public_url}/data-tables")
@@ -180,26 +179,85 @@ class SnapshotService:
         return json.dumps(themes, sort_keys=True, indent=2)
 
     def _create_data_catalogue_snapshot(self) -> str:
+        # Read the total from the server-rendered HTML, as the browser's DOM is
+        # re-rendered by the client as it loads.
+        parsed_html = self._gets_parsed_html_from_page(f"{self.public_url}/data-catalogue")
+        num_datasets = self._get_total_results(parsed_html, "Data catalogue")
+
+        result = {
+            "num_datasets": num_datasets,
+            "themes": self._get_data_catalogue_themes(),
+        }
+        return json.dumps(result, sort_keys=True, indent=2)
+
+    def _get_data_catalogue_themes(self) -> list[dict]:
         driver.get(f"{self.public_url}/data-catalogue")
 
-        num_datasets = driver.find_element(By.XPATH, '//*[@data-testid="total-results"]').text
+        group_selector = "[data-testid='themes-and-releases-filter-group']"
 
-        result = {"num_datasets": num_datasets, "themes": []}
+        # The filter toggles only work once the page has hydrated, which is when
+        # the expandable filter group buttons are rendered.
+        WebDriverWait(driver, self.timeout).until(
+            lambda driver: driver.find_element(By.CSS_SELECTOR, "[data-testid='expandable-filter-group-button']"),
+            message="Failed to find data catalogue filters",
+        )
 
-        theme_select = Select(driver.find_element(By.XPATH, '//select[@id="filters-form-theme"]'))
-        theme_list = []
-        for theme_option in theme_select.options:
-            theme_option.click()
+        # The themes are empty until the publication tree has loaded, so wait for
+        # them rather than creating a snapshot with no themes.
+        WebDriverWait(driver, self.timeout).until(
+            lambda driver: driver.find_element(By.CSS_SELECTOR, f"{group_selector} input[name='themeId']"),
+            message="Failed to find any data catalogue themes",
+        )
 
-            publication_select = Select(driver.find_element(By.XPATH, '//select[@id="filters-form-publication"]'))
-            publication_labels = [option.text for option in publication_select.options]
+        # Each theme's publications are only rendered once its 'Show N statistical
+        # releases' button is clicked. The buttons sit in a collapsed filter group,
+        # so click them with JavaScript rather than as a user would.
+        driver.execute_script(
+            """
+            const group = document.querySelector(arguments[0]);
+            group.querySelectorAll('button').forEach(button => {
+              if (button.textContent.trim().startsWith('Show ')) {
+                button.click();
+              }
+            });
+            """,
+            group_selector,
+        )
 
-            theme = {"theme_heading": theme_option.text, "publications": publication_labels}
-            theme_list.append(theme)
+        WebDriverWait(driver, self.timeout).until(
+            lambda driver: driver.execute_script(
+                """
+                const group = document.querySelector(arguments[0]);
+                return Array.from(group.querySelectorAll('button')).every(
+                  button => !button.textContent.trim().startsWith('Show '),
+                );
+                """,
+                group_selector,
+            ),
+            message="Failed to show the publications for every data catalogue theme",
+        )
 
-        result["themes"] = theme_list
+        return driver.execute_script(
+            """
+            const group = document.querySelector(arguments[0]);
+            const getLabel = input =>
+              group.querySelector(`label[for="${input.id}"]`).textContent.trim();
 
-        return json.dumps(result, sort_keys=True, indent=2)
+            return Array.from(group.querySelectorAll('input[name="themeId"]')).map(
+              themeInput => {
+                const themeContainer = themeInput.closest('.govuk-checkboxes__item').parentElement;
+
+                return {
+                  theme_heading: getLabel(themeInput),
+                  publications: Array.from(
+                    themeContainer.querySelectorAll('input[name="publicationId"]'),
+                  ).map(getLabel),
+                };
+              },
+            );
+            """,
+            group_selector,
+        )
 
     def _create_methodologies_snapshot(self) -> str:
         parsed_html = self._gets_parsed_html_from_page(f"{self.public_url}/methodology")
@@ -348,6 +406,9 @@ if __name__ == "__main__":
             )
 
         snapshot_service = SnapshotService(public_url=args.public_url, notifier=notifier)
+
+        if args.basic_auth_user and args.basic_auth_password:
+            snapshot_service.session.auth = (args.basic_auth_user, args.basic_auth_password)
 
         if args.ci:
             snapshot_service.validate_snapshots()

@@ -35,6 +35,10 @@ param connectionStrings ConnectionString[]?
 @description('Name of the VNet.')
 param vnetLink {
   vnetName: string
+
+  @description('Resource group holding the VNet.')
+  vnetResourceGroupName: string
+
   subnetName: string
 }?
 
@@ -52,7 +56,12 @@ param keepSystemAssignedIdentity bool = false
 param tagValues object
 
 var vnetIntegrationSubnetRef = vnetLink != null 
-  ? resourceId('Microsoft.Network/virtualNetworks/subnets', vnetLink!.vnetName, vnetLink!.subnetName)
+  ? resourceId(
+      vnetLink!.vnetResourceGroupName,
+      'Microsoft.Network/virtualNetworks/subnets',
+      vnetLink!.vnetName,
+      vnetLink!.subnetName
+    )
   : null
 
 // Code on Linux takes its runtime stack from linuxFxVersion, and code on Windows from netFrameworkVersion. Docker App

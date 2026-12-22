@@ -65,8 +65,8 @@ public class IndicatorMetaRepository(
     )
     {
         return publicIdMappings.GetPublicIdForIndicatorCandidate(
-                indicatorCandidateKey: MappingKeyGenerators.IndicatorMeta(indicator)
-            ) ?? SqidEncoder.Encode(indicator.Id);
+            indicatorCandidateKey: MappingKeyGenerators.IndicatorMeta(indicator)
+        ) ?? SqidEncoder.Encode(indicator.Id);
     }
 
     private async Task<PublicIdMappings> GetPublicIdMappings(

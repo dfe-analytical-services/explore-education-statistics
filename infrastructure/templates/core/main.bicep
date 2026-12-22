@@ -65,6 +65,9 @@ param deployBackupVaultReaderRoleAssignment bool = true
 @description('Whether or not to deploy subnets.')
 param deploySubnets bool = false
 
+@description('Whether to create the VNet. In the ELZ subscriptions the platform team create it, in their own resource group, and we only add our subnets to it.')
+param createVNet bool = true
+
 @description('CIDR address ranges for the VNet and each of its subnets.')
 param vNetAddressRanges VNetAddressRanges
 
@@ -174,6 +177,7 @@ module vNetModule 'application/virtual-network/virtual-network.bicep' = {
   name: 'vNetModuleDeploy'
   params: {
     vnetNames: resourceNames.vnet
+    createVNet: createVNet
     deploySubnets: deploySubnets
     addressRanges: vNetAddressRanges
     tagValues: tagValues
@@ -185,6 +189,7 @@ module privateDnsZonesModule 'application/virtual-network/private-dns-zones.bice
   name: 'privateDnsZonesApplicationModuleDeploy'
   params: {
     vnetName: vNetModule.outputs.vNetName
+    vnetResourceGroupName: vNetModule.outputs.vNetResourceGroupName
     tagValues: tagValues
   }
 }
@@ -242,6 +247,7 @@ module eventMessagingModule 'application/eventMessaging/eventMessaging.bicep' = 
       alertsGroup: alertsModule.outputs.actionGroupName
       publisherFunction: resourceNames.publisher.functionApp
       vNet: vNetModule.outputs.vNetName
+      vNetResourceGroup: vNetModule.outputs.vNetResourceGroupName
       subnets: {
         eventGridCustomTopicPrivateEndpoints: vNetModule.outputs.eventGridCustomTopicPrivateEndpointsSubnetName
       }
@@ -283,6 +289,7 @@ module appGatewayModule 'application/applicationGateway/appGateway.bicep' = if (
     alertsGroupName: alertsModule.outputs.actionGroupName
     keyVaultName: keyVaultModule.outputs.keyVaultName
     vnetName: vNetModule.outputs.vNetName
+    vnetResourceGroupName: vNetModule.outputs.vNetResourceGroupName
     publicApiAppGatewayFqdn: publicApiApplicationGatewayFqdn
     publicApiPublicUrl: publicApiPublicUrl
     publicSiteFqdn: replace(publicSiteUrl, 'https://', '')

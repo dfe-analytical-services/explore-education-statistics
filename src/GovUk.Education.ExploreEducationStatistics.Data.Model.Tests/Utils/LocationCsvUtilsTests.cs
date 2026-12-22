@@ -54,6 +54,8 @@ public class LocationCsvUtilsTests
             "lsip_name",
             "pfa_code",
             "pfa_name",
+            "campus_code",
+            "campus_name",
         };
 
         Assert.Equal(expectedCols, LocationCsvUtils.AllCsvColumns().ToList());

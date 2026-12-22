@@ -3,9 +3,6 @@ import { IpRange } from '../../common/types.bicep'
 @export()
 type EnvironmentConfig = {
 
-  @description('Identifier for resources in this environment, used as a prefix for all resources e.g. s101d01.')
-  environmentIdentifier: string?
-
   @description('Name of this environment e.g. Development, Test.')
   environmentName: string?
 

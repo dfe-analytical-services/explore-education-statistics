@@ -61,4 +61,8 @@ public enum GeographicLevel
 
     [EnumLabelValue("Planning area", "PA")]
     PlanningArea,
+
+    // A sub-division of a school, provider or institution.
+    [EnumLabelValue("Campus", "CAMP")]
+    Campus,
 }

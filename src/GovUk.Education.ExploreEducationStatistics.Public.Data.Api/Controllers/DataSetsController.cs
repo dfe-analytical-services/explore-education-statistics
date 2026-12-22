@@ -55,9 +55,9 @@ public class DataSetsController(IDataSetService dataSetService, IDataSetQuerySer
             FromQuery,
             SwaggerParameter(
                 """
-                    The data set version e.g. 1.0, 1.1, 2.0, etc.
-                    Wildcard versions are supported. For example, `2.*` returns the latest minor version in the v2 series.
-                    """
+                The data set version e.g. 1.0, 1.1, 2.0, etc.
+                Wildcard versions are supported. For example, `2.*` returns the latest minor version in the v2 series.
+                """
             )
         ]
             string? dataSetVersion,
@@ -229,9 +229,9 @@ public class DataSetsController(IDataSetService dataSetService, IDataSetQuerySer
         [SwaggerParameter("The ID of the data set.")] Guid dataSetId,
         [SwaggerParameter(
             """
-                The data set version e.g. 1.0, 1.1, 2.0, etc.
-                Wildcard versions are supported. For example, `2.*` returns the latest minor version in the v2 series.
-                """
+            The data set version e.g. 1.0, 1.1, 2.0, etc.
+            Wildcard versions are supported. For example, `2.*` returns the latest minor version in the v2 series.
+            """
         )]
         [FromQuery]
             string? dataSetVersion,
@@ -278,9 +278,9 @@ public class DataSetsController(IDataSetService dataSetService, IDataSetQuerySer
         [SwaggerParameter("The ID of the data set.")] Guid dataSetId,
         [SwaggerParameter(
             """
-                The data set version e.g. 1.0, 1.1, 2.0, etc.
-                Wildcard versions are supported. For example, `2.*` returns the latest minor version in the v2 series.
-                """
+            The data set version e.g. 1.0, 1.1, 2.0, etc.
+            Wildcard versions are supported. For example, `2.*` returns the latest minor version in the v2 series.
+            """
         )]
         [FromQuery]
             string? dataSetVersion,
@@ -319,9 +319,9 @@ public class DataSetsController(IDataSetService dataSetService, IDataSetQuerySer
         [SwaggerParameter("The ID of the data set.")] Guid dataSetId,
         [SwaggerParameter(
             """
-                The data set version e.g. 1.0, 1.1, 2.0, etc.
-                Wildcard versions are supported. For example, `2.*` returns the latest minor version in the v2 series.
-                """
+            The data set version e.g. 1.0, 1.1, 2.0, etc.
+            Wildcard versions are supported. For example, `2.*` returns the latest minor version in the v2 series.
+            """
         )]
         [FromQuery]
             string? dataSetVersion,

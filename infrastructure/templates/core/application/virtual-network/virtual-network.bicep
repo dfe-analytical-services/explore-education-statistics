@@ -1,8 +1,12 @@
 import { ResourceNames } from '../../../common/resource-names.bicep'
 import { VNetAddressRanges, VNetSubnets } from 'types.bicep'
+import { NetworkSecurityGroupRule } from '../../../common/components/virtual-network/types.bicep'
 
 @description('Names of the VNet and its subnets.')
 param vnetNames ResourceNames.vnet
+
+@description('Whether to create the VNet. If not, it must already exist in vnetNames.resourceGroup, and only our subnets are added to it.')
+param createVNet bool
 
 @description('Whether or not to deploy the subnets.')
 param deploySubnets bool
@@ -14,6 +18,8 @@ param addressRanges VNetAddressRanges
 param tagValues object
 
 var vNetName = vnetNames.vnet
+
+var vNetResourceGroupName = vnetNames.resourceGroup
 
 // Core shared infrastructure subnets.
 var applicationGatewaySubnetName = vnetNames.subnets.applicationGateway
@@ -52,7 +58,14 @@ var searchStoragePrivateEndpointsSubnetName = vnetNames.subnets.searchStoragePri
 var analyticsFunctionAppSubnetName = vnetNames.subnets.analyticsFunctionApp
 var analyticsStoragePrivateEndpointsSubnetName = vnetNames.subnets.analyticsStoragePrivateEndpoints
 
-var subnets = deploySubnets ? [{
+// Public Site subnet, only in the ELZ subscriptions.
+var publicSiteSubnetName = vnetNames.subnets.?publicSite
+
+// The range of the one private endpoints subnet that every private endpoint shares, in the ELZ subscriptions.
+var sharedPrivateEndpointsRange = addressRanges.subnets.?privateEndpoints
+
+// Every subnet other than the private endpoint and Public Site subnets, which are added below.
+var subnetDefinitions = [{
   name: adminSubnetName
   properties: {
     addressPrefix: addressRanges.subnets.admin
@@ -130,12 +143,6 @@ var subnets = deploySubnets ? [{
   }
 }
 {
-  name: publicApiDataProcessorPrivateEndpointsSubnetName
-  properties: {
-    addressPrefix: addressRanges.subnets.publicApiDataProcessorPrivateEndpoints
-  }
-}
-{
   name: containerAppEnvironmentSubnetName
   properties: {
     addressPrefix: addressRanges.subnets.containerAppEnvironment
@@ -150,41 +157,11 @@ var subnets = deploySubnets ? [{
   }
 }
 {
-  name: publicApiStoragePrivateEndpointsSubnetName
-  properties: {
-    addressPrefix: addressRanges.subnets.publicApiStoragePrivateEndpoints
-  }
-}
-{
-  name: psqlFlexibleServerSubnetName
-  properties: {
-    addressPrefix: addressRanges.subnets.psqlFlexibleServer
-  }
-}
-{
-  name: searchStoragePrivateEndpointsSubnetName
-  properties: {
-    addressPrefix: addressRanges.subnets.searchStoragePrivateEndpoints
-  }
-}
-{
   name: searchDocsFunctionAppSubnetName
   properties: {
     addressPrefix: addressRanges.subnets.searchDocsFunctionApp
     serviceEndpoints: ['Microsoft.Storage']
     delegations: ['webapp']
-  }
-}
-{
-  name: searchDocsFunctionAppPrivateEndpointsSubnetName
-  properties: {
-    addressPrefix: addressRanges.subnets.searchDocsFunctionAppPrivateEndpoints
-  }
-}
-{
-  name: analyticsStoragePrivateEndpointsSubnetName
-  properties: {
-    addressPrefix: addressRanges.subnets.analyticsStoragePrivateEndpoints
   }
 }
 {
@@ -196,29 +173,11 @@ var subnets = deploySubnets ? [{
   }
 }
 {
-  name: screenerStoragePrivateEndpointsSubnetName
-  properties: {
-    addressPrefix: addressRanges.subnets.screenerStoragePrivateEndpoints
-  }
-}
-{
   name: screenerFunctionAppSubnetName
   properties: {
     addressPrefix: addressRanges.subnets.screenerFunctionApp
     serviceEndpoints: ['Microsoft.Storage']
     delegations: ['webapp']
-  }
-}
-{
-  name: eventGridCustomTopicPrivateEndpointsSubnetName
-  properties: {
-    addressPrefix: addressRanges.subnets.eventGridCustomTopicPrivateEndpoints
-  }
-}
-{
-  name: nlSearchFunctionAppPrivateEndpointsSubnetName
-  properties: {
-    addressPrefix: addressRanges.subnets.nlSearchFunctionAppPrivateEndpoints
   }
 }
 {
@@ -228,119 +187,338 @@ var subnets = deploySubnets ? [{
     serviceEndpoints: ['Microsoft.Storage']
     delegations: ['webapp']
   }
-}
-{
-  name: sqlServerPrivateEndpointsSubnetName
-  properties: {
-    addressPrefix: addressRanges.subnets.sqlServerPrivateEndpoints
-  }
-}] : null
+}]
 
-module vNetModule '../../../common/components/virtual-network/virtual-network.bicep' = {
+var publicSiteSubnetDefinitions = publicSiteSubnetName != null && addressRanges.subnets.?publicSite != null
+  ? [{
+      name: publicSiteSubnetName!
+      properties: {
+        addressPrefix: addressRanges.subnets.publicSite!
+        delegations: ['webapp']
+      }
+    }]
+  : []
+
+// In the ELZ subscriptions, every private endpoint shares one subnet. In the legacy subscriptions, each private
+// endpoint role has its own.
+var privateEndpointsSubnetDefinitions = sharedPrivateEndpointsRange != null
+  ? [{
+      name: vnetNames.subnets.privateEndpoints!
+      properties: {
+        addressPrefix: sharedPrivateEndpointsRange!
+      }
+    }]
+  : [
+      {
+        name: publicApiDataProcessorPrivateEndpointsSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.publicApiDataProcessorPrivateEndpoints!
+        }
+      }
+      {
+        name: publicApiStoragePrivateEndpointsSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.publicApiStoragePrivateEndpoints!
+        }
+      }
+      {
+        name: psqlFlexibleServerSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.psqlFlexibleServer!
+        }
+      }
+      {
+        name: searchStoragePrivateEndpointsSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.searchStoragePrivateEndpoints!
+        }
+      }
+      {
+        name: searchDocsFunctionAppPrivateEndpointsSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.searchDocsFunctionAppPrivateEndpoints!
+        }
+      }
+      {
+        name: analyticsStoragePrivateEndpointsSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.analyticsStoragePrivateEndpoints!
+        }
+      }
+      {
+        name: screenerStoragePrivateEndpointsSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.screenerStoragePrivateEndpoints!
+        }
+      }
+      {
+        name: eventGridCustomTopicPrivateEndpointsSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.eventGridCustomTopicPrivateEndpoints!
+        }
+      }
+      {
+        name: nlSearchFunctionAppPrivateEndpointsSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.nlSearchFunctionAppPrivateEndpoints!
+        }
+      }
+      {
+        name: sqlServerPrivateEndpointsSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.sqlServerPrivateEndpoints!
+        }
+      }
+    ]
+
+// See if there are NSG names available for this deploy (there will be in ELZ but not in legacy).
+var networkSecurityGroupNames = vnetNames.?networkSecurityGroups
+
+// App Gateway v2 won't deploy into a subnet whose NSG blocks its management ports from GatewayManager. It also needs
+// its listener port open to the internet, as its frontend is public. Azure's default rules already allow traffic from
+// Azure's load balancer.
+var applicationGatewaySecurityRules NetworkSecurityGroupRule[] = [
+  {
+    name: 'allow-gatewaymanager-inbound'
+    description: 'App Gateway v2 infrastructure ports, used by Azure to manage the gateway.'
+    priority: 100
+    direction: 'Inbound'
+    access: 'Allow'
+    protocol: 'Tcp'
+    sourceAddressPrefix: 'GatewayManager'
+    sourcePortRange: '*'
+    destinationAddressPrefix: '*'
+    destinationPortRange: '65200-65535'
+  }
+  {
+    name: 'allow-https-inbound'
+    description: 'HTTPS to the App Gateway\'s public listeners.'
+    priority: 110
+    direction: 'Inbound'
+    access: 'Allow'
+    protocol: 'Tcp'
+    sourceAddressPrefix: 'Internet'
+    sourcePortRange: '*'
+    destinationAddressPrefix: '*'
+    destinationPortRange: '443'
+  }
+]
+
+// We are creating one NSG per subnet. Apart from the App Gateway's, they only have Azure's default rules so far.
+var networkSecurityGroupDefinitions = networkSecurityGroupNames == null
+  ? []
+  : [
+      {
+        name: networkSecurityGroupNames!.applicationGateway
+        subnetName: applicationGatewaySubnetName
+        securityRules: applicationGatewaySecurityRules
+      }
+      { name: networkSecurityGroupNames!.admin, subnetName: adminSubnetName, securityRules: [] }
+      { name: networkSecurityGroupNames!.contentApi, subnetName: contentSubnetName, securityRules: [] }
+      { name: networkSecurityGroupNames!.dataApi, subnetName: dataSubnetName, securityRules: [] }
+      { name: networkSecurityGroupNames!.importer, subnetName: importerSubnetName, securityRules: [] }
+      { name: networkSecurityGroupNames!.notifier, subnetName: notifySubnetName, securityRules: [] }
+      { name: networkSecurityGroupNames!.publisher, subnetName: publisherSubnetName, securityRules: [] }
+      {
+        name: networkSecurityGroupNames!.privateEndpoints
+        subnetName: vnetNames.subnets.privateEndpoints!
+        securityRules: []
+      }
+      { name: networkSecurityGroupNames!.publicSite, subnetName: publicSiteSubnetName!, securityRules: [] }
+      {
+        name: networkSecurityGroupNames!.screenerFunctionApp
+        subnetName: screenerFunctionAppSubnetName
+        securityRules: []
+      }
+      {
+        name: networkSecurityGroupNames!.publicApiDataProcessor
+        subnetName: publicApiDataProcessorSubnetName
+        securityRules: []
+      }
+      {
+        name: networkSecurityGroupNames!.containerAppEnvironment
+        subnetName: containerAppEnvironmentSubnetName
+        securityRules: []
+      }
+      {
+        name: networkSecurityGroupNames!.nlSearchFunctionApp
+        subnetName: nlSearchFunctionAppSubnetName
+        securityRules: []
+      }
+      {
+        name: networkSecurityGroupNames!.searchDocsFunctionApp
+        subnetName: searchDocsFunctionAppSubnetName
+        securityRules: []
+      }
+      {
+        name: networkSecurityGroupNames!.analyticsFunctionApp
+        subnetName: analyticsFunctionAppSubnetName
+        securityRules: []
+      }
+    ]
+
+var networkSecurityGroupsBySubnetName = toObject(networkSecurityGroupDefinitions, nsg => nsg.subnetName)
+
+// Attaches each subnet's NSG, if it has one. The NSGs are in this deployment's resource group, which may not be the
+// VNet's, so the subnets name them by their full resource IDs.
+var subnetDefinitionsWithNetworkSecurityGroups = map(
+  concat(subnetDefinitions, privateEndpointsSubnetDefinitions, publicSiteSubnetDefinitions),
+  subnet => contains(networkSecurityGroupsBySubnetName, subnet.name)
+    ? {
+        name: subnet.name
+        properties: {
+          ...subnet.properties
+          networkSecurityGroup: {
+            id: resourceId(
+              'Microsoft.Network/networkSecurityGroups',
+              networkSecurityGroupsBySubnetName[subnet.name].name
+            )
+          }
+        }
+      }
+    : subnet
+)
+
+var subnets = deploySubnets ? subnetDefinitionsWithNetworkSecurityGroups : null
+
+// The NSGs are deployed even when the subnets aren't, so their rules can be changed without redeploying the subnets.
+module networkSecurityGroupModules '../../../common/components/virtual-network/network-security-group.bicep' = [
+  for nsg in networkSecurityGroupDefinitions: {
+    name: '${nsg.name}ModuleDeploy'
+    params: {
+      name: nsg.name
+      securityRules: nsg.securityRules
+      tagValues: tagValues
+    }
+  }
+]
+
+module vNetModule '../../../common/components/virtual-network/virtual-network.bicep' = if (createVNet) {
   name: '${vNetName}ModuleDeploy'
   params: {
     vNetName: vNetName
-    addressSpacePrefix: addressRanges.vNet
+    addressSpacePrefix: addressRanges.vNet!
     subnets: subnets
     tagValues: tagValues
   }
+  dependsOn: [
+    networkSecurityGroupModules
+  ]
 }
 
+// Adds our subnets to a VNet that someone else owns. The ELZ VNet is created by the platform team in their core
+// resource group.
+@batchSize(1)
+module externalVNetSubnetModules '../../../common/components/virtual-network/subnet.bicep' = [
+  for subnet in (createVNet ? [] : subnets ?? []): {
+    name: '${subnet.name}ModuleDeploy'
+    scope: resourceGroup(vNetResourceGroupName)
+    params: {
+      vNetName: vNetName
+      config: subnet
+    }
+    dependsOn: [
+      networkSecurityGroupModules
+    ]
+  }
+]
+
 output vNetName string = vNetName
+output vNetResourceGroupName string = vNetResourceGroupName
 output eventGridCustomTopicPrivateEndpointsSubnetName string = eventGridCustomTopicPrivateEndpointsSubnetName
 output applicationGatewaySubnetName string = applicationGatewaySubnetName
 
 output subnets VNetSubnets = {
   admin: {
     name: adminSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, adminSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, adminSubnetName)
   }
   importer: {
     name: importerSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, importerSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, importerSubnetName)
   }
   publisher: {
     name: publisherSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, publisherSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, publisherSubnetName)
   }
   notify: {
     name: notifySubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, notifySubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, notifySubnetName)
   }
   content: {
     name: contentSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, contentSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, contentSubnetName)
   }
   data: {
     name: dataSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, dataSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, dataSubnetName)
   }
   publicApiDataProcessor: {
     name: publicApiDataProcessorSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, publicApiDataProcessorSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, publicApiDataProcessorSubnetName)
   }
   publicApiDataProcessorPrivateEndpoints: {
     name: publicApiDataProcessorPrivateEndpointsSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, publicApiDataProcessorPrivateEndpointsSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, publicApiDataProcessorPrivateEndpointsSubnetName)
   }
   containerAppEnvironment: {
     name: containerAppEnvironmentSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, containerAppEnvironmentSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, containerAppEnvironmentSubnetName)
   }
   applicationGateway: {
     name: applicationGatewaySubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, applicationGatewaySubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, applicationGatewaySubnetName)
   }
   publicApiStoragePrivateEndpoints: {
     name: publicApiStoragePrivateEndpointsSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, publicApiStoragePrivateEndpointsSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, publicApiStoragePrivateEndpointsSubnetName)
   }
   psqlFlexibleServer: {
     name: psqlFlexibleServerSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, psqlFlexibleServerSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, psqlFlexibleServerSubnetName)
   }
   searchStoragePrivateEndpoints: {
     name: searchStoragePrivateEndpointsSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, searchStoragePrivateEndpointsSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, searchStoragePrivateEndpointsSubnetName)
   }
   searchDocsFunctionApp: {
     name: searchDocsFunctionAppSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, searchDocsFunctionAppSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, searchDocsFunctionAppSubnetName)
   }
   searchDocsFunctionAppPrivateEndpoints: {
     name: searchDocsFunctionAppPrivateEndpointsSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, searchDocsFunctionAppPrivateEndpointsSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, searchDocsFunctionAppPrivateEndpointsSubnetName)
   }
   analyticsStoragePrivateEndpoints: {
     name: analyticsStoragePrivateEndpointsSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, analyticsStoragePrivateEndpointsSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, analyticsStoragePrivateEndpointsSubnetName)
   }
   analyticsFunctionApp: {
     name: analyticsFunctionAppSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, analyticsFunctionAppSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, analyticsFunctionAppSubnetName)
   }
   screenerStoragePrivateEndpoints: {
     name: screenerStoragePrivateEndpointsSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, screenerStoragePrivateEndpointsSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, screenerStoragePrivateEndpointsSubnetName)
   }
   screenerFunctionApp: {
     name: screenerFunctionAppSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, screenerFunctionAppSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, screenerFunctionAppSubnetName)
   }
   eventGridCustomTopicPrivateEndpoints: {
     name: eventGridCustomTopicPrivateEndpointsSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, eventGridCustomTopicPrivateEndpointsSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, eventGridCustomTopicPrivateEndpointsSubnetName)
   }
   nlSearchFunctionAppPrivateEndpoints: {
     name: nlSearchFunctionAppPrivateEndpointsSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, nlSearchFunctionAppPrivateEndpointsSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, nlSearchFunctionAppPrivateEndpointsSubnetName)
   }
   nlSearchFunctionApp: {
     name: nlSearchFunctionAppSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, nlSearchFunctionAppSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, nlSearchFunctionAppSubnetName)
   }
   sqlServerPrivateEndpoints: {
     name: sqlServerPrivateEndpointsSubnetName
-    id: resourceId('Microsoft.Network/virtualNetworks/subnets', vNetName, sqlServerPrivateEndpointsSubnetName)
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, sqlServerPrivateEndpointsSubnetName)
   }
 }

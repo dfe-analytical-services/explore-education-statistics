@@ -1,3 +1,4 @@
+import { getDataFileRowId } from '@admin/pages/release/data/utils/dataFileHighlight';
 import DataUploadsPermissions from '@admin/pages/release/data/types/dataUploadsPermissions';
 import ImporterStatus, {
   terminalImportStatuses,
@@ -44,7 +45,7 @@ export default function DataFileTableRow({
   onStatusChange,
 }: Props) {
   return (
-    <tr key={dataFile.title}>
+    <tr id={getDataFileRowId(dataFile.id)} key={dataFile.title}>
       <td data-testid={`${dataFile.title}-title`} className={styles.title}>
         {dataFile.title}
       </td>

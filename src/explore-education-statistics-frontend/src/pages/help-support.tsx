@@ -1,13 +1,17 @@
 import { useTenant } from '@common/contexts/TenantContext';
 import InsetText from '@common/components/InsetText';
-import formatOrganisationPossessive from '@common/tenants/utils/formatOrganisationPossessive';
 import Link from '@frontend/components/Link';
 import Page from '@frontend/components/Page';
 import React from 'react';
 
 function HelpSupportPage() {
   const {
-    service: { nameStartSentence, nameMidSentence },
+    service: {
+      nameStartSentence,
+      nameMidSentence,
+      subjectStartSentence,
+      subjectMidSentence,
+    },
     organisation,
     contactEmail,
     officialStatisticsStandardsUrl,
@@ -30,12 +34,13 @@ function HelpSupportPage() {
                 rel="noopener noreferrer nofollow"
                 target="_blank"
               >
-                {organisation.nameWithArticle}
+                {organisation.nameWithArticleMidSentence}
                 {organisation.acronym && ` (${organisation.acronym})`} (opens in
                 new tab)
               </a>{' '}
               to make it easier for you to find, access, navigate and understand
-              the range of education-related statistics and data it provides.
+              the range of {subjectMidSentence}-related statistics and data it
+              provides.
             </p>
             <p>
               All the statistics and data published this service are produced in
@@ -50,7 +55,8 @@ function HelpSupportPage() {
               {officialStatisticsStandardsUrl && (
                 <>
                   {' '}
-                  and {formatOrganisationPossessive(organisation)}{' '}
+                  and{' '}
+                  {`${organisation.acronym || organisation.nameWithArticleMidSentence}'s`}{' '}
                   <a
                     href={officialStatisticsStandardsUrl}
                     rel="noopener noreferrer nofollow"
@@ -66,8 +72,8 @@ function HelpSupportPage() {
           <section className="govuk-section-break--xl">
             <h2 className="govuk-heading-m">Find statistics and data</h2>
             The service contains all of{' '}
-            {formatOrganisationPossessive(organisation)} published official
-            statistics.
+            {`${organisation.acronym || organisation.nameWithArticleMidSentence}'s`}{' '}
+            published official statistics.
             <p>
               To find specific sets of statistics currently published via the
               service, browse our{' '}
@@ -78,13 +84,17 @@ function HelpSupportPage() {
               To find out about the methodology behind the specific statistics
               and data set currently published via the service and how and why
               they're collected and published browse our{' '}
-              <Link to="/methodology">Education statistics: methodology</Link>{' '}
+              <Link to="/methodology">
+                {subjectStartSentence} statistics: methodology
+              </Link>{' '}
               section.
             </p>
             <p>
-              For a list of definitions and terms used across education
-              statistics and data visit our{' '}
-              <Link to="/glossary">Education statistics: glossary</Link>{' '}
+              For a list of definitions and terms used across{' '}
+              {subjectMidSentence} statistics and data visit our{' '}
+              <Link to="/glossary">
+                {subjectStartSentence} statistics: glossary
+              </Link>{' '}
               section.
             </p>
           </section>
@@ -143,7 +153,7 @@ function HelpSupportPage() {
             <h2 className="govuk-heading-m">Contact us for help and support</h2>
             <p className="govuk-!-margin-top-1">
               The {nameMidSentence} service is operated by{' '}
-              {organisation.nameWithArticle}
+              {organisation.nameWithArticleMidSentence}
               {organisation.acronym && ` (${organisation.acronym})`}.
             </p>
 
