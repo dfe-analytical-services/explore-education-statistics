@@ -83,13 +83,27 @@ describe('createStatisticalReleasesSearchOptions', () => {
     });
   });
 
-  test('returns no orderBy when sorting by relevance', () => {
+  test('returns no orderBy when sorting by relevance with a search term', () => {
     const result = createStatisticalReleasesSearchOptions({
+      search: 'pupils',
       sortBy: 'relevance',
     });
 
     expect(result.orderBy).toBeUndefined();
   });
+
+  test.each([undefined, '', '   '])(
+    'orders by newest when sorting by relevance with search term %p',
+    search => {
+      const result = createStatisticalReleasesSearchOptions({
+        search,
+        sortBy: 'relevance',
+      });
+
+      expect(result.orderBy).toBe('published desc, title asc');
+      expect(result.search).toBe('');
+    },
+  );
 
   test.each([
     "abc' or 1 eq 1 or 'x",

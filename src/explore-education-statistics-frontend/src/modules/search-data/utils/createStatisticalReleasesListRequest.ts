@@ -4,7 +4,7 @@ import getFirst from '@common/utils/getFirst';
 import parseNumber from '@common/utils/number/parseNumber';
 import typedKeys from '@common/utils/object/typedKeys';
 import isOneOf from '@common/utils/type-guards/isOneOf';
-import { searchDataSortOptions } from '@frontend/modules/search-data/utils/searchDataSortOptions';
+import getValidSortBy from '@frontend/modules/search-data/utils/getValidSortBy';
 import { SearchDataPageQuery } from '@frontend/modules/search-data/SearchDataPage';
 import { AzurePublicationListRequest } from '@frontend/services/azurePublicationService';
 
@@ -35,14 +35,10 @@ export default function createStatisticalReleasesListRequest(
   const {
     organisationIds,
     releaseTypes,
-    search: searchParam,
+    search = '',
     sortBy,
     themeIds,
   } = getParamsFromQuery(query);
-
-  const minSearchCharacters = 3;
-  const search =
-    searchParam && searchParam.length >= minSearchCharacters ? searchParam : '';
 
   return {
     organisationIds,
@@ -55,6 +51,8 @@ export default function createStatisticalReleasesListRequest(
 }
 
 export function getParamsFromQuery(query: SearchDataPageQuery) {
+  const search = getFirst(query.search)?.trim();
+
   const releaseTypesArray = getAsArray(query.releaseType) ?? [];
 
   const allowedReleaseTypes = typedKeys(statisticsReleaseTypes);
@@ -66,11 +64,8 @@ export function getParamsFromQuery(query: SearchDataPageQuery) {
     page: getFirst(query.page),
     organisationIds: getAsArray(query.organisationId),
     releaseTypes: validReleaseTypes.length > 0 ? validReleaseTypes : undefined,
-    search: getFirst(query.search),
-    sortBy:
-      query.sortBy && isOneOf(query.sortBy, searchDataSortOptions)
-        ? query.sortBy
-        : 'newest',
+    search,
+    sortBy: getValidSortBy(query.sortBy, search),
     themeIds: getAsArray(query.themeId),
   };
 }

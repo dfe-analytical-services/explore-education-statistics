@@ -6,8 +6,8 @@ import {
   parsePage,
   parsePageSize,
   parseReleaseTypes,
-  parseSortBy,
 } from '@frontend/modules/api/search/searchOptionsUtils';
+import getValidSortBy from '@frontend/modules/search-data/utils/getValidSortBy';
 import { AzurePublicationListRequest } from '@frontend/services/azurePublicationService';
 
 /**
@@ -18,6 +18,8 @@ export default function createStatisticalReleasesSearchOptions(
   request: AzurePublicationListRequest = {},
 ): AzureSearchOptions {
   const pageSize = parsePageSize(request.pageSize);
+  const search =
+    typeof request.search === 'string' ? request.search.trim() : '';
 
   return {
     filter: buildODataFilter({
@@ -25,10 +27,10 @@ export default function createStatisticalReleasesSearchOptions(
       releaseTypes: parseReleaseTypes(request.releaseTypes),
       themeIds: parseGuidArray(request.themeIds),
     }),
-    orderBy: getAzureOrderBy(parseSortBy(request.sortBy)),
+    orderBy: getAzureOrderBy(getValidSortBy(request.sortBy, search)),
     page: parsePage(request.page, pageSize),
     pageSize,
-    search: typeof request.search === 'string' ? request.search : '',
+    search,
   };
 }
 

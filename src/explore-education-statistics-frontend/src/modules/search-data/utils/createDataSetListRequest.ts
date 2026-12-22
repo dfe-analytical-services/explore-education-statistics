@@ -5,7 +5,7 @@ import { geographicLevelCodesMap } from '@common/utils/locationLevelsMap';
 import parseNumber from '@common/utils/number/parseNumber';
 import typedKeys from '@common/utils/object/typedKeys';
 import isOneOf from '@common/utils/type-guards/isOneOf';
-import { searchDataSortOptions } from '@frontend/modules/search-data/utils/searchDataSortOptions';
+import getValidSortBy from '@frontend/modules/search-data/utils/getValidSortBy';
 import { SearchDataPageQuery } from '@frontend/modules/search-data/SearchDataPage';
 import { AzureDataSetListRequest } from '@frontend/services/azureDataSetService';
 import { DataSetType } from '@frontend/services/dataSetFileService';
@@ -28,11 +28,7 @@ export function createDataSetSuggestRequest(
 export default function createDataSetListRequest(
   query: SearchDataPageQuery,
 ): AzureDataSetListRequest {
-  const { search: searchParam } = getParamsFromQuery(query);
-
-  const minSearchCharacters = 3;
-  const search =
-    searchParam && searchParam.length >= minSearchCharacters ? searchParam : '';
+  const { search = '' } = getParamsFromQuery(query);
 
   return {
     ...getFilterParamsFromQuery(query),
@@ -70,6 +66,8 @@ function getFilterParamsFromQuery(
 }
 
 export function getParamsFromQuery(query: SearchDataPageQuery) {
+  const search = getFirst(query.search)?.trim();
+
   const releaseTypesArray = getAsArray(query.releaseType) ?? [];
 
   const allowedReleaseTypes = typedKeys(statisticsReleaseTypes);
@@ -94,11 +92,8 @@ export function getParamsFromQuery(query: SearchDataPageQuery) {
     publicationIds: getAsArray(query.publicationId),
     releaseTypes: validReleaseTypes.length > 0 ? validReleaseTypes : undefined,
     releaseVersionId: getFirst(query.releaseVersionId),
-    search: getFirst(query.search),
-    sortBy:
-      query.sortBy && isOneOf(query.sortBy, searchDataSortOptions)
-        ? query.sortBy
-        : 'newest',
+    search,
+    sortBy: getValidSortBy(query.sortBy, search),
     themeIds: getAsArray(query.themeId),
   };
 }

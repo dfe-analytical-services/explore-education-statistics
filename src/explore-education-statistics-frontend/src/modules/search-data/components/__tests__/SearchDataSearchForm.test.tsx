@@ -99,4 +99,81 @@ describe('SearchDataSearchForm', () => {
     await userEvent.keyboard('[Enter]');
     expect(handleSubmit).toHaveBeenCalledWith('find me');
   });
+
+  test('trims whitespace from the submitted search term', async () => {
+    publicationService.suggestPublications.mockResolvedValue([]);
+    const handleSubmit = jest.fn();
+    render(<SearchDataSearchForm onSubmit={handleSubmit} />);
+    await userEvent.type(screen.getByRole('combobox'), ' find me ');
+    await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+    expect(handleSubmit).toHaveBeenCalledWith('find me');
+  });
+
+  test('trims whitespace from the search term when enter is pressed with suggestions showing', async () => {
+    publicationService.suggestPublications.mockResolvedValue(
+      testPublicationSuggestions,
+    );
+    const handleSubmit = jest.fn();
+    render(<SearchDataSearchForm onSubmit={handleSubmit} />);
+    await userEvent.type(screen.getByRole('combobox'), ' find me ');
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    await userEvent.keyboard('[Enter]');
+    expect(handleSubmit).toHaveBeenCalledWith('find me');
+    expect(handleSubmit).not.toHaveBeenCalledWith(' find me ');
+  });
+
+  describe('when fromHomepage is true', () => {
+    // jsdom doesn't implement native form navigation, so capture what would have
+    // been submitted. Listening on the window means React's handler runs first.
+    const submitForm = async (searchTerm?: string) => {
+      let submitted: Record<string, unknown> | undefined;
+
+      const handleSubmit = (event: Event) => {
+        if (!event.defaultPrevented) {
+          submitted = Object.fromEntries(
+            new FormData(event.target as HTMLFormElement),
+          );
+        }
+        event.preventDefault();
+      };
+
+      window.addEventListener('submit', handleSubmit, { once: true });
+
+      if (searchTerm) {
+        await userEvent.type(screen.getByRole('combobox'), searchTerm);
+      }
+      await userEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+      window.removeEventListener('submit', handleSubmit);
+
+      return submitted;
+    };
+
+    beforeEach(() => {
+      publicationService.suggestPublications.mockResolvedValue([]);
+
+      render(
+        <SearchDataSearchForm
+          action="/find-statistics"
+          method="get"
+          fromHomepage
+        />,
+      );
+    });
+
+    test('submits sortBy when there is a search term', async () => {
+      expect(await submitForm('find me')).toEqual({
+        search: 'find me',
+        sortBy: 'relevance',
+      });
+    });
+
+    test('does not submit sortBy when there is no search term', async () => {
+      expect(await submitForm()).toEqual({ search: '' });
+    });
+
+    test('does not submit sortBy when the search term is only whitespace', async () => {
+      expect(await submitForm('   ')).toEqual({ search: '   ' });
+    });
+  });
 });

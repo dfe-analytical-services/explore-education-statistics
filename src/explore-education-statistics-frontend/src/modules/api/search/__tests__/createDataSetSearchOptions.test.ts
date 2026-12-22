@@ -281,10 +281,26 @@ describe('createDataSetSearchOptions', () => {
       });
     });
 
-    test('returns no orderBy when sorting by relevance', () => {
-      const result = createDataSetSearchOptions({ sortBy: 'relevance' });
+    test('returns no orderBy when sorting by relevance with a search term', () => {
+      const result = createDataSetSearchOptions({
+        search: 'pupils',
+        sortBy: 'relevance',
+      });
 
       expect(result.orderBy).toBeUndefined();
     });
+
+    test.each([undefined, '', '   '])(
+      'orders by newest when sorting by relevance with search term %p',
+      search => {
+        const result = createDataSetSearchOptions({
+          search,
+          sortBy: 'relevance',
+        });
+
+        expect(result.orderBy).toBe('published desc, title asc');
+        expect(result.search).toBe('');
+      },
+    );
   });
 });

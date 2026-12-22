@@ -364,6 +364,37 @@ describe('SearchDataPage', () => {
       expect(screen.getByText(/Search:/i)).toBeInTheDocument();
     });
 
+    test.each(['all', ' all '])(
+      'searches for the word "all" when "%s" is submitted',
+      async searchTerm => {
+        azureDataSetService.suggestDatasets.mockResolvedValue([]);
+
+        const { user } = render(<SearchDataPage />);
+
+        await user.type(screen.getByRole('combobox'), searchTerm);
+        await user.click(screen.getByRole('button', { name: 'Search' }));
+
+        await waitFor(() => {
+          expect(mockRouter.push).toHaveBeenCalledWith(
+            { query: { search: 'all', sortBy: 'relevance' } },
+            undefined,
+            { shallow: true },
+          );
+        });
+      },
+    );
+
+    test('sorts by newest instead of relevance when there is no search term', async () => {
+      mockRouter.query = { search: '', sortBy: 'relevance' };
+
+      render(<SearchDataPage />);
+
+      expect(await screen.findByText(/sorted by newest/i)).toBeInTheDocument();
+
+      expect(screen.getByLabelText('Newest')).toBeChecked();
+      expect(screen.queryByLabelText('Relevance')).not.toBeInTheDocument();
+    });
+
     test('renders correct text when other filters present', async () => {
       mockRouter.query = {
         geographicLevel: 'NAT',
