@@ -212,6 +212,7 @@ type ResourceNames = {
       notifier: string
       publisher: string
       sqlServerPrivateEndpoints: string
+      publicSitePrivateEndpoints: string
 
       @description('The one subnet that every private endpoint shares. Only in the ELZ subscriptions, where each private endpoint role below also names it.')
       privateEndpoints: string?
@@ -570,6 +571,7 @@ func getResourceNames(
       notifier: '${legacyResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-ees-notify'
       publisher: '${legacyResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-ees-publisher'
       sqlServerPrivateEndpoints: '${newResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-sqlsvr-pep'
+      publicSitePrivateEndpoints: '${newResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-publicsite-pep'
 
       // Screener subnets.
       screenerFunctionApp: '${screenerResourcePrefix}-${abbreviations.networkVirtualNetworksSubnets}-fa-screener'
@@ -910,6 +912,7 @@ func getElzResourceNames(env string) ResourceNames => {
       notifier: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'notifier')
       publisher: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'publisher')
       sqlServerPrivateEndpoints: elzPrivateEndpointsSubnetName
+      publicSitePrivateEndpoints: elzPrivateEndpointsSubnetName
       privateEndpoints: elzPrivateEndpointsSubnetName
       publicSite: elzLocalName(elzAbbreviations.networkVirtualNetworksSubnets, 'publicsite')
 

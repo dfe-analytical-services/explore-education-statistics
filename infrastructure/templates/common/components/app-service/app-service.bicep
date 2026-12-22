@@ -51,6 +51,12 @@ param vnetLink {
   subnetName: string
 }?
 
+@description('Subnet in which to create a private endpoint for the production slot, if required. Public network access stays enabled.')
+param privateEndpointSubnetId string?
+
+@description('Whether the private endpoint gets a DNS zone group, which keeps its A record in the privatelink.azurewebsites.net zone in this resource group. Off in the ELZ, where private DNS zones are managed centrally.')
+param deployPrivateDnsZoneGroup bool = true
+
 @description('Database connection strings.')
 param connectionStrings ConnectionString[]?
 
@@ -175,6 +181,9 @@ resource appService 'Microsoft.Web/sites@2025-03-01' = {
     httpsOnly: true
     clientAffinityEnabled: false
     reserved: operatingSystem == 'Linux'
+    // Set explicitly, so that adding a private endpoint doesn't turn off public access. Users reach the App Service
+    // over the internet, through Front Door and Application Gateway.
+    publicNetworkAccess: 'Enabled'
     virtualNetworkSubnetId: vnetIntegrationSubnetRef ?? ''
     siteConfig: union(runtimeStackConfig, {
       http20Enabled: true
@@ -355,6 +364,19 @@ module stagingSlotCryptoUserRoleAssignmentModule '../../../common/components/key
     keyVaultName: keyVaultRoles!.keyVaultName!
     principalIds: [stagingSlotModule!.outputs.slotIdentityPrincipalId]
     role: 'Crypto User'
+  }
+}
+
+module privateEndpointModule '../privateEndpoint.bicep' = if (privateEndpointSubnetId != null) {
+  name: '${appServiceName}PrivateEndpointModuleDeploy'
+  params: {
+    serviceId: appService.id
+    serviceName: appService.name
+    serviceType: 'sites'
+    deployPrivateDnsZoneGroup: deployPrivateDnsZoneGroup
+    subnetId: privateEndpointSubnetId ?? ''
+    location: resourceGroup().location
+    tagValues: tagValues
   }
 }
 

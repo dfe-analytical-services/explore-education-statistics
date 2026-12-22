@@ -25,6 +25,7 @@ type VNetSubnets = {
   nlSearchFunctionAppPrivateEndpoints: SubnetReference
   nlSearchFunctionApp: SubnetReference
   sqlServerPrivateEndpoints: SubnetReference
+  publicSitePrivateEndpoints: SubnetReference
 }
 
 @export()
@@ -50,6 +51,7 @@ type VNetAddressRanges = {
     content: string
     data: string
     sqlServerPrivateEndpoints: string?
+    publicSitePrivateEndpoints: string?
 
     @description('The Public Site\'s integration subnet, only created when its name and range are both set.')
     publicSite: string?
