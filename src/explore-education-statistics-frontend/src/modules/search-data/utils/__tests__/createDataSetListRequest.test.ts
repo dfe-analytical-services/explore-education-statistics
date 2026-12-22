@@ -22,35 +22,14 @@ describe('createDataSetListRequest', () => {
   });
 
   describe('search term', () => {
-    test('includes search when search term is 3 characters', () => {
-      const testQuery: SearchDataPageQuery = {
-        search: 'abc',
-      };
+    test.each(['a', 'ab', 'test search term'])(
+      'includes search term %p regardless of length',
+      search => {
+        const result = createDataSetListRequest({ search });
 
-      const result = createDataSetListRequest(testQuery);
-
-      expect(result.search).toBe('abc');
-    });
-
-    test('includes search when search term is more than 3 characters', () => {
-      const testQuery: SearchDataPageQuery = {
-        search: 'test search term',
-      };
-
-      const result = createDataSetListRequest(testQuery);
-
-      expect(result.search).toBe('test search term');
-    });
-
-    test('excludes search when search term is less than 3 characters', () => {
-      const testQuery: SearchDataPageQuery = {
-        search: 'ab',
-      };
-
-      const result = createDataSetListRequest(testQuery);
-
-      expect(result.search).toBe('');
-    });
+        expect(result.search).toBe(search);
+      },
+    );
   });
 
   describe('full request with all parameters', () => {
@@ -250,4 +229,24 @@ describe('getParamsFromQuery', () => {
 
     expect(result.sortBy).toBe('newest');
   });
+
+  test.each([undefined, ''])(
+    'returns newest when sorting by relevance with search term %p',
+    search => {
+      const query: SearchDataPageQuery = { search, sortBy: 'relevance' };
+
+      expect(getParamsFromQuery(query).sortBy).toBe('newest');
+      expect(createDataSetListRequest(query).sortBy).toBe('newest');
+    },
+  );
+
+  test.each(['a', 'pupils'])(
+    'returns relevance when sorting by relevance with search term %p',
+    search => {
+      const query: SearchDataPageQuery = { search, sortBy: 'relevance' };
+
+      expect(getParamsFromQuery(query).sortBy).toBe('relevance');
+      expect(createDataSetListRequest(query).sortBy).toBe('relevance');
+    },
+  );
 });

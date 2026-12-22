@@ -364,6 +364,17 @@ describe('SearchDataPage', () => {
       expect(screen.getByText(/Search:/i)).toBeInTheDocument();
     });
 
+    test('sorts by newest instead of relevance when there is no search term', async () => {
+      mockRouter.query = { search: '', sortBy: 'relevance' };
+
+      render(<SearchDataPage />);
+
+      expect(await screen.findByText(/sorted by newest/i)).toBeInTheDocument();
+
+      expect(screen.getByLabelText('Newest')).toBeChecked();
+      expect(screen.queryByLabelText('Relevance')).not.toBeInTheDocument();
+    });
+
     test('renders correct text when other filters present', async () => {
       mockRouter.query = {
         geographicLevel: 'NAT',
