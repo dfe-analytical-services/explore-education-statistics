@@ -462,8 +462,13 @@ const SearchDataPage: NextPage = () => {
       } else {
         newQuery[filterType] = updatedValues;
       }
-    } else if (nextValue === 'all' && filterType !== 'dataSetType') {
-      // Wipe the parameter from the URL if 'all' is selected (and it's not the dataSetType value of 'all')
+    } else if (
+      nextValue === 'all' &&
+      filterType !== 'dataSetType' &&
+      filterType !== 'search'
+    ) {
+      // Wipe the parameter from the URL if 'all' is selected (and it's not the
+      // dataSetType value of 'all', or a search for the word 'all')
       newQuery = omit(newQuery, filterType);
     } else {
       // Set the specific single string value

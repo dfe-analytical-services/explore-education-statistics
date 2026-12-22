@@ -364,6 +364,26 @@ describe('SearchDataPage', () => {
       expect(screen.getByText(/Search:/i)).toBeInTheDocument();
     });
 
+    test.each(['all', ' all '])(
+      'searches for the word "all" when "%s" is submitted',
+      async searchTerm => {
+        azureDataSetService.suggestDatasets.mockResolvedValue([]);
+
+        const { user } = render(<SearchDataPage />);
+
+        await user.type(screen.getByRole('combobox'), searchTerm);
+        await user.click(screen.getByRole('button', { name: 'Search' }));
+
+        await waitFor(() => {
+          expect(mockRouter.push).toHaveBeenCalledWith(
+            { query: { search: 'all', sortBy: 'relevance' } },
+            undefined,
+            { shallow: true },
+          );
+        });
+      },
+    );
+
     test('sorts by newest instead of relevance when there is no search term', async () => {
       mockRouter.query = { search: '', sortBy: 'relevance' };
 
