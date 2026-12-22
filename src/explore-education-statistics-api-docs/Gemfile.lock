@@ -80,7 +80,7 @@ GEM
     fiber-storage (1.0.1)
     google-protobuf (4.37.1-x86_64-linux-gnu)
       rake (~> 13.3)
-    govuk_tech_docs (6.6.1)
+    govuk_tech_docs (6.3.0)
       autoprefixer-rails
       chronic
       concurrent-ruby
@@ -285,7 +285,7 @@ DEPENDENCIES
   cgi
   chronic
   dotenv
-  govuk_tech_docs
+  govuk_tech_docs (= 6.3.0)
   html-proofer
   http
   middleman-gh-pages
