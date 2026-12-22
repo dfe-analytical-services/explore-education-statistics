@@ -36,7 +36,7 @@ const EditableEmbedForm = ({
   onCancel,
   onSubmit,
 }: Props) => {
-  const { permittedEmbedUrlDomains } = useConfig();
+  const { permittedEmbedUrlDomains = [] } = useConfig();
 
   const validationSchema = useMemo<
     ObjectSchema<EditableEmbedFormValues>

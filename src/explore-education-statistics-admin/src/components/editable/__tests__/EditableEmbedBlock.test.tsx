@@ -10,7 +10,11 @@ import {
 import userEvent from '@testing-library/user-event';
 import noop from 'lodash/noop';
 import React, { ReactNode } from 'react';
-import { TestConfigContextProvider } from '@admin/contexts/ConfigContext';
+import {
+  defaultTestConfig,
+  TestConfigContextProvider,
+} from '@admin/contexts/ConfigContext';
+import { Config } from '@admin/config';
 
 describe('EditableEmbedBlock', () => {
   const testEmbedBlock: EmbedBlock = {
@@ -50,6 +54,25 @@ describe('EditableEmbedBlock', () => {
     expect(
       screen.getByRole('button', { name: 'Edit embedded URL' }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Remove block' }),
+    ).toBeInTheDocument();
+  });
+
+  test('only renders the delete button if no embed domains are permitted', () => {
+    render(
+      <EditableEmbedBlock
+        block={testEmbedBlock}
+        editable
+        onDelete={noop}
+        onSubmit={noop}
+      />,
+      { ...defaultTestConfig, permittedEmbedUrlDomains: undefined },
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'Edit embedded URL' }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Remove block' }),
     ).toBeInTheDocument();
@@ -159,9 +182,11 @@ describe('EditableEmbedBlock', () => {
     });
   });
 
-  function render(child: ReactNode): RenderResult {
+  function render(child: ReactNode, config?: Config): RenderResult {
     return baseRender(
-      <TestConfigContextProvider>{child}</TestConfigContextProvider>,
+      <TestConfigContextProvider config={config}>
+        {child}
+      </TestConfigContextProvider>,
     );
   }
 });

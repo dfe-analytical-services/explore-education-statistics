@@ -40,6 +40,11 @@ stages:
       # Otherwise, the default is "ees".
       - name: tenant
         value: ees
+      # The default domains that URLs can be embedded from in release content, for Admin and the
+      # public site's CSP. A variable group's "permittedEmbedUrlDomains" overrides this if defined,
+      # as a comma-separated list, or "none" to turn embedding off.
+      - name: permittedEmbedUrlDomains
+        value: https://department-for-education.shinyapps.io,https://dfe-analytical-services.github.io
       - group: Common - ${{ parameters.environment }}
     jobs:
       - template: ../jobs/deploy-admin.yml

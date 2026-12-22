@@ -15,7 +15,7 @@ export interface OidcConfig {
 export interface Config {
   readonly appInsightsKey: string;
   readonly oidc: OidcConfig;
-  readonly permittedEmbedUrlDomains: string[];
+  readonly permittedEmbedUrlDomains?: string[];
   readonly publicAppUrl: string;
   readonly publicApiUrl: string;
   readonly publicApiDocsUrl: string;

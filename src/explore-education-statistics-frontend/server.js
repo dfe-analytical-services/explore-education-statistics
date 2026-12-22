@@ -7,6 +7,7 @@ const basicAuth = require('express-basic-auth');
 const helmet = require('helmet');
 
 const seoRedirects = require('./redirects');
+const { getPermittedEmbedUrlDomains } = require('./permittedEmbedUrlDomains');
 
 loadEnvConfig(__dirname);
 
@@ -173,8 +174,9 @@ async function startServer() {
             process.env.NODE_ENV !== 'production' ? ['*'] : cspConnectSrc,
           frameSrc: [
             "'self'",
-            'https://department-for-education.shinyapps.io/',
-            'https://dfe-analytical-services.github.io/',
+            ...getPermittedEmbedUrlDomains(
+              process.env.PERMITTED_EMBED_URL_DOMAINS,
+            ).map(domain => `${domain}/`),
           ],
           frameAncestors: ["'self'"],
           childSrc: ["'self'"],

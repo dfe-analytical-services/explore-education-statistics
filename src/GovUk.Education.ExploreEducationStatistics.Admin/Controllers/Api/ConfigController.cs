@@ -1,6 +1,5 @@
 ﻿#nullable enable
 using GovUk.Education.ExploreEducationStatistics.Admin.Options;
-using GovUk.Education.ExploreEducationStatistics.Admin.Services;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,7 +26,7 @@ public class ConfigController(
             PublicAppUrl = publicAppOptions.Value.Url,
             PublicApiUrl = publicDataApiOptions.Value.PublicUrl,
             PublicApiDocsUrl = publicDataApiOptions.Value.DocsUrl,
-            PermittedEmbedUrlDomains = EmbedBlockService.PermittedDomains,
+            PermittedEmbedUrlDomains = appOptions.Value.GetPermittedEmbedUrlDomains(),
             Oidc = oidcOptions.Value,
             EnableReleaseRollover = appOptions.Value.EnableReleaseRollover,
         };

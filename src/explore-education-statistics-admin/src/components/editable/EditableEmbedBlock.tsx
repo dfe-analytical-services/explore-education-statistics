@@ -1,4 +1,5 @@
 import EditableBlockWrapper from '@admin/components/editable/EditableBlockWrapper';
+import { useConfig } from '@admin/contexts/ConfigContext';
 import EditableEmbedForm, {
   EditableEmbedFormValues,
 } from '@admin/components/editable/EditableEmbedForm';
@@ -29,13 +30,18 @@ const EditableEmbedBlock = ({
   onSubmit,
 }: Props) => {
   const [showEmbedDashboardForm, toggleEmbedDashboardForm] = useToggle(false);
+  const { permittedEmbedUrlDomains = [] } = useConfig();
+
+  // With no permitted domains, no URL would pass validation, so only allow
+  // the block to be removed.
+  const canEdit = editable && permittedEmbedUrlDomains.length > 0;
 
   return (
     <>
       <EditableBlockWrapper
         editButtonLabel={editButtonLabel}
         removeButtonLabel={removeButtonLabel}
-        onEmbedBlockEdit={editable ? toggleEmbedDashboardForm.on : undefined}
+        onEmbedBlockEdit={canEdit ? toggleEmbedDashboardForm.on : undefined}
         onDelete={editable ? onDelete : undefined}
       >
         <Gate condition={!!visible}>

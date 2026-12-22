@@ -1,6 +1,7 @@
 import EditableAccordionSection from '@admin/components/editable/EditableAccordionSection';
 import EditableSectionBlocks from '@admin/components/editable/EditableSectionBlocks';
 import { useAuthContext } from '@admin/contexts/AuthContext';
+import { useConfig } from '@admin/contexts/ConfigContext';
 import { useEditingContext } from '@admin/contexts/EditingContext';
 import DataBlockSelectForm from '@admin/pages/release/content/components/DataBlockSelectForm';
 import EditableEmbedForm, {
@@ -56,6 +57,10 @@ const ReleaseContentAccordionSection = ({
   const actions = useReleaseContentActions();
 
   const { user } = useAuthContext();
+  const { permittedEmbedUrlDomains = [] } = useConfig();
+
+  const canEmbed =
+    !!user?.permissions.isBauUser && permittedEmbedUrlDomains.length > 0;
 
   const [isReordering, toggleIsReordering] = useToggle(false);
   const [showDataBlockForm, toggleDataBlockForm] = useToggle(false);
@@ -350,7 +355,7 @@ const ReleaseContentAccordionSection = ({
                     <VisuallyHidden>{` to ${heading}`}</VisuallyHidden>
                   </Button>
                 )}
-                {user?.permissions.isBauUser && (
+                {canEmbed && (
                   <Modal
                     title="Embed a URL"
                     open={showEmbedDashboardForm}

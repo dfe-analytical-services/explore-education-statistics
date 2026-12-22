@@ -33,6 +33,9 @@ param publicApiUrl string
 @allowed(['ees', 'egs'])
 param tenant string = 'ees'
 
+@description('Comma-separated domains that URLs can be embedded from in release content, or "none" to turn embedding off. Supplied by the pipeline from the environment\'s variable group ("permittedEmbedUrlDomains"), defaulting to the EES domains.')
+param permittedEmbedUrlDomains string = 'https://department-for-education.shinyapps.io,https://dfe-analytical-services.github.io'
+
 @description('''
 A deploy timestamp as an appsettings that is exposed via the health endpoint and allows us to determine
 which deploy the currently running instances belong to. This gives us assurances during deployment that
@@ -103,6 +106,7 @@ output appSettings object = union({
   PUBLIC_URL: '${publicAppUrl}/'
   PUBLIC_API_BASE_URL: 'https://${publicApiUrl}'
   PUBLIC_API_DOCS_URL: 'https://${publicApiUrl}/docs'
+  PERMITTED_EMBED_URL_DOMAINS: permittedEmbedUrlDomains
   TENANT: validatedTenant
   DEFAULT_CACHE_MAX_AGE_SECONDS: defaultCacheMaxAgeSeconds
   DEFAULT_CACHE_STALE_WHILE_REVALIDATE_SECONDS: defaultCacheStaleWhileRevalidateSeconds
