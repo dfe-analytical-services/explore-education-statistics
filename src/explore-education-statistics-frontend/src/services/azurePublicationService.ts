@@ -1,7 +1,8 @@
 import { PublicationListSummary } from '@common/services/publicationService';
 import { PaginatedList } from '@common/services/types/pagination';
-import { SortDirection } from '@common/services/types/sort';
+import { ReleaseType } from '@common/services/types/releaseType';
 import { frontendApi } from '@common/services/api';
+import { SearchDataSortOption } from '@frontend/modules/search-data/utils/searchDataSortOptions';
 
 export interface AzurePublicationSearchResult {
   '@search.score': string;
@@ -32,21 +33,18 @@ export interface AzurePublicationSuggestResult {
   title: string;
 }
 
-export type AzureOrderByParam =
-  | 'published asc, title asc'
-  | 'published desc, title asc'
-  | 'title asc, published desc'
-  | undefined;
-
+/**
+ * Raw search params sent to the statistical releases search API routes.
+ * The API routes build the Azure OData filter and ordering from these.
+ */
 export interface AzurePublicationListRequest {
-  filter?: string;
-  orderBy?: AzureOrderByParam;
+  organisationIds?: string[];
   page?: number;
   pageSize?: number;
-  releaseType?: string;
+  releaseTypes?: ReleaseType[];
   search?: string;
-  sortDirection?: SortDirection;
-  themeId?: string;
+  sortBy?: SearchDataSortOption;
+  themeIds?: string[];
 }
 
 const azurePublicationService = {
