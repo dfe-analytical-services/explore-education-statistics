@@ -60,7 +60,7 @@ Create methodology for release
 Set methodology to be published alongside release
     approve methodology from methodology view    WithRelease    ${PUBLICATION_NAME} - ${RELEASE_NAME}
 
-Check methodology isn't publically visible
+Check methodology isn't publicly visible
     user waits until page contains element    testid:public-methodology-url
     ${PUBLIC_METHODOLOGY_LINK}=    Get Value    testid:public-methodology-url
     check that variable is not empty    PUBLIC_METHODOLOGY_LINK    ${PUBLIC_METHODOLOGY_LINK}

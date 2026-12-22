@@ -1,6 +1,7 @@
 import logger from '@common/services/logger';
 import { PaginatedList } from '@common/services/types/pagination';
 import withMethods from '@frontend/middleware/api/withMethods';
+import createDataSetSearchOptions from '@frontend/modules/api/search/createDataSetSearchOptions';
 import { initialiseAzureDataSetsSearchClient } from '@frontend/modules/api/search/initialiseAzureSearchClient';
 import { ErrorBody } from '@frontend/modules/api/types/error';
 import transformDataSetListResults from '@frontend/modules/search-data/utils/transformDataSetListResults';
@@ -36,21 +37,16 @@ export default withMethods({
     const azureSearchClient = initialiseAzureDataSetsSearchClient();
 
     try {
-      const {
-        filter,
-        orderBy,
-        page = 1,
-        pageSize = 10,
-        search = '',
-      } = searchOptions;
+      const { filter, orderBy, page, pageSize, search } =
+        createDataSetSearchOptions(searchOptions);
 
       const searchOptionsBase: SharedSearchOptionsBase = {
         includeTotalCount: true,
         orderBy: orderBy ? [orderBy] : undefined,
         queryType: 'full',
         searchMode: 'any',
-        skip: page > 1 ? (page - 1) * 10 : 0,
-        top: 10,
+        skip: page > 1 ? (page - 1) * pageSize : 0,
+        top: pageSize,
       };
 
       // Get all search results

@@ -1,5 +1,6 @@
 import logger from '@common/services/logger';
 import withMethods from '@frontend/middleware/api/withMethods';
+import createDataSetSearchOptions from '@frontend/modules/api/search/createDataSetSearchOptions';
 import { initialiseAzureDataSetsSearchClient } from '@frontend/modules/api/search/initialiseAzureSearchClient';
 import { ErrorBody } from '@frontend/modules/api/types/error';
 import {
@@ -32,7 +33,7 @@ export default withMethods({
     const azureSearchClient = initialiseAzureDataSetsSearchClient();
 
     try {
-      const { filter, search = '' } = searchOptions;
+      const { filter, search } = createDataSetSearchOptions(searchOptions);
 
       const suggestResults =
         search?.length > 2

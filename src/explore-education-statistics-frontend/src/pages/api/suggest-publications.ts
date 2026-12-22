@@ -1,4 +1,5 @@
 import withMethods from '@frontend/middleware/api/withMethods';
+import createStatisticalReleasesSearchOptions from '@frontend/modules/api/search/createStatisticalReleasesSearchOptions';
 import logger from '@common/services/logger';
 import { NextApiRequest, NextApiResponse } from 'next';
 import { initialiseAzurePublicationsSearchClient } from '@frontend/modules/api/search/initialiseAzureSearchClient';
@@ -26,7 +27,8 @@ export default withMethods({
     const azureSearchClient = initialiseAzurePublicationsSearchClient();
 
     try {
-      const { filter, search = '' } = searchOptions;
+      const { filter, search } =
+        createStatisticalReleasesSearchOptions(searchOptions);
 
       const suggestResults =
         search?.length > 2

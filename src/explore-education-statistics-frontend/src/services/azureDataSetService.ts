@@ -1,10 +1,11 @@
-import { SortDirection } from '@common/services/types/sort';
 import { frontendApi } from '@common/services/api';
+import { ReleaseType } from '@common/services/types/releaseType';
 import { GeographicLevelCode } from '@common/utils/locationLevelsMap';
-import { AzureOrderByParam } from '@frontend/services/azurePublicationService';
+import { SearchDataSortOption } from '@frontend/modules/search-data/utils/searchDataSortOptions';
 import {
   DataSetFileApi,
   DataSetFileSummary,
+  DataSetType,
 } from '@frontend/services/dataSetFileService';
 import { PaginatedList } from '@common/services/types/pagination';
 
@@ -50,13 +51,23 @@ export interface AzureGeographicLevel {
   csvOnly: boolean;
 }
 
+/**
+ * Raw search params sent to the data set search API routes.
+ * The API routes build the Azure OData filter and ordering from these.
+ */
 export interface AzureDataSetListRequest {
-  filter?: string;
-  orderBy?: AzureOrderByParam;
+  dataSetType?: DataSetType;
+  geographicLevels?: GeographicLevelCode[];
+  latestOnly?: boolean;
+  organisationIds?: string[];
   page?: number;
   pageSize?: number;
+  publicationIds?: string[];
+  releaseTypes?: ReleaseType[];
+  releaseVersionId?: string;
   search?: string;
-  sortDirection?: SortDirection;
+  sortBy?: SearchDataSortOption;
+  themeIds?: string[];
 }
 
 export interface AzureDataSetSuggestResult {

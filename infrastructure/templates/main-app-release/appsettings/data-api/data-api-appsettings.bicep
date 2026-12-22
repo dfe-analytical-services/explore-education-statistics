@@ -20,7 +20,7 @@ param domain string
 @description('Whether or not to enable Swagger API pages in this environment.')
 param enableSwagger bool = false
 
-@description('Enables Basic Auth on the public application, the purpose of this is prevent accidential access to the application before it is publically avaliable (following GDS guidance).')
+@description('Enables Basic Auth on the public application, the purpose of this is prevent accidential access to the application before it is publicly available (following GDS guidance).')
 param basicAuthEnabled bool = false
 
 @description('Whether analytics is enabled.')

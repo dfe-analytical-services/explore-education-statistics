@@ -8,6 +8,7 @@ import { PublicationListSummary } from '@common/services/publicationService';
 import { PaginatedList } from '@common/services/types/pagination';
 import { ReleaseType } from '@common/services/types/releaseType';
 import withMethods from '@frontend/middleware/api/withMethods';
+import createStatisticalReleasesSearchOptions from '@frontend/modules/api/search/createStatisticalReleasesSearchOptions';
 import { initialiseAzurePublicationsSearchClient } from '@frontend/modules/api/search/initialiseAzureSearchClient';
 import { ErrorBody } from '@frontend/modules/api/types/error';
 import sortPublishingOrganisationTitles from '@frontend/modules/search-data/utils/sortPublishingOrganisationTitles';
@@ -47,13 +48,8 @@ export default withMethods({
 
     try {
       const azureSearchClient = initialiseAzurePublicationsSearchClient();
-      const {
-        filter,
-        orderBy,
-        page = 1,
-        pageSize = 10,
-        search = '',
-      } = searchOptions;
+      const { filter, orderBy, page, pageSize, search } =
+        createStatisticalReleasesSearchOptions(searchOptions);
 
       const searchOptionsBase: SharedSearchOptionsBase = {
         includeTotalCount: true,

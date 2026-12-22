@@ -13,7 +13,7 @@ param elz bool = false
 @description('The main domain of this environment e.g. dev.explore-education-statistics.service.gov.uk.')
 param domain string
 
-@description('Enables Basic Auth on the public application, the purpose of this is prevent accidential access to the application before it is publically avaliable (following GDS guidance).')
+@description('Enables Basic Auth on the public application, the purpose of this is prevent accidental access to the application before it is publicly available (following GDS guidance).')
 param basicAuthEnabled bool = false
 
 @description('Google Analytics tracking ID for the public app. Leave as empty string to disable Google Analytics.')
