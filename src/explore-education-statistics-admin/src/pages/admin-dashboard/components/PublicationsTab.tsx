@@ -151,7 +151,7 @@ const PublicationsTab = ({ isBauUser }: Props) => {
           </h3>
           <p>
             To request access to a release, contact your team leader or the{' '}
-            {service.nameStartSentence} team at <ContactEmailLink />
+            {service.nameMidSentence} team at <ContactEmailLink />
           </p>
         </>
       ) : (
