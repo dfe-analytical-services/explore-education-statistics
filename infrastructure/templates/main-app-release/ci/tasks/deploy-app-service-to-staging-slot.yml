@@ -91,28 +91,17 @@ steps:
         bash "$(Build.SourcesDirectory)/infrastructure/templates/main-app-release/ci/tasks/remove-staging-slot-agent-rules.sh" \
           "${{ parameters.appName }}" "${{ parameters.resourceGroupName }}"
 
-        # Validate each response before trusting it as a firewall rule.
-        agentIp=""
-        for endpoint in https://api.ipify.org https://ifconfig.me/ip; do
-          if ! candidate=$(curl -4fsS --retry 2 --retry-max-time 20 --max-time 10 "$endpoint"); then
-            continue
-          fi
+        # Work out this agent's public IPv4 address, as seen by the App Service, so that it can be
+        # allowed through the staging slot access restrictions. Hosted agents don't know their own
+        # public IP, so ask an external lookup service, falling back to a second one if it fails.
+        # The /32 limits the rule to one address and az rejects malformed IPs, so a format check
+        # is enough here.
+        agentIp=$(curl -4fsS --retry 3 --max-time 10 https://api.ipify.org \
+          || curl -4fsS --retry 3 --max-time 10 https://checkip.amazonaws.com \
+          || true)
 
-          if python3 -c '
-        import ipaddress, sys
-        try:
-            ip = ipaddress.IPv4Address(sys.argv[1])
-        except ValueError:
-            sys.exit(1)
-        sys.exit(0 if ip.is_global and not ip.is_multicast else 1)
-        ' "$candidate"; then
-            agentIp="$candidate"
-            break
-          fi
-        done
-
-        if [[ -z "$agentIp" ]]; then
-          echo "##vso[task.logissue type=error]Neither IP lookup service returned a valid public IPv4 address."
+        if [[ ! "$agentIp" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+          echo "##vso[task.logissue type=error]Couldn't determine this agent's public IPv4 address (got '$agentIp')."
           exit 1
         fi
 

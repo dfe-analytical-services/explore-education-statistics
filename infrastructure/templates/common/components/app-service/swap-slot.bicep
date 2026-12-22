@@ -1,4 +1,4 @@
-import { ConnectionString } from '../../types.bicep'
+import { ConnectionString, IpSecurityRestriction } from '../../types.bicep'
 import { AzureFileShareMount } from '../storage/types.bicep'
 
 @description('Name of the App Service that owns the swap slot.')
@@ -33,10 +33,9 @@ on both slots, so a swap has no effect on them, rather than relying on sticky-se
 param connectionStrings ConnectionString[]?
 
 @description('''
-Access restrictions for this slot, in the shape of the "ipSecurityRestrictions" site config property. These are
-slot-specific and are not swapped.
+Access restrictions for this slot. These are slot-specific and are not swapped.
 ''')
-param ipSecurityRestrictions object[] = []
+param ipSecurityRestrictions IpSecurityRestriction[] = []
 
 @description('''
 The action to take for inbound requests matching none of the "ipSecurityRestrictions". Leave unset to use the
