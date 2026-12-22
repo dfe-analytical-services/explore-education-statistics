@@ -32,7 +32,7 @@ export function useConfig(): Config {
 
 // Config provider for testing
 
-const defaultTestConfig: Config = {
+export const defaultTestConfig: Config = {
   appInsightsKey: '',
   publicAppUrl: 'http://localhost',
   publicApiUrl: 'http://public-api',

@@ -1,5 +1,6 @@
 #nullable enable
 using AutoMapper;
+using GovUk.Education.ExploreEducationStatistics.Admin.Options;
 using GovUk.Education.ExploreEducationStatistics.Admin.Requests;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.ManageContent;
@@ -12,6 +13,7 @@ using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationErrorMessages;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationUtils;
 
@@ -19,31 +21,20 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 
 public class EmbedBlockService : IEmbedBlockService
 {
-    /// <summary>
-    /// Whitelist of permitted domains from which to embed URLs in Release content.
-    /// </summary>
-    /// <remarks>
-    /// Note that if amending this list, the corresponding changes must also be made to the public site's CSP
-    /// directive configuration in explore-education-statistics-frontend/server.js.
-    /// </remarks>
-    public static readonly string[] PermittedDomains =
-    {
-        "https://department-for-education.shinyapps.io",
-        "https://dfe-analytical-services.github.io",
-    };
-
     private readonly ContentDbContext _contentDbContext;
     private readonly IPersistenceHelper<ContentDbContext> _persistenceHelper;
     private readonly IContentBlockService _contentBlockService;
     private readonly IUserService _userService;
     private readonly IMapper _mapper;
+    private readonly AppOptions _appOptions;
 
     public EmbedBlockService(
         ContentDbContext contentDbContext,
         IPersistenceHelper<ContentDbContext> persistenceHelper,
         IContentBlockService contentBlockService,
         IUserService userService,
-        IMapper mapper
+        IMapper mapper,
+        IOptions<AppOptions> appOptions
     )
     {
         _contentDbContext = contentDbContext;
@@ -51,6 +42,7 @@ public class EmbedBlockService : IEmbedBlockService
         _contentBlockService = contentBlockService;
         _userService = userService;
         _mapper = mapper;
+        _appOptions = appOptions.Value;
     }
 
     public async Task<Either<ActionResult, EmbedBlockLinkViewModel>> Create(
@@ -170,7 +162,7 @@ public class EmbedBlockService : IEmbedBlockService
 
     private Either<ActionResult, Unit> ValidateEmbedUrl(string url)
     {
-        return PermittedDomains.Any(url.StartsWith)
+        return _appOptions.GetPermittedEmbedUrlDomains().Any(url.StartsWith)
             ? Unit.Instance
             : ValidationActionResult(EmbedBlockUrlDomainNotPermitted);
     }

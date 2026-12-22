@@ -182,6 +182,23 @@ To change an environment's brand, set `tenant` in its variable group and redeplo
   `src/explore-education-statistics-frontend/src/instrumentation.ts` logs an error once at startup,
   which reaches App Insights as an exception.
 
+## Choosing an environment's embed domains
+
+Release content can embed URLs, such as dashboards, from a list of permitted domains. Admin only
+accepts embed URLs on those domains, and the public site's Content Security Policy only allows
+framing them. The list belongs to the environment rather than the brand.
+
+- The main application release pipeline reads a `permittedEmbedUrlDomains` variable for each
+  environment: a comma-separated list of domains, or `none` to turn embedding off. If the
+  environment's variable group doesn't set it, the EES domains in
+  `infrastructure/templates/main-app-release/ci/stages/deploy.yml` apply.
+- The Bicep sets it as Admin's `App__PermittedEmbedUrlDomains` and the public site's
+  `PERMITTED_EMBED_URL_DOMAINS` app settings.
+- If neither setting exists, e.g. when running locally, both apps use the EES domains.
+
+With `none`, Admin hides "Embed a URL", and existing embedded content can be removed but not
+edited.
+
 ## Production always uses EES
 
 Production must only ever show the EES brand. The app settings Bicep enforces this by using `ees` in

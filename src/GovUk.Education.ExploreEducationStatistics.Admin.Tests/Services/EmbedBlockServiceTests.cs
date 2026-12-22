@@ -1,4 +1,5 @@
 #nullable enable
+using GovUk.Education.ExploreEducationStatistics.Admin.Options;
 using GovUk.Education.ExploreEducationStatistics.Admin.Requests;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.ManageContent;
@@ -102,6 +103,76 @@ public class EmbedBlockServiceTests
                 {
                     Title = "Test title",
                     Url = "http://www.invalid.com/test-page",
+                    ContentSectionId = contentSectionId,
+                }
+            );
+
+            result.AssertBadRequest(EmbedBlockUrlDomainNotPermitted);
+            Assert.Empty(context.EmbedBlockLinks);
+        }
+    }
+
+    [Fact]
+    public async Task Create_DomainNotInConfiguredDomains()
+    {
+        var contentSectionId = Guid.NewGuid();
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            await context.ContentSections.AddRangeAsync(
+                new ContentSection { Id = contentSectionId, ReleaseVersion = _releaseVersion }
+            );
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var service = BuildEmbedBlockService(
+                context,
+                appOptions: new AppOptions { PermittedEmbedUrlDomains = "https://dashboards.example.com" }
+            );
+            var result = await service.Create(
+                _releaseVersion.Id,
+                new EmbedBlockCreateRequest
+                {
+                    Title = "Test title",
+                    Url = "https://department-for-education.shinyapps.io/test-page",
+                    ContentSectionId = contentSectionId,
+                }
+            );
+
+            result.AssertBadRequest(EmbedBlockUrlDomainNotPermitted);
+            Assert.Empty(context.EmbedBlockLinks);
+        }
+    }
+
+    [Fact]
+    public async Task Create_NoPermittedDomains()
+    {
+        var contentSectionId = Guid.NewGuid();
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            await context.ContentSections.AddRangeAsync(
+                new ContentSection { Id = contentSectionId, ReleaseVersion = _releaseVersion }
+            );
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var service = BuildEmbedBlockService(
+                context,
+                appOptions: new AppOptions { PermittedEmbedUrlDomains = "none" }
+            );
+            var result = await service.Create(
+                _releaseVersion.Id,
+                new EmbedBlockCreateRequest
+                {
+                    Title = "Test title",
+                    Url = "https://department-for-education.shinyapps.io/test-page",
                     ContentSectionId = contentSectionId,
                 }
             );
@@ -781,7 +852,8 @@ public class EmbedBlockServiceTests
         ContentDbContext? contentDbContext = null,
         IPersistenceHelper<ContentDbContext>? persistenceHelper = null,
         IContentBlockService? contentBlockService = null,
-        IUserService? userService = null
+        IUserService? userService = null,
+        AppOptions? appOptions = null
     )
     {
         var context = contentDbContext ?? Mock.Of<ContentDbContext>(Strict);
@@ -790,7 +862,8 @@ public class EmbedBlockServiceTests
             persistenceHelper ?? new PersistenceHelper<ContentDbContext>(context),
             contentBlockService ?? new ContentBlockService(context),
             userService ?? AlwaysTrueUserService().Object,
-            AdminMapper()
+            AdminMapper(),
+            (appOptions ?? new AppOptions()).ToOptionsWrapper()
         );
     }
 }

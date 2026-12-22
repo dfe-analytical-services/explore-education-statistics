@@ -63,6 +63,9 @@ param preReleaseMinutesBeforeStart int = 870
 @description('The public URL for the public API (excluding "https://").')
 param publicApiUrl string
 
+@description('Comma-separated domains that URLs can be embedded from in release content, or "none" to turn embedding off. Supplied by the pipeline from the environment\'s variable group ("permittedEmbedUrlDomains"), defaulting to the EES domains.')
+param permittedEmbedUrlDomains string = 'https://department-for-education.shinyapps.io,https://dfe-analytical-services.github.io'
+
 @description('''
 A deploy timestamp as an appsettings that is exposed via the health endpoint and allows us to determine
 which deploy the currently running instances belong to. This gives us assurances during deployment that
@@ -153,6 +156,7 @@ output appSettings object = {
   App__EnableThemeDeletion: enableThemeDeletion
   App__EnableEinPublishedPageDeletion: enableEinPublishedPageDeletion
   App__EnableReleaseRollover: enableReleaseRollover
+  App__PermittedEmbedUrlDomains: permittedEmbedUrlDomains
   Azure__SignalR__ConnectionString: secretRefs[resourceNames.keyVault.secrets.admin.adminSignalrConnectionString]
   EventGrid__EventTopics__0__Key: 'PublicationChangedEvent'
   EventGrid__EventTopics__0__TopicEndpoint: reference(

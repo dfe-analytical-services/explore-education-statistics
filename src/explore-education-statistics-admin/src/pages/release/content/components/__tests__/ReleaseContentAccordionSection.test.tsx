@@ -1,4 +1,9 @@
 import { AuthContextTestProvider } from '@admin/contexts/AuthContext';
+import {
+  defaultTestConfig,
+  TestConfigContextProvider,
+} from '@admin/contexts/ConfigContext';
+import { Config } from '@admin/config';
 import EditableAccordion from '@admin/components/editable/EditableAccordion';
 import { EditingContextProvider } from '@admin/contexts/EditingContext';
 import { ReleaseContentHubContextProvider } from '@admin/contexts/ReleaseContentHubContext';
@@ -13,9 +18,14 @@ import {
 } from '@admin-test/generators/contentGenerators';
 import MockDate from '@common-test/mockDate';
 import { getDescribedBy } from '@common-test/queries';
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  render as baseRender,
+  RenderResult,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import noop from 'lodash/noop';
-import React from 'react';
+import React, { ReactNode } from 'react';
 
 jest.mock('@admin/services/hubs/utils/createConnection');
 
@@ -128,6 +138,66 @@ describe('ReleaseContentAccordionSection', () => {
     expect(
       screen.getByRole('button', { name: /Embed a URL/ }),
     ).toBeInTheDocument();
+  });
+
+  test('does not render the Embed a URL button for BAU users if no embed domains are permitted', async () => {
+    render(
+      <AuthContextTestProvider
+        user={{
+          id: 'user-1',
+          name: 'Jane Doe',
+          permissions: {
+            isBauUser: true,
+          } as GlobalPermissions,
+        }}
+      >
+        <EditingContextProvider editingMode="edit">
+          <ReleaseContentProvider
+            value={{
+              ...testReleaseContent,
+              canUpdateRelease: true,
+            }}
+          >
+            <ReleaseContentHubContextProvider
+              releaseVersionId={testReleaseContent.release.id}
+            >
+              <EditableAccordion
+                onAddSection={noop}
+                id="test-accordion"
+                onReorder={noop}
+              >
+                <ReleaseContentAccordionSection
+                  id="test-section-1"
+                  section={testReleaseContent.release.content[0]}
+                  onRemoveSection={() => {}}
+                />
+              </EditableAccordion>
+            </ReleaseContentHubContextProvider>
+          </ReleaseContentProvider>
+        </EditingContextProvider>
+      </AuthContextTestProvider>,
+      { ...defaultTestConfig, permittedEmbedUrlDomains: [] },
+    );
+
+    expect(
+      await screen.findByRole('button', { name: /Edit section title/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Reorder this section/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Remove this section/ }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('button', { name: /Add text block/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Add data block/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Embed a URL/ }),
+    ).not.toBeInTheDocument();
   });
 
   test('renders correctly in preview mode', async () => {
@@ -328,4 +398,12 @@ describe('ReleaseContentAccordionSection', () => {
       'This section is being edited and cannot be removed',
     );
   });
+
+  function render(child: ReactNode, config?: Config): RenderResult {
+    return baseRender(
+      <TestConfigContextProvider config={config}>
+        {child}
+      </TestConfigContextProvider>,
+    );
+  }
 });
