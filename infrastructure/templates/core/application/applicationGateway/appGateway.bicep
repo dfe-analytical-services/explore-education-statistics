@@ -1,4 +1,5 @@
 import { ResourceNames } from '../../../common/resource-names.bicep'
+import { FirewallMode } from '../../../common/components/application-gateway/types.bicep'
 
 @description('Specifies common resource naming variables.')
 param resourceNames ResourceNames
@@ -29,6 +30,9 @@ param publicSiteFqdn string
 
 @description('FQDN of the service hosting the public site, rather than the public URL as used by custom domains.')
 param publicSiteInternalServiceFqdn string
+
+@description('Firewall mode of the Global WAF.')
+param globalWafMode FirewallMode
 
 @description('Name of the Action Group that receives alerts.')
 param alertsGroupName string
@@ -62,7 +66,139 @@ module globalWafPolicyModule '../../../common/components/application-gateway/app
   params: {
     name: resourceNames.applicationGateway.globalWafPolicy
     location: location
-    mode: 'Detection'
+    mode: globalWafMode
+    exclusions: [
+      {
+        matchVariable: 'RequestArgValues'
+        selectorMatchOperator: 'Equals'
+        selector: 'searchOptions.search'
+        exclusionManagedRuleSets: [
+          {
+            ruleSetType: 'Microsoft_DefaultRuleSet'
+            ruleSetVersion: '2.1'
+            ruleGroups: [
+              {
+                ruleGroupName: 'MS-ThreatIntel-SQLI'
+                rules: [
+                  {
+                    ruleId: '99031001'
+                  }
+                ]
+              }
+              {
+                ruleGroupName: 'SQLI'
+                rules: [
+                  {
+                    ruleId: '942110'
+                  }
+                  {
+                    ruleId: '942400'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+      {
+        matchVariable: 'RequestArgValues'
+        selectorMatchOperator: 'Equals'
+        selector: 'searchTerm'
+        exclusionManagedRuleSets: [
+          {
+            ruleSetType: 'Microsoft_DefaultRuleSet'
+            ruleSetVersion: '2.1'
+            ruleGroups: [
+              {
+                ruleGroupName: 'MS-ThreatIntel-SQLI'
+                rules: [
+                  {
+                    ruleId: '99031001'
+                  }
+                ]
+              }
+              {
+                ruleGroupName: 'SQLI'
+                rules: [
+                  {
+                    ruleId: '942110'
+                  }
+                  {
+                    ruleId: '942400'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+      {
+        matchVariable: 'RequestArgValues'
+        selectorMatchOperator: 'Equals'
+        selector: 'search'
+        exclusionManagedRuleSets: [
+          {
+            ruleSetType: 'Microsoft_DefaultRuleSet'
+            ruleSetVersion: '2.1'
+            ruleGroups: [
+              {
+                ruleGroupName: 'MS-ThreatIntel-SQLI'
+                rules: [
+                  {
+                    ruleId: '99031001'
+                  }
+                ]
+              }
+              {
+                ruleGroupName: 'SQLI'
+                rules: [
+                  {
+                    ruleId: '942110'
+                  }
+                  {
+                    ruleId: '942400'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+    exceptions: [
+      {
+        matchVariable: 'RequestURI'
+        valueMatchOperator: 'StartsWith'
+        values: [
+          '/subscriptions/'
+          '/api-subscriptions/'
+        ]
+        exceptionManagedRuleSets: [
+          {
+            ruleSetType: 'Microsoft_DefaultRuleSet'
+            ruleSetVersion: '2.1'
+            ruleGroups: [
+              {
+                ruleGroupName: 'MS-ThreatIntel-SQLI'
+                rules: [
+                  {
+                    ruleId: '99031002'
+                  }
+                ]
+              }
+              {
+                ruleGroupName: 'SQLI'
+                rules: [
+                  {
+                    ruleId: '942440'
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
     tagValues: tagValues
   }
 }

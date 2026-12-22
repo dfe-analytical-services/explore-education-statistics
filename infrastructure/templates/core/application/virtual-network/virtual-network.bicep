@@ -33,6 +33,7 @@ var notifySubnetName = vnetNames.subnets.notifier
 var contentSubnetName = vnetNames.subnets.contentApi
 var dataSubnetName = vnetNames.subnets.dataApi
 var sqlServerPrivateEndpointsSubnetName = vnetNames.subnets.sqlServerPrivateEndpoints
+var publicSitePrivateEndpointsSubnetName = vnetNames.subnets.publicSitePrivateEndpoints
 
 // Screener subnets.
 var screenerFunctionAppSubnetName = vnetNames.subnets.screenerFunctionApp
@@ -267,6 +268,12 @@ var privateEndpointsSubnetDefinitions = sharedPrivateEndpointsRange != null
         name: sqlServerPrivateEndpointsSubnetName
         properties: {
           addressPrefix: addressRanges.subnets.sqlServerPrivateEndpoints!
+        }
+      }
+      {
+        name: publicSitePrivateEndpointsSubnetName
+        properties: {
+          addressPrefix: addressRanges.subnets.publicSitePrivateEndpoints!
         }
       }
     ]
@@ -520,5 +527,9 @@ output subnets VNetSubnets = {
   sqlServerPrivateEndpoints: {
     name: sqlServerPrivateEndpointsSubnetName
     id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, sqlServerPrivateEndpointsSubnetName)
+  }
+  publicSitePrivateEndpoints: {
+    name: publicSitePrivateEndpointsSubnetName
+    id: resourceId(vNetResourceGroupName, 'Microsoft.Network/virtualNetworks/subnets', vNetName, publicSitePrivateEndpointsSubnetName)
   }
 }

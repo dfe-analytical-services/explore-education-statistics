@@ -603,7 +603,7 @@ Data Factory's managed private endpoints (`data-factory-pipelines/application/co
 | `privatelink.database.windows.net` | `sqlServer` | Both SQL servers |
 | `privatelink.postgres.database.azure.com` | `postgresqlServer` | The PostgreSQL Flexible Server |
 | `privatelink.eventgrid.azure.net` | `topic` | The four Event Grid custom topics |
-| `privatelink.azurewebsites.net` | `sites` | The Data Processor, Screener, NL Search and Search Docs Function Apps (inbound) |
+| `privatelink.azurewebsites.net` | `sites` | The Data Processor, Screener, NL Search and Search Docs Function Apps (inbound), and the Public Site App Service (inbound, from the Data API) |
 | `privatelink.file.core.windows.net` | `file` | Public API data storage, the Data Processor's two slot storage accounts, Screener logs and Screener function storage, NL Search and Search Docs function storage, Analytics storage and Analytics function storage |
 | `privatelink.blob.core.windows.net` | `blob` | The Data Processor's management and slot storage accounts, Screener function storage, search storage, NL Search and Search Docs function storage, Analytics function storage |
 | `privatelink.queue.core.windows.net` | `queue` | The Data Processor's management and slot storage accounts, Screener function storage, NL Search and Search Docs function storage, Analytics function storage |

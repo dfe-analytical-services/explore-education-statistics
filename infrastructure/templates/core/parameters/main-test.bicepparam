@@ -47,6 +47,7 @@ param vNetAddressRanges = {
     content: '10.0.4.0/24' // Up to 125 instances.
     data: '10.0.5.0/24' // Up to 125 instances.
     sqlServerPrivateEndpoints: '10.0.23.0/24' // Up to 251 private endpoints.
+    publicSitePrivateEndpoints: '10.0.24.0/24' // Up to 251 private endpoints.
 
     // Screener subnets.
     screenerFunctionApp: '10.0.19.0/24' // Up to 125 instances.
@@ -73,3 +74,5 @@ param vNetAddressRanges = {
     analyticsStoragePrivateEndpoints: '10.0.16.0/24' // Up to 251 private endpoints.
   }
 }
+
+param appGatewayGlobalWafMode = 'Prevention'

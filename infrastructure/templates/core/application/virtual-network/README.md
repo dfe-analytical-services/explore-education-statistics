@@ -58,6 +58,7 @@ and the same 23 subnets. The subnets use 6,144 of its 65,536 addresses.
 | `{prefix}-ees-snet-fa-nlsearch-pep` | Private endpoints: NL Search | `10.0.21.0/24` | 251 | 251 endpoints | |
 | `{prefix}-ees-snet-fa-nlsearch` | NL Search (Function App, Elastic Premium) | `10.0.22.0/24` | 251 | 125 | 1 |
 | `{prefix}-ees-snet-sqlsvr-pep` | Private endpoints: both SQL Servers | `10.0.23.0/24` | 251 | 251 endpoints | |
+| `{prefix}-ees-snet-publicsite-pep` | Private endpoints: Public Site | `10.0.24.0/24` | 251 | 251 endpoints | |
 
 The Public Site has no VNet integration in the legacy layout.
 

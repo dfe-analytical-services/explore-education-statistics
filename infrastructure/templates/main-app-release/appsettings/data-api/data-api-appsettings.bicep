@@ -45,6 +45,12 @@ var resourceNames = getResourceNamesForEnvironment({
   elz: elz
 })
 
+// The Data API calls the public site by its own hostname, which resolves to its private endpoint from inside the
+// VNet, so that requests such as large permalinks don't pass through the WAF.
+resource publicSiteAppService 'Microsoft.Web/sites@2025-03-01' existing = {
+  name: resourceNames.publicSite.appService
+}
+
 var analyticsFileShareMountPath = '\\mounts\\analytics'
 
 var keyVaultName = resourceNames.keyVault.keyVault
@@ -97,7 +103,7 @@ var storageConnectionStrings = identityBasedStorageConnections
 output appSettings object = union({
   PublicStorage: storageConnectionStrings.public
   enableSwagger: enableSwagger
-  PublicApp__Url: 'https://${domain}'
+  PublicApp__Url: 'https://${publicSiteAppService.properties.defaultHostName}'
   PublicApp__BasicAuth: basicAuthEnabled
   Analytics__Enabled: analyticsEnabled
   Analytics__BasePath: analyticsFileShareMountPath

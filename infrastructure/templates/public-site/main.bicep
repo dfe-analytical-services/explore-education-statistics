@@ -6,6 +6,9 @@ import { builtInRoleDefinitionIds } from '../common/builtInRoles.bicep'
 @description('Names of resources in this deploy.')
 param resourceNames ResourceNames
 
+@description('Whether to use the naming convention for the DfE Enterprise Landing Zone (ELZ) subscriptions. Private DNS zones are managed centrally there, so the private endpoint gets no DNS zone group.')
+param elz bool = false
+
 @description('Minimum TLS version supported.')
 param minTlsVersion string
 
@@ -94,6 +97,14 @@ module appServiceModule '../common/components/app-service/app-service.bicep' = {
     operatingSystem: 'Linux'
     minTlsVersion: minTlsVersion
     appServicePlanId: appServicePlanModule.outputs.planId
+    // Lets the Data API call the public site from inside the VNet, rather than through the WAF.
+    privateEndpointSubnetId: resourceId(
+      resourceNames.vnet.resourceGroup,
+      'Microsoft.Network/virtualNetworks/subnets',
+      resourceNames.vnet.vnet,
+      resourceNames.vnet.subnets.publicSitePrivateEndpoints
+    )
+    deployPrivateDnsZoneGroup: !elz
     keyVaultRoles: {
       keyVaultName: resourceNames.keyVault.keyVault
       secretsUser: true

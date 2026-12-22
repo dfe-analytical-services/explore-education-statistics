@@ -4,6 +4,7 @@ import { StorageAccountSku } from '../common/components/storage/types.bicep'
 import { AzureSqlDatabaseConfig } from '../common/components/azure-sql/types.bicep'
 import { VNetAddressRanges } from 'application/virtual-network/types.bicep'
 import { getResourceNamesForEnvironment } from '../common/resource-names.bicep'
+import { FirewallMode } from '../common/components/application-gateway/types.bicep'
 
 @description('Environment : Subscription name. Used as a prefix for created resources.')
 param subscription string = ''
@@ -58,6 +59,9 @@ param backupVaultCrossRegionRestore bool = true
 
 @description('Provides access to resources for specific IP address ranges used for service maintenance.')
 param maintenanceIpRanges IpRange[] = []
+
+@description('The mode of Application Gateway\'s Global WAF.')
+param appGatewayGlobalWafMode FirewallMode = 'Detection'
 
 @description('Whether or not to create role assignments necessary for performing certain backup actions.')
 param deployBackupVaultReaderRoleAssignment bool = true
@@ -294,6 +298,7 @@ module appGatewayModule 'application/applicationGateway/appGateway.bicep' = if (
     publicApiPublicUrl: publicApiPublicUrl
     publicSiteFqdn: replace(publicSiteUrl, 'https://', '')
     publicSiteInternalServiceFqdn: publicSiteInternalServiceFqdn
+    globalWafMode: appGatewayGlobalWafMode
     deployAlerts: deployAlerts
     tagValues: tagValues
   }

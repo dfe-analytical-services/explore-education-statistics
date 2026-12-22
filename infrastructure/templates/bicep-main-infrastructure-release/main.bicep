@@ -444,6 +444,7 @@ module dataApiModuleDeploy '../data-api/main.bicep' = {
 module publicSiteModuleDeploy '../public-site/main.bicep' = {
   name: 'publicSiteModuleDeploy'
   params: {
+    elz: elz
     useUserAssignedIdentity: deployAppIdentities
     resourceNames: resourceNames
     zoneRedundant: zoneRedundantAppServicePlans
