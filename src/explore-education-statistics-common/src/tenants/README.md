@@ -75,7 +75,7 @@ to publish. Any Admin-only brand settings must go in the Admin project, not in t
 type.
 
 A test in `__tests__/index.test.ts` checks that every brand only has fields from an agreed public
-list, to avoid brnading details from other brandable sources leaking into browsers e.g. strings
+list, to avoid branding details from other brandable sources leaking into browsers e.g. strings
 specifically from Admin.
 
 ## Adding a brand
