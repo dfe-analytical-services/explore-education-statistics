@@ -142,8 +142,8 @@ Validate error summary is displayed on Api Data Set Details page
     user waits until h2 is visible
     ...    This API data set can not be published until mapping has been completed.
 
-Validate the summary contents inside the 'Latest live version details' table
-    user waits until h3 is visible    Latest live version details
+Validate the summary contents inside the 'Live version details' table
+    user waits until h3 is visible    Live version details
     user checks summary list contains    Version    v1.0    id:live-version-summary
     user checks summary list contains    Status    Published    id:live-version-summary
     user checks summary list contains    Release    ${RELEASE_1_NAME}    id:live-version-summary
@@ -178,11 +178,11 @@ Validate the summary contents inside the 'draft version details' table
 Validate the version task statuses inside the 'Draft version task' section
     user waits until h3 is visible    Draft version tasks
     user waits until parent contains element    testid:map-locations-task    link:Map locations
-    user waits until parent contains element    id:map-locations-task-status    text:Incomplete
+    user waits until parent contains element    id:map-locations-task-status    text:Action required
     user waits until parent contains element    testid:map-filters-task    link:Map filters
-    user waits until parent contains element    id:map-filters-task-status    text:Incomplete
+    user waits until parent contains element    id:map-filters-task-status    text:Action required
     user waits until parent contains element    testid:map-indicators-task    link:Map indicators
-    user waits until parent contains element    id:map-indicators-task-status    text:Incomplete
+    user waits until parent contains element    id:map-indicators-task-status    text:Action required
 
 User clicks on Map locations link
     user clicks link    Map locations
@@ -236,9 +236,9 @@ Validate the version status of location task is now complete
     user waits until parent contains element    testid:map-locations-task    link:Map locations
     user waits until parent contains element    id:map-locations-task-status    text:Complete
     user waits until parent contains element    testid:map-filters-task    link:Map filters
-    user waits until parent contains element    id:map-filters-task-status    text:Incomplete
+    user waits until parent contains element    id:map-filters-task-status    text:Action required
     user waits until parent contains element    testid:map-indicators-task    link:Map indicators
-    user waits until parent contains element    id:map-indicators-task-status    text:Incomplete
+    user waits until parent contains element    id:map-indicators-task-status    text:Action required
 
 User clicks on Map filters link
     user clicks link    Map filters
@@ -292,7 +292,7 @@ Validate error summary when only indicator mappings are incomplete
     ...    This API data set can not be published until mapping has been completed.
     user waits until parent contains element    id:map-locations-task-status    text:Complete
     user waits until parent contains element    id:map-filters-task-status    text:Complete
-    user waits until parent contains element    id:map-indicators-task-status    text:Incomplete
+    user waits until parent contains element    id:map-indicators-task-status    text:Action required
 
 User clicks on Map indicators link
     user clicks link    Map indicators

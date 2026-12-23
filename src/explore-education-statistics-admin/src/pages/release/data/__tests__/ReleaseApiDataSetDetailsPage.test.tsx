@@ -143,6 +143,20 @@ describe('ReleaseApiDataSetDetailsPage', () => {
     type: 'Major',
   };
 
+  beforeEach(() => {
+    // By default the mappings are unavailable, so the version
+    // comparison lists the contents without any changes.
+    apiDataSetVersionService.getLocationsMapping.mockRejectedValue(
+      new Error('Mapping not found'),
+    );
+    apiDataSetVersionService.getFiltersMapping.mockRejectedValue(
+      new Error('Mapping not found'),
+    );
+    apiDataSetVersionService.getIndicatorsMapping.mockRejectedValue(
+      new Error('Mapping not found'),
+    );
+  });
+
   test('renders correctly with data set summary', async () => {
     apiDataSetService.getDataSet.mockResolvedValue({
       ...testDataSet,
@@ -344,12 +358,10 @@ describe('ReleaseApiDataSetDetailsPage', () => {
 
     renderPage();
 
-    expect(
-      await screen.findByText('Latest live version details'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Live version details')).toBeInTheDocument();
 
     expect(
-      screen.getByRole('heading', { name: 'Latest live version details' }),
+      screen.getByRole('heading', { name: 'Live version details' }),
     ).toBeInTheDocument();
 
     const summary = within(screen.getByTestId('live-version-summary'));
@@ -426,6 +438,9 @@ describe('ReleaseApiDataSetDetailsPage', () => {
     expect(
       screen.getByRole('heading', { name: 'Draft version tasks' }),
     ).toBeInTheDocument();
+    expect(screen.getByTestId('draft-version-tasks-intro')).toHaveTextContent(
+      'follow the action required under the draft version details (3 sections need action)',
+    );
 
     const mapLocationsTask = within(screen.getByTestId('map-locations-task'));
 
@@ -435,7 +450,7 @@ describe('ReleaseApiDataSetDetailsPage', () => {
       'href',
       '/publication/publication-1/release/release-2-id/api-data-sets/data-set-id/locations-mapping',
     );
-    expect(mapLocationsTask.getByText('Incomplete')).toBeInTheDocument();
+    expect(mapLocationsTask.getByText('Action required')).toBeInTheDocument();
 
     const mapFiltersTask = within(screen.getByTestId('map-filters-task'));
 
@@ -445,7 +460,16 @@ describe('ReleaseApiDataSetDetailsPage', () => {
       'href',
       '/publication/publication-1/release/release-2-id/api-data-sets/data-set-id/filters-mapping',
     );
-    expect(mapFiltersTask.getByText('Incomplete')).toBeInTheDocument();
+    expect(mapFiltersTask.getByText('Action required')).toBeInTheDocument();
+
+    // Live version is before the draft version.
+
+    const comparison = screen.getByTestId('version-comparison');
+    const columns = within(comparison).getAllByRole('heading', { level: 3 });
+
+    expect(columns).toHaveLength(2);
+    expect(columns[0]).toHaveTextContent('Live version details');
+    expect(columns[1]).toHaveTextContent('Draft version details');
 
     // Draft version
 
@@ -458,15 +482,18 @@ describe('ReleaseApiDataSetDetailsPage', () => {
     expect(draftSummary.getByTestId('Version')).toHaveTextContent('v2.0');
     expect(draftSummary.getByTestId('Status')).toHaveTextContent('Ready');
     expect(draftSummary.getByTestId('Time periods')).toHaveTextContent(
+      'Minor update',
+    );
+    expect(draftSummary.getByTestId('Time periods')).toHaveTextContent(
       '2018 to 2024',
     );
-    expect(draftSummary.getByTestId('Geographic levels')).toHaveTextContent(
+    expect(draftSummary.getByTestId('map-locations-task')).toHaveTextContent(
       'National, Local authority',
     );
-    expect(draftSummary.getByTestId('Indicators')).toHaveTextContent(
+    expect(draftSummary.getByTestId('map-indicators-task')).toHaveTextContent(
       'Test draft indicator',
     );
-    expect(draftSummary.getByTestId('Filters')).toHaveTextContent(
+    expect(draftSummary.getByTestId('map-filters-task')).toHaveTextContent(
       'Test draft filter',
     );
     expect(
@@ -496,7 +523,7 @@ describe('ReleaseApiDataSetDetailsPage', () => {
     // Latest live version
 
     expect(
-      screen.getByRole('heading', { name: 'Latest live version details' }),
+      screen.getByRole('heading', { name: 'Live version details' }),
     ).toBeInTheDocument();
 
     const liveSummary = within(screen.getByTestId('live-version-summary'));
@@ -505,6 +532,9 @@ describe('ReleaseApiDataSetDetailsPage', () => {
     expect(liveSummary.getByTestId('Status')).toHaveTextContent('Published');
     expect(liveSummary.getByTestId('Time periods')).toHaveTextContent(
       '2018 to 2023',
+    );
+    expect(liveSummary.getByTestId('Geographic levels')).toHaveTextContent(
+      'National, Local authority',
     );
     expect(liveSummary.getByTestId('Indicators')).toHaveTextContent(
       'Test live indicator',
@@ -532,6 +562,215 @@ describe('ReleaseApiDataSetDetailsPage', () => {
       'href',
       '/publication/publication-1/release/release-1-id/api-data-sets/data-set-id/versions',
     );
+  });
+
+  test('renders the changes between the live and draft versions', async () => {
+    apiDataSetService.getDataSet.mockResolvedValue({
+      ...testDataSet,
+      draftVersion: {
+        ...testDraftVersion,
+        geographicLevels: ['National'],
+        mappingStatus: {
+          filtersComplete: true,
+          locationsComplete: true,
+          indicatorsComplete: false,
+          filtersHaveMajorChange: false,
+          locationsHaveMajorChange: false,
+          indicatorsHaveMajorChange: true,
+          isMajorVersionUpdate: true,
+        },
+      },
+      latestLiveVersion: testLiveVersion,
+    });
+    apiDataSetVersionService.getLocationsMapping.mockResolvedValue({
+      levels: {
+        national: {
+          candidates: {
+            England: { label: 'England', code: 'E92000001' },
+          },
+          mappings: {
+            England: {
+              candidateKey: 'England',
+              publicId: 'england-public-id',
+              source: { label: 'England', code: 'E92000001' },
+              type: 'AutoMapped',
+            },
+          },
+        },
+        localAuthority: {
+          candidates: {},
+          mappings: {
+            Sheffield: {
+              publicId: 'sheffield-public-id',
+              source: { label: 'Sheffield', code: 'E08000019' },
+              type: 'AutoNone',
+            },
+          },
+        },
+      },
+    });
+    apiDataSetVersionService.getFiltersMapping.mockResolvedValue({
+      candidates: {
+        Sex: {
+          label: 'Sex',
+          options: {
+            Boys: { label: 'Boys' },
+            Girls: { label: 'Girls' },
+            Total: { label: 'Total' },
+          },
+        },
+      },
+      mappings: {
+        Sex: {
+          publicId: 'sex-public-id',
+          source: { label: 'Sex' },
+          type: 'AutoMapped',
+          candidateKey: 'Sex',
+          optionMappings: {
+            Boys: {
+              candidateKey: 'Boys',
+              publicId: 'boys-public-id',
+              source: { label: 'Boys' },
+              type: 'AutoMapped',
+            },
+            Female: {
+              candidateKey: 'Girls',
+              publicId: 'girls-public-id',
+              source: { label: 'Female' },
+              type: 'ManualMapped',
+            },
+          },
+        },
+      },
+    });
+    apiDataSetVersionService.getIndicatorsMapping.mockResolvedValue({
+      candidates: {
+        Enrolments: { label: 'Enrolments' },
+        Absence: { label: 'Absence rate' },
+      },
+      mappings: {
+        Enrolments: {
+          candidateKey: 'Enrolments',
+          publicId: 'enrolments-public-id',
+          source: { label: 'Enrolments' },
+          type: 'AutoMapped',
+        },
+        Exclusions: {
+          publicId: 'exclusions-public-id',
+          source: { label: 'Exclusions' },
+          type: 'AutoNone',
+        },
+      },
+    });
+
+    renderPage();
+
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('draft-locations-no-mapping'),
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getByTestId('draft-version-tasks-intro')).toHaveTextContent(
+      '(1 section needs action)',
+    );
+
+    const draftSummary = within(screen.getByTestId('draft-version-summary'));
+
+    // Locations - deleted level is a major change
+
+    const locations = within(draftSummary.getByTestId('map-locations-task'));
+
+    expect(
+      locations.getByTestId('map-locations-task-status'),
+    ).toHaveTextContent('Complete');
+    expect(locations.getByTestId('locations-change-status')).toHaveTextContent(
+      'Major update',
+    );
+
+    const noMappingLocations = within(
+      locations.getByTestId('draft-locations-no-mapping'),
+    );
+    expect(
+      noMappingLocations.getByRole('heading', {
+        name: 'No mapping available (1)',
+      }),
+    ).toBeInTheDocument();
+    expect(noMappingLocations.getByText('Major update')).toBeInTheDocument();
+    expect(
+      noMappingLocations.getByRole('button', { name: /Local Authority \(1\)/ }),
+    ).toBeInTheDocument();
+
+    expect(
+      locations.getByRole('heading', { name: 'Unchanged locations (1)' }),
+    ).toBeInTheDocument();
+
+    // Filters - manually mapped and new options are minor changes
+
+    const filters = within(draftSummary.getByTestId('map-filters-task'));
+
+    expect(filters.getByTestId('map-filters-task-status')).toHaveTextContent(
+      'Complete',
+    );
+    expect(filters.getByTestId('filters-change-status')).toHaveTextContent(
+      'Minor update',
+    );
+    expect(
+      filters.getByRole('heading', { name: 'Mapped filter options (1)' }),
+    ).toBeInTheDocument();
+    expect(
+      filters.getByRole('heading', { name: 'New filter options (1)' }),
+    ).toBeInTheDocument();
+    expect(
+      filters.getByRole('heading', { name: 'Unchanged filter options (1)' }),
+    ).toBeInTheDocument();
+
+    // Indicators - still needs mapping
+
+    const indicators = within(draftSummary.getByTestId('map-indicators-task'));
+
+    expect(
+      indicators.getByTestId('map-indicators-task-status'),
+    ).toHaveTextContent('Action required: 1 unmapped');
+    expect(
+      indicators.queryByTestId('indicators-change-status'),
+    ).not.toBeInTheDocument();
+
+    const blockHeadings = indicators
+      .getAllByRole('heading', { level: 4 })
+      .map(heading => heading.textContent);
+
+    // Changes are listed before unchanged items.
+    expect(blockHeadings).toEqual([
+      'Unmapped indicators (1)',
+      'New indicators (1)',
+      'Unchanged indicators (1)',
+    ]);
+
+    expect(
+      within(indicators.getByTestId('draft-indicators-unmapped')).getByText(
+        'Exclusions',
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(indicators.getByTestId('draft-indicators-new')).getByText(
+        'Absence rate',
+      ),
+    ).toBeInTheDocument();
+
+    // Live version - changed items first, tagged
+
+    const liveSummary = within(screen.getByTestId('live-version-summary'));
+    const liveIndicators = liveSummary
+      .getByTestId('Indicators')
+      .querySelectorAll('li');
+
+    expect(liveIndicators).toHaveLength(2);
+    expect(liveIndicators[0]).toHaveTextContent('ExclusionsRemoved');
+    expect(liveIndicators[1]).toHaveTextContent('Enrolments');
+    expect(
+      within(liveIndicators[1]).queryByText(/Removed|Mapped/),
+    ).not.toBeInTheDocument();
   });
 
   test('doesnt render Remove Draft button if working with a PATCH draft version', async () => {
@@ -632,12 +871,10 @@ describe('ReleaseApiDataSetDetailsPage', () => {
 
     renderPage();
 
-    expect(
-      await screen.findByText('Latest live version details'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Live version details')).toBeInTheDocument();
 
     expect(
-      screen.getByRole('heading', { name: 'Latest live version details' }),
+      screen.getByRole('heading', { name: 'Live version details' }),
     ).toBeInTheDocument();
 
     const summary = within(screen.getByTestId('live-version-summary'));
@@ -663,9 +900,7 @@ describe('ReleaseApiDataSetDetailsPage', () => {
       releaseVersion: { ...testDraftRelease, approvalStatus: 'Approved' },
     });
 
-    expect(
-      await screen.findByText('Latest live version details'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Live version details')).toBeInTheDocument();
 
     const summary = within(screen.getByTestId('live-version-summary'));
 
@@ -699,9 +934,7 @@ describe('ReleaseApiDataSetDetailsPage', () => {
 
     renderPage();
 
-    expect(
-      await screen.findByText('Latest live version details'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Live version details')).toBeInTheDocument();
 
     expect(
       screen.getByRole('button', {
@@ -718,9 +951,7 @@ describe('ReleaseApiDataSetDetailsPage', () => {
 
     renderPage({ user: testAnalystUser });
 
-    expect(
-      await screen.findByText('Latest live version details'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Live version details')).toBeInTheDocument();
 
     expect(
       screen.queryByRole('button', {
@@ -739,9 +970,7 @@ describe('ReleaseApiDataSetDetailsPage', () => {
       releaseVersion: { ...testDraftRelease, approvalStatus: 'Approved' },
     });
 
-    expect(
-      await screen.findByText('Latest live version details'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Live version details')).toBeInTheDocument();
 
     expect(
       screen.queryByRole('button', {
@@ -759,9 +988,7 @@ describe('ReleaseApiDataSetDetailsPage', () => {
 
     renderPage();
 
-    expect(
-      await screen.findByText('Latest live version details'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Live version details')).toBeInTheDocument();
 
     expect(
       screen.queryByRole('button', {
@@ -783,9 +1010,7 @@ describe('ReleaseApiDataSetDetailsPage', () => {
       },
     });
 
-    expect(
-      await screen.findByText('Latest live version details'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Live version details')).toBeInTheDocument();
 
     expect(
       screen.queryByRole('button', {

@@ -24,6 +24,64 @@ interface ApiDataSetVersionSummaryListProps {
   testId?: string;
 }
 
+export interface ApiDataSetVersionDetailsItem {
+  term: string;
+  content: ReactNode;
+}
+
+/**
+ * The general details of a data set version (not its contents),
+ * shared between the summary list and the version comparison.
+ */
+export function getApiDataSetVersionDetailsItems(
+  dataSetVersion: ApiDataSetDraftVersion | ApiDataSetLiveVersion,
+  publicationId: string,
+): ApiDataSetVersionDetailsItem[] {
+  return [
+    {
+      term: 'Version',
+      content: (
+        <Tag
+          colour={getDataSetVersionStatusTagColour(dataSetVersion.status)}
+        >{`v${dataSetVersion.version}`}</Tag>
+      ),
+    },
+    {
+      term: 'Status',
+      content: (
+        <Tag colour={getDataSetVersionStatusTagColour(dataSetVersion.status)}>
+          {getDataSetVersionStatusText(dataSetVersion.status)}
+        </Tag>
+      ),
+    },
+    {
+      term: 'Release',
+      content: (
+        <Link
+          to={generatePath(releaseSummaryRoute.fullPath, {
+            releaseVersionId: dataSetVersion.releaseVersion.id,
+            publicationId,
+          })}
+        >
+          {dataSetVersion.releaseVersion.title}
+        </Link>
+      ),
+    },
+    {
+      term: 'Data set file',
+      content: dataSetVersion.file.title,
+    },
+    {
+      term: 'API compatible',
+      content: (
+        <ApiCompatibilityTag
+          isCompatible={dataSetVersion.publicApiCompatible ?? undefined}
+        />
+      ),
+    },
+  ];
+}
+
 export default function ApiDataSetVersionSummaryList({
   actions,
   collapsibleButtonHiddenText,
@@ -34,34 +92,13 @@ export default function ApiDataSetVersionSummaryList({
 }: ApiDataSetVersionSummaryListProps) {
   return (
     <SummaryList id={id} testId={testId}>
-      <SummaryListItem term="Version">
-        <Tag
-          colour={getDataSetVersionStatusTagColour(dataSetVersion.status)}
-        >{`v${dataSetVersion.version}`}</Tag>
-      </SummaryListItem>
-      <SummaryListItem term="Status">
-        <Tag colour={getDataSetVersionStatusTagColour(dataSetVersion.status)}>
-          {getDataSetVersionStatusText(dataSetVersion.status)}
-        </Tag>
-      </SummaryListItem>
-      <SummaryListItem term="Release">
-        <Link
-          to={generatePath(releaseSummaryRoute.fullPath, {
-            releaseVersionId: dataSetVersion.releaseVersion.id,
-            publicationId,
-          })}
-        >
-          {dataSetVersion.releaseVersion.title}
-        </Link>
-      </SummaryListItem>
-      <SummaryListItem term="Data set file">
-        {dataSetVersion.file.title}
-      </SummaryListItem>
-      <SummaryListItem term="API compatible">
-        <ApiCompatibilityTag
-          isCompatible={dataSetVersion.publicApiCompatible ?? undefined}
-        />
-      </SummaryListItem>
+      {getApiDataSetVersionDetailsItems(dataSetVersion, publicationId).map(
+        item => (
+          <SummaryListItem key={item.term} term={item.term}>
+            {item.content}
+          </SummaryListItem>
+        ),
+      )}
       {dataSetVersion.geographicLevels && (
         <SummaryListItem term="Geographic levels">
           {dataSetVersion.geographicLevels.join(', ')}
