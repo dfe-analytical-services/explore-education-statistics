@@ -9,13 +9,13 @@ In the code, a brand is called a **tenant**.
 
 ## Where things live
 
-| What | Where |
-|---|---|
-| The `Tenant` type and the `TenantKey` union | `types.ts` |
-| One file per brand, e.g. `eesTenant.ts`, `egsTenant.ts` | this folder |
-| The `tenants` lookup, `defaultTenantKey`, `isTenantKey()` and `getTenant()` | `index.ts` |
-| `TenantContextProvider` and `useTenant()` | `src/explore-education-statistics-common/src/contexts/TenantContext.tsx` |
-| Test brands: `testTenant`, `minimalTestTenant` and `fullTestTenant` | `src/explore-education-statistics-common/test/testTenant.ts` |
+| What                                                                        | Where                                                                    |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| The `Tenant` type and the `TenantKey` union                                 | `types.ts`                                                               |
+| One file per brand, e.g. `eesTenant.ts`, `egsTenant.ts`                     | this folder                                                              |
+| The `tenants` lookup, `defaultTenantKey`, `isTenantKey()` and `getTenant()` | `index.ts`                                                               |
+| `TenantContextProvider` and `useTenant()`                                   | `src/explore-education-statistics-common/src/contexts/TenantContext.tsx` |
+| Test brands: `testTenant`, `minimalTestTenant` and `fullTestTenant`         | `src/explore-education-statistics-common/test/testTenant.ts`             |
 
 EES is the default brand.
 
@@ -67,17 +67,17 @@ needs content for EGS.
 
 ### Choosing the right field
 
-| Field | Use it for | EES example |
-|---|---|---|
-| `service.nameStartSentence` | Standalone, at the start of a sentence or heading, or after a hyphen | "Explore education statistics" |
-| `service.nameMidSentence` | Mid-sentence | "contact the explore education statistics team" |
-| `service.subjectStartSentence` | The subject the statistics cover, at the start of a sentence, heading or link text | "Education" in "Education statistics: glossary" |
-| `service.subjectMidSentence` | The subject the statistics cover, mid-sentence | "education" in "a repository for education statistics" |
-| `organisation.name` | Labels, modifiers and metadata | "official Department for Education statistics" |
-| `organisation.nameWithArticleStartSentence` | Running text, at the start of a sentence. Includes "The" where the organisation takes one. | "The Department for Education is…" |
-| `organisation.nameWithArticleMidSentence` | Running text, mid-sentence. Includes "the" where the organisation takes one. | "operated by the Department for Education" |
-| `organisation.acronym` | Optional. Show it only when present, e.g. as " (DfE)". | "DfE" |
-| `statisticsOverviewPageTitle` | The name of the statistics overview pages, in Admin's labels for managing them | "Education in Numbers" in "Manage Education in Numbers" |
+| Field                                       | Use it for                                                                                 | EES example                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| `service.nameStartSentence`                 | Standalone, at the start of a sentence or heading, or after a hyphen                       | "Explore education statistics"                          |
+| `service.nameMidSentence`                   | Mid-sentence                                                                               | "contact the explore education statistics team"         |
+| `service.subjectStartSentence`              | The subject the statistics cover, at the start of a sentence, heading or link text         | "Education" in "Education statistics: glossary"         |
+| `service.subjectMidSentence`                | The subject the statistics cover, mid-sentence                                             | "education" in "a repository for education statistics"  |
+| `organisation.name`                         | Labels, modifiers and metadata                                                             | "official Department for Education statistics"          |
+| `organisation.nameWithArticleStartSentence` | Running text, at the start of a sentence. Includes "The" where the organisation takes one. | "The Department for Education is…"                      |
+| `organisation.nameWithArticleMidSentence`   | Running text, mid-sentence. Includes "the" where the organisation takes one.               | "operated by the Department for Education"              |
+| `organisation.acronym`                      | Optional. Show it only when present, e.g. as " (DfE)".                                     | "DfE"                                                   |
+| `statisticsOverviewPageTitle`               | The name of the statistics overview pages, in Admin's labels for managing them             | "Education in Numbers" in "Manage Education in Numbers" |
 
 Text that appears at the start of a sentence and mid-sentence comes as a pair of fields, so
 templates never need to change a brand's capitalisation.
@@ -129,8 +129,8 @@ The existing tests in `__tests__/index.test.ts` cover every brand in `tenants` a
 
 1. Add it to `Tenant` or one of its nested types in `types.ts`. If the section it supports can be hidden, make it optional.
 2. Add a value to every brand's `.ts` file.
-3. If it's a new top-level field for the public site, add it to `publicTenantFields` in 
-`__tests__/index.test.ts`. That list is the record of what's allowed to be public.
+3. If it's a new top-level field for the public site, add it to `publicTenantFields` in
+   `__tests__/index.test.ts`. That list is the record of what's allowed to be public.
 4. Add it to the test brands in `testTenant.ts`. `fullTestTenant` should always include every optional field.
 
 ## Testing with a brand
@@ -163,14 +163,26 @@ TENANT=egs
 
 ### Deployed environments
 
+To change an environment's brand, set `tenant` in its "Common - <env>" variable group, then run
+both pipelines below.
+
+### Main application release pipeline
+
 1. The main application release pipeline reads a `tenant` variable for each environment. The
-   environment's variable group can set it. If it doesn't, the default of `ees` in
-   `infrastructure/templates/main-app-release/ci/stages/deploy.yml` applies.
+   environment's "Common - <env>" variable group holds it. If it doesn't, the default of `ees`
+   in `infrastructure/templates/main-app-release/ci/stages/deploy.yml` applies.
 2. The public site's deploy job passes it to the `tenant` parameter of
    `public-site-appsettings.bicep`.
 3. The Bicep sets it as the public site's `TENANT` app setting.
 
-To change an environment's brand, set `tenant` in its variable group and redeploy.
+### Public API pipeline
+
+1. The Public API pipeline reads the same `tenant` variable from the environment's
+   "Common - <env>" variable group. If it doesn't, the default of `ees` in
+   `infrastructure/templates/public-api/ci/stages/deploy.yml` applies.
+2. Its Bicep deploy task passes it to the `tenant` parameter of `public-api/main.bicep`.
+3. The Bicep sets it as the Public API Container App's `Tenant__Key` setting, which filters its
+   publication list.
 
 ### Unknown brand keys
 

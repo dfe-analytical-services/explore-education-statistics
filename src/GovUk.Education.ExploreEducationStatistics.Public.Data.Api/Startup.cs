@@ -225,6 +225,7 @@ public class Startup(IConfiguration configuration, IHostEnvironment hostEnvironm
             .AddOptions<RequestTimeoutOptions>()
             .Bind(configuration.GetRequiredSection(RequestTimeoutOptions.Section));
         services.AddOptions<AnalyticsOptions>().Bind(configuration.GetRequiredSection(AnalyticsOptions.Section));
+        services.AddTenantOptions(configuration);
 
         // Services
 

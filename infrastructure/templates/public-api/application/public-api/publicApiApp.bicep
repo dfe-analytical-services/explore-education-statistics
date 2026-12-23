@@ -1,5 +1,6 @@
 import { ResourceNames } from '../../../common/resource-names.bicep'
 import { publicDataDbConnectionString } from '../../../common/functions.bicep'
+import { TenantKey } from '../../../common/types.bicep'
 import { ContainerAppResourceConfig, SearchServiceConfig } from '../../types.bicep'
 
 @description('Specifies common resource naming variables.')
@@ -50,6 +51,9 @@ param deployAlerts bool
 
 @description('Enable the Swagger UI')
 param enableSwagger bool
+
+@description('The tenant (brand) key for the Public API e.g. "ees". Production must always use "ees", which the caller ensures.')
+param tenantKey TenantKey
 
 @description('Specifies a set of tags with which to tag the resource in Azure.')
 param tagValues object
@@ -192,6 +196,10 @@ module apiContainerAppModule '../../components/containerApp.bicep' = {
       {
         name: 'OpenIdConnect__ClientId'
         value: apiAppRegistrationClientId
+      }
+      {
+        name: 'Tenant__Key'
+        value: tenantKey
       }
     ]
     entraIdAuthentication: {
