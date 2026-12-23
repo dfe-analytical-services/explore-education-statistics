@@ -8,6 +8,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Publi
 using GovUk.Education.ExploreEducationStatistics.Admin.Tests.MockBuilders;
 using GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
@@ -152,7 +153,11 @@ public class ReleaseVersionServicePermissionTests
     {
         ReleaseVersion releaseVersion = _dataFixture
             .DefaultReleaseVersion()
-            .WithRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
+            .WithRelease(
+                _dataFixture
+                    .DefaultRelease()
+                    .WithPublication(_dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme()))
+            )
             .WithApprovalStatus(ReleaseApprovalStatus.Approved);
 
         await PolicyCheckBuilder<SecurityPolicies>()
@@ -202,10 +207,18 @@ public class ReleaseVersionServicePermissionTests
         var (releaseVersion, otherReleaseVersion) = _dataFixture
             .DefaultReleaseVersion()
             .ForIndex(0, s =>
-                s.SetRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
+                s.SetRelease(
+                    _dataFixture
+                        .DefaultRelease()
+                        .WithPublication(_dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme()))
+                )
             )
             .ForIndex(1, s =>
-                s.SetRelease(_dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication()))
+                s.SetRelease(
+                    _dataFixture
+                        .DefaultRelease()
+                        .WithPublication(_dataFixture.DefaultPublication().WithTheme(_dataFixture.DefaultTheme()))
+                )
             )
             .WithApprovalStatus(ReleaseApprovalStatus.Approved)
             .GenerateTuple2();
@@ -379,7 +392,8 @@ public class ReleaseVersionServicePermissionTests
                 ?? new ReleaseVersionRepository(
                     contentDbContext: contentDbContext,
                     statisticsDbContext: statisticsDbContext,
-                    userPublicationRoleRepository: userPublicationRoleRepository
+                    userPublicationRoleRepository: userPublicationRoleRepository,
+                    tenantOptions: new TenantOptions().ToOptionsWrapper()
                 ),
             Mock.Of<IReleaseFileRepository>(),
             Mock.Of<IReleaseDataFileService>(),
@@ -399,7 +413,8 @@ public class ReleaseVersionServicePermissionTests
             userPublicationRoleRepository,
             Mock.Of<IReleaseSlugValidator>(),
             Mock.Of<IRolloverReviewService>(),
-            Mock.Of<ILogger<ReleaseVersionService>>()
+            Mock.Of<ILogger<ReleaseVersionService>>(),
+            new TenantOptions().ToOptionsWrapper()
         );
     }
 }

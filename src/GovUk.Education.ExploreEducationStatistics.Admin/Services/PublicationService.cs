@@ -11,6 +11,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Utils;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
 using GovUk.Education.ExploreEducationStatistics.Common.Utils;
 using GovUk.Education.ExploreEducationStatistics.Common.ViewModels;
@@ -22,6 +23,7 @@ using GovUk.Education.ExploreEducationStatistics.Content.Services.Publications;
 using GovUk.Education.ExploreEducationStatistics.Content.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationErrorMessages;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationUtils;
 using ExternalMethodologyViewModel = GovUk.Education.ExploreEducationStatistics.Admin.ViewModels.ExternalMethodologyViewModel;
@@ -43,9 +45,12 @@ public class PublicationService(
     IPublicationsTreeService publicationsTreeService,
     IMethodologyCacheService methodologyCacheService,
     IRedirectsCacheService redirectsCacheService,
-    IAdminEventRaiser adminEventRaiser
+    IAdminEventRaiser adminEventRaiser,
+    IOptions<TenantOptions> tenantOptions
 ) : IPublicationService
 {
+    private readonly string _tenant = tenantOptions.Value.Key;
+
     public async Task<Either<ActionResult, List<PublicationViewModel>>> ListPublications(Guid? themeId = null)
     {
         return await userService
@@ -56,14 +61,17 @@ public class PublicationService(
                     .OnSuccess(async () =>
                     {
                         var hydratedPublication = HydratePublication(
-                            publicationRepository.QueryPublicationsForTheme(themeId)
+                            publicationRepository
+                                .QueryPublicationsForTheme(themeId)
+                                .Where(publication => publication.Theme.Tenant == _tenant)
                         );
                         return await hydratedPublication.ToListAsync();
                     })
-                    .OrElse(() =>
+                    .OrElse(async () =>
                     {
                         var userId = userService.GetUserId();
-                        return publicationRepository.ListPublicationsForUser(userId, themeId);
+                        var publications = await publicationRepository.ListPublicationsForUser(userId, themeId);
+                        return publications.Where(publication => publication.Theme.Tenant == _tenant).ToList();
                     })
             )
             .OnSuccess(async publications =>
@@ -83,7 +91,8 @@ public class PublicationService(
             .OnSuccess(_ =>
             {
                 return context
-                    .Publications.Select(publication => new PublicationSummaryViewModel(publication))
+                    .Publications.Where(publication => publication.Theme.Tenant == _tenant)
+                    .Select(publication => new PublicationSummaryViewModel(publication))
                     .ToList();
             });
     }
@@ -314,7 +323,8 @@ public class PublicationService(
 
     private async Task<Either<ActionResult, Unit>> ValidateSelectedTheme(Guid themeId)
     {
-        var theme = await context.Themes.FindAsync(themeId);
+        // Another tenant's theme counts as not existing.
+        var theme = await context.Themes.SingleOrDefaultAsync(theme => theme.Id == themeId && theme.Tenant == _tenant);
 
         if (theme is null)
         {
