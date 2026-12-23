@@ -12,13 +12,13 @@
     "RefreshPublicationDataSetDocumentsQueueName": "refresh-publication-data-set-documents-queue",
     "RefreshReleaseDataSetDocumentsQueueName": "refresh-release-data-set-documents-queue",
     "RefreshReleaseDocumentQueueName": "refresh-release-document-queue",
+    "ReleaseChangedQueueName": "release-changed-queue",
     "ReleaseDocumentCreatedQueueName": "release-document-created-queue",
-    "ReleaseSlugChangedQueueName": "release-slug-changed-queue",
     "ReleaseVersionPublishedQueueName": "release-version-published-queue",
     "RemoveDataSetDocumentsQueueName": "remove-data-set-documents-queue",
     "RemovePublicationReleaseDocumentsQueueName": "remove-publication-release-documents-queue",
     "RemoveReleaseDocumentQueueName": "remove-release-document-queue",
-    "ThemeUpdatedQueueName": "theme-updated-queue"
+    "ThemeChangedQueueName": "theme-changed-queue"
   },
   "Host": {
     "LocalHttpPort": 7075,

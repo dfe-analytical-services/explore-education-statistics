@@ -54,9 +54,9 @@ var eventGridCustomTopicSubscriptions = [
     topicName: topicNames.releaseChanged
     subscriptions: [
       {
-        name: subscriptionNames.releaseSlugChanged
-        includedEventTypes: ['release-slug-changed']
-        queueName: storageQueueNames.releaseSlugChanged
+        name: subscriptionNames.releaseChanged
+        includedEventTypes: ['release-changed']
+        queueName: storageQueueNames.releaseChanged
       }
     ]
   }
@@ -76,7 +76,7 @@ var eventGridCustomTopicSubscriptions = [
       {
         name: subscriptionNames.themeChanged
         includedEventTypes: ['theme-changed']
-        queueName: storageQueueNames.themeUpdated
+        queueName: storageQueueNames.themeChanged
       }
     ]
   }

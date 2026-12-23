@@ -249,7 +249,7 @@ Names that aren't in `resourceNames` yet, so aren't listed here: the private DNS
 | `search.searchDocsEventSubscriptions.publicationDeleted` | Event Grid Subscription | `s101d01-ees-evgs-publication-deleted` | `evgs-uks-publicationdeleted` | NEW (last table only had a `{topic}` placeholder) |
 | `search.searchDocsEventSubscriptions.publicationLatestPublishedReleaseReordered` | Event Grid Subscription | `s101d01-ees-evgs-publication-latest-published-release-reordered` | `evgs-uks-publicationlatestpublishedreleasereordered` | NEW (last table only had a `{topic}` placeholder) |
 | `search.searchDocsEventSubscriptions.publicationRestored` | Event Grid Subscription | `s101d01-ees-evgs-publication-restored` | `evgs-uks-publicationrestored` | NEW (last table only had a `{topic}` placeholder) |
-| `search.searchDocsEventSubscriptions.releaseSlugChanged` | Event Grid Subscription | `s101d01-ees-evgs-release-slug-changed` | `evgs-uks-releaseslugchanged` | NEW (last table only had a `{topic}` placeholder) |
+| `search.searchDocsEventSubscriptions.releaseChanged` | Event Grid Subscription | `s101d01-ees-evgs-release-changed` | `evgs-uks-releasechanged` | NEW (last table only had a `{topic}` placeholder) |
 | `search.searchDocsEventSubscriptions.releaseVersionPublished` | Event Grid Subscription | `s101d01-ees-evgs-release-version-published` | `evgs-uks-releaseversionpublished` | NEW (last table only had a `{topic}` placeholder) |
 | `search.searchDocsEventSubscriptions.themeChanged` | Event Grid Subscription | `s101d01-ees-evgs-theme-changed` | `evgs-uks-themechanged` | NEW (last table only had a `{topic}` placeholder) |
 | `searchDocs.functionApp` | Function App | `s101d01-ees-fa-searchdocs` | `s292d01func-uks-searchdocs01` |  |

@@ -8,12 +8,12 @@ The following classes have been created to make this mechanism simple to use.
 
 _IAdminEventRaiserService_ and _IPublisherEventRaiserService_ encapsulate the creation of events specific to the Admin and Publisher respectively.
 
-For example, consumers of _IAdminEventRaiserService_ delegate all knowledge of raising an On Theme Updated Event.
+For example, consumers of _IAdminEventRaiserService_ delegate all knowledge of raising an On Theme Changed Event.
 
 ```csharp
 public interface IAdminEventRaiser
 {
-    Task OnThemeUpdated(Theme theme);
+    Task OnThemeChanged(Theme theme);
     ...
 }
 ```
@@ -45,7 +45,7 @@ Azure's Event Grid deals with generic _Event Grid Events_. Therefore, we need a 
 | --           | --                                                                                         |
 | Topic        | The group of events into which the event will be published. Subscriptions are made against a Topic |
 | Event Type   | Each event has an event type. Subscribers can add a filter to recieve only specified event types |
-| Subject      | Typically, the Id of the resource to which the event relates. e.g. For an On Theme Updated event, the Subject is the Theme Id |
+| Subject      | Typically, the Id of the resource to which the event relates. e.g. For an On Theme Changed event, the Subject is the Theme Id |
 | Payload      | Accompanying information related to the event. |
 | DataVersion  | The payload is a serialised stream. The DataVersion can be used to determine the contract and appropriate shaped dto to deserialise to. |
 
@@ -120,9 +120,9 @@ The heavy lifting is already done by the somain model and the IEventRaiser.
 
 ```csharp
     /// <summary>
-    /// On Theme Updated
+    /// On Theme Changed
     /// </summary>
-    public async Task OnThemeUpdated(Theme theme) => 
+    public async Task OnThemeChanged(Theme theme) => 
         await eventRaiser.RaiseEvent(new ThemeChangedEvent(theme));
 ```
 

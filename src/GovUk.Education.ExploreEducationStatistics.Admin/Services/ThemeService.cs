@@ -90,7 +90,7 @@ public class ThemeService(
 
                 await publishingService.TaxonomyChanged();
 
-                await eventRaiser.OnThemeUpdated(theme);
+                await eventRaiser.OnThemeChanged(theme);
 
                 return await GetTheme(theme.Id);
             });

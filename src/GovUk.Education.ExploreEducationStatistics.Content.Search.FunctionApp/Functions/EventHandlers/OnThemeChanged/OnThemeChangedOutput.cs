@@ -2,9 +2,9 @@ using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Func
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshReleaseDocument.Dto;
 using Microsoft.Azure.Functions.Worker;
 
-namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeUpdated;
+namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeChanged;
 
-public record OnThemeUpdatedOutput
+public record OnThemeChangedOutput
 {
     [QueueOutput("%RefreshReleaseDocumentQueueName%")]
     public RefreshReleaseDocumentMessageDto[] RefreshReleaseDocumentMessages { get; init; } = [];
@@ -13,5 +13,5 @@ public record OnThemeUpdatedOutput
     public RefreshPublicationDataSetDocumentsMessageDto[] RefreshPublicationDataSetDocumentsMessages { get; init; } =
     [];
 
-    public static OnThemeUpdatedOutput Empty => new();
+    public static OnThemeChangedOutput Empty => new();
 }

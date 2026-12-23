@@ -17,7 +17,7 @@ public static class PublicationChangedEventTypes
 /// </summary>
 public static class ReleaseChangedEventTypes
 {
-    public const string ReleaseSlugChanged = "release-slug-changed";
+    public const string ReleaseChanged = "release-changed";
 }
 
 /// <summary>

@@ -13,35 +13,29 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 public class AdminEventRaiser(IEventRaiser eventRaiser) : IAdminEventRaiser
 {
     /// <summary>
-    /// On Theme Updated
+    /// On Theme Changed
     /// </summary>
     /// <param name="theme">The theme that has been updated.</param>
-    public async Task OnThemeUpdated(Theme theme) =>
+    public async Task OnThemeChanged(Theme theme) =>
         await eventRaiser.RaiseEvent(new ThemeChangedEvent(theme.Id, theme.Title, theme.Summary, theme.Slug));
 
     /// <summary>
-    /// On Release Slug changed
+    /// On Release changed
     /// </summary>
     /// <param name="releaseId">The unique identifier of the release.</param>
-    /// <param name="newReleaseSlug">The new slug for the release.</param>
+    /// <param name="releaseSlug">The slug of the release.</param>
     /// <param name="publicationId">The unique identifier of the associated publication.</param>
     /// <param name="publicationSlug">The slug of the associated publication.</param>
     /// <param name="isPublicationArchived">Indicates whether the associated publication is archived.</param>
-    public async Task OnReleaseSlugChanged(
+    public async Task OnReleaseChanged(
         Guid releaseId,
-        string newReleaseSlug,
+        string releaseSlug,
         Guid publicationId,
         string publicationSlug,
         bool isPublicationArchived
     ) =>
         await eventRaiser.RaiseEvent(
-            new ReleaseSlugChangedEvent(
-                releaseId,
-                newReleaseSlug,
-                publicationId,
-                publicationSlug,
-                isPublicationArchived
-            )
+            new ReleaseChangedEvent(releaseId, releaseSlug, publicationId, publicationSlug, isPublicationArchived)
         );
 
     /// <summary>

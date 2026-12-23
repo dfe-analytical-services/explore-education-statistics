@@ -64,13 +64,13 @@ param storageQueueNames SearchStorageQueueNames = {
   refreshPublicationDataSetDocuments: 'refresh-publication-data-set-documents-queue'
   refreshReleaseDataSetDocuments: 'refresh-release-data-set-documents-queue'
   refreshReleaseDocument: 'refresh-release-document-queue'
+  releaseChanged: 'release-changed-queue'
   releaseDocumentCreated: 'release-document-created-queue'
-  releaseSlugChanged: 'release-slug-changed-queue'
   releaseVersionPublished: 'release-version-published-queue'
   removeDataSetDocuments: 'remove-data-set-documents-queue'
   removePublicationReleaseDocuments: 'remove-publication-release-documents-queue'
   removeReleaseDocument: 'remove-release-document-queue'
-  themeUpdated: 'theme-updated-queue'
+  themeChanged: 'theme-changed-queue'
 }
 
 @description('Whether to create DNS zone groups on the private endpoints, which keep their A records in the matching private DNS zones in this resource group. Off in the ELZ, where private DNS zones are managed centrally.')
@@ -196,12 +196,12 @@ module functionAppModule '../../common/components/function-app/function-app.bice
         value: storageQueueNames.refreshReleaseDocument
       }
       {
-        name: 'ReleaseDocumentCreatedQueueName'
-        value: storageQueueNames.releaseDocumentCreated
+        name: 'ReleaseChangedQueueName'
+        value: storageQueueNames.releaseChanged
       }
       {
-        name: 'ReleaseSlugChangedQueueName'
-        value: storageQueueNames.releaseSlugChanged
+        name: 'ReleaseDocumentCreatedQueueName'
+        value: storageQueueNames.releaseDocumentCreated
       }
       {
         name: 'ReleaseVersionPublishedQueueName'
@@ -220,8 +220,8 @@ module functionAppModule '../../common/components/function-app/function-app.bice
         value: storageQueueNames.removeReleaseDocument
       }
       {
-        name: 'ThemeUpdatedQueueName'
-        value: storageQueueNames.themeUpdated
+        name: 'ThemeChangedQueueName'
+        value: storageQueueNames.themeChanged
       }
     ]
     keyVaultName: keyVault.name

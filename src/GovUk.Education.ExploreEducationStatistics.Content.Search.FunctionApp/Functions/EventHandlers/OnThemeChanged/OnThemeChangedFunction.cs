@@ -3,25 +3,25 @@ using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Clie
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshReleaseDocument.Dto;
-using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeUpdated.Dtos;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeChanged.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Extensions.Logging;
 
-namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeUpdated;
+namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeChanged;
 
-public class OnThemeUpdatedFunction(
+public class OnThemeChangedFunction(
     IEventGridEventHandler eventGridEventHandler,
     IContentApiClient contentApiClient,
-    ILogger<OnThemeUpdatedFunction> logger
+    ILogger<OnThemeChangedFunction> logger
 )
 {
-    [Function(nameof(OnThemeUpdated))]
-    public async Task<OnThemeUpdatedOutput> OnThemeUpdated(
-        [QueueTrigger("%ThemeUpdatedQueueName%")] EventGridEvent eventDto,
+    [Function(nameof(OnThemeChanged))]
+    public async Task<OnThemeChangedOutput> OnThemeChanged(
+        [QueueTrigger("%ThemeChangedQueueName%")] EventGridEvent eventDto,
         FunctionContext context
     ) =>
-        await eventGridEventHandler.Handle<ThemeUpdatedEventDto, OnThemeUpdatedOutput>(
+        await eventGridEventHandler.Handle<ThemeChangedEventDto, OnThemeChangedOutput>(
             context,
             eventDto,
             async (_, ct) =>
@@ -54,7 +54,7 @@ public class OnThemeUpdatedFunction(
                     publicationsWithDataSetDocuments
                 );
 
-                return new OnThemeUpdatedOutput
+                return new OnThemeChangedOutput
                 {
                     RefreshReleaseDocumentMessages =
                     [

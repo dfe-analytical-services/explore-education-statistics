@@ -182,7 +182,7 @@ type ResourceNames = {
       publicationDeleted: string
       publicationLatestPublishedReleaseReordered: string
       publicationRestored: string
-      releaseSlugChanged: string
+      releaseChanged: string
       releaseVersionPublished: string
       themeChanged: string
     }
@@ -544,7 +544,7 @@ func getResourceNames(
       publicationDeleted: '${newResourcePrefix}-${abbreviations.eventGridSubscriptions}-publication-deleted'
       publicationLatestPublishedReleaseReordered: '${newResourcePrefix}-${abbreviations.eventGridSubscriptions}-publication-latest-published-release-reordered'
       publicationRestored: '${newResourcePrefix}-${abbreviations.eventGridSubscriptions}-publication-restored'
-      releaseSlugChanged: '${newResourcePrefix}-${abbreviations.eventGridSubscriptions}-release-slug-changed'
+      releaseChanged: '${newResourcePrefix}-${abbreviations.eventGridSubscriptions}-release-changed'
       releaseVersionPublished: '${newResourcePrefix}-${abbreviations.eventGridSubscriptions}-release-version-published'
       themeChanged: '${newResourcePrefix}-${abbreviations.eventGridSubscriptions}-theme-changed'
     }
@@ -881,7 +881,7 @@ func getElzResourceNames(env string) ResourceNames => {
       publicationDeleted: elzLocalName(elzAbbreviations.eventGridSubscriptions, 'publicationdeleted')
       publicationLatestPublishedReleaseReordered: elzLocalName(elzAbbreviations.eventGridSubscriptions, 'publicationlatestpublishedreleasereordered')
       publicationRestored: elzLocalName(elzAbbreviations.eventGridSubscriptions, 'publicationrestored')
-      releaseSlugChanged: elzLocalName(elzAbbreviations.eventGridSubscriptions, 'releaseslugchanged')
+      releaseChanged: elzLocalName(elzAbbreviations.eventGridSubscriptions, 'releasechanged')
       releaseVersionPublished: elzLocalName(elzAbbreviations.eventGridSubscriptions, 'releaseversionpublished')
       themeChanged: elzLocalName(elzAbbreviations.eventGridSubscriptions, 'themechanged')
     }

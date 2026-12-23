@@ -1,25 +1,25 @@
 ﻿using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshReleaseDataSetDocuments.Dto;
-using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnReleaseSlugChanged;
-using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnReleaseSlugChanged.Dtos;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnReleaseChanged;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnReleaseChanged.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Tests.Builders;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Tests.TheoryDataHelpers;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Tests.Functions.EventHandlers.OnReleaseSlugChanged;
+namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Tests.Functions.EventHandlers.OnReleaseChanged;
 
-public class OnReleaseSlugChangedFunctionTests
+public class OnReleaseChangedFunctionTests
 {
     private static readonly Guid PublicationId = Guid.NewGuid();
     private static readonly Guid ReleaseId = Guid.NewGuid();
 
-    private OnReleaseSlugChangedFunction GetSut() =>
+    private OnReleaseChangedFunction GetSut() =>
         new(new EventGridEventHandler(new NullLogger<EventGridEventHandler>()));
 
-    private static ReleaseSlugChangedEventDto CreatePayload(bool? isPublicationArchived = null) =>
+    private static ReleaseChangedEventDto CreatePayload(bool? isPublicationArchived = null) =>
         new()
         {
-            NewReleaseSlug = "this-is-a-new-release-slug",
+            ReleaseSlug = "this-is-a-release-slug",
             PublicationId = PublicationId,
             PublicationSlug = "this-is-a-publication-slug",
             IsPublicationArchived = isPublicationArchived,
@@ -39,7 +39,7 @@ public class OnReleaseSlugChangedFunctionTests
         var sut = GetSut();
 
         // Act
-        var response = await sut.OnReleaseSlugChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
+        var response = await sut.OnReleaseChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
 
         // Assert
         var actual = Assert.Single(response.RefreshReleaseDocumentMessages);
@@ -54,9 +54,9 @@ public class OnReleaseSlugChangedFunctionTests
     )
     {
         // Arrange
-        var payload = new ReleaseSlugChangedEventDto
+        var payload = new ReleaseChangedEventDto
         {
-            NewReleaseSlug = "this-is-a-new-release-slug",
+            ReleaseSlug = "this-is-a-release-slug",
             PublicationId = PublicationId,
             PublicationSlug = blankPublicationSlug,
         };
@@ -66,10 +66,10 @@ public class OnReleaseSlugChangedFunctionTests
         var sut = GetSut();
 
         // Act
-        var response = await sut.OnReleaseSlugChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
+        var response = await sut.OnReleaseChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
 
         // Assert
-        Assert.Equal(OnReleaseSlugChangedOutput.Empty, response);
+        Assert.Equal(OnReleaseChangedOutput.Empty, response);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public class OnReleaseSlugChangedFunctionTests
         var sut = GetSut();
 
         // Act
-        var response = await sut.OnReleaseSlugChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
+        var response = await sut.OnReleaseChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
 
         // Assert
         Assert.Empty(response.RefreshReleaseDocumentMessages);
@@ -105,7 +105,7 @@ public class OnReleaseSlugChangedFunctionTests
         var sut = GetSut();
 
         // Act
-        var response = await sut.OnReleaseSlugChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
+        var response = await sut.OnReleaseChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
 
         // Assert
         var actual = Assert.Single(response.RefreshReleaseDataSetDocumentsMessages);
@@ -115,7 +115,7 @@ public class OnReleaseSlugChangedFunctionTests
                 PublicationId = PublicationId,
                 PublicationSlug = payload.PublicationSlug,
                 ReleaseId = ReleaseId,
-                ReleaseSlug = payload.NewReleaseSlug,
+                ReleaseSlug = payload.ReleaseSlug,
             },
             actual
         );
@@ -126,9 +126,9 @@ public class OnReleaseSlugChangedFunctionTests
     public async Task GivenEvent_WhenPublicationIdIsBlank_ThenNoDataSetDocumentMessagesAreReturned(Guid? publicationId)
     {
         // Arrange
-        var payload = new ReleaseSlugChangedEventDto
+        var payload = new ReleaseChangedEventDto
         {
-            NewReleaseSlug = "this-is-a-new-release-slug",
+            ReleaseSlug = "this-is-a-release-slug",
             PublicationId = publicationId,
             PublicationSlug = "this-is-a-publication-slug",
         };
@@ -138,7 +138,7 @@ public class OnReleaseSlugChangedFunctionTests
         var sut = GetSut();
 
         // Act
-        var response = await sut.OnReleaseSlugChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
+        var response = await sut.OnReleaseChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
 
         // Assert
         Assert.Single(response.RefreshReleaseDocumentMessages);
@@ -147,14 +147,14 @@ public class OnReleaseSlugChangedFunctionTests
 
     [Theory]
     [MemberData(nameof(TheoryDatas.Blank.Strings), MemberType = typeof(TheoryDatas.Blank))]
-    public async Task GivenEvent_WhenNewReleaseSlugIsBlank_ThenNoDataSetDocumentMessagesAreReturned(
+    public async Task GivenEvent_WhenReleaseSlugIsBlank_ThenNoDataSetDocumentMessagesAreReturned(
         string? blankReleaseSlug
     )
     {
         // Arrange
-        var payload = new ReleaseSlugChangedEventDto
+        var payload = new ReleaseChangedEventDto
         {
-            NewReleaseSlug = blankReleaseSlug,
+            ReleaseSlug = blankReleaseSlug,
             PublicationId = PublicationId,
             PublicationSlug = "this-is-a-publication-slug",
         };
@@ -164,7 +164,7 @@ public class OnReleaseSlugChangedFunctionTests
         var sut = GetSut();
 
         // Act
-        var response = await sut.OnReleaseSlugChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
+        var response = await sut.OnReleaseChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build());
 
         // Assert
         Assert.Single(response.RefreshReleaseDocumentMessages);
@@ -185,7 +185,7 @@ public class OnReleaseSlugChangedFunctionTests
 
         // Act & Assert
         await Assert.ThrowsAsync<FormatException>(() =>
-            sut.OnReleaseSlugChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build())
+            sut.OnReleaseChangedEvent(eventGridEvent, new FunctionContextMockBuilder().Build())
         );
     }
 }

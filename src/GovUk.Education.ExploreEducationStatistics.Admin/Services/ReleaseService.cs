@@ -144,11 +144,9 @@ public class ReleaseService(
             )
             .OnSuccessDo(async releaseData =>
             {
-                // The title can change without the slug changing, as the slug ignores the case and punctuation of the label.
-                // The event is still raised so that search documents containing the title are refreshed.
                 if (releaseData.releaseIsLive && (releaseData.slugHasChanged || releaseData.titleHasChanged))
                 {
-                    await adminEventRaiser.OnReleaseSlugChanged(
+                    await adminEventRaiser.OnReleaseChanged(
                         releaseId,
                         releaseData.releaseAndSlugs.newReleaseSlug,
                         releaseData.releaseAndSlugs.release.PublicationId,
