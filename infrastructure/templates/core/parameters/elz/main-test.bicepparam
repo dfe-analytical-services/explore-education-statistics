@@ -49,6 +49,10 @@ param deploySystemAssignedIdentityRoleAssignments = false
 // on its default domain.
 param deployFrontDoorPublicSiteCustomDomain = false
 
+// While the ELZ and legacy environments run side by side, the ELZ uses the usual hostnames with "elz." in front (decision
+// 30 in the ELZ plan). Front Door's Content API custom domain uses this hostname, so its certificate must cover it.
+param contentApiUrl = 'https://elz.content.test.explore-education-statistics.service.gov.uk'
+
 // The SQL Servers write auditing and vulnerability assessment output to the logging storage account with their
 // system-assigned identities.
 param sqlServerIdentityBasedAuditStorage = true

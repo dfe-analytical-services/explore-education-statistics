@@ -116,6 +116,9 @@ Things to know:
   restart.
 - **Storage account properties left out of a deploy keep their current values.** Set properties such as
   `allowSharedKeyAccess` explicitly every time, so that the template, not a past deploy or manual change, decides them.
+- **Metric alerts can fail on a resource created in the same deploy,** with "Couldn't find a metric named …", as Azure
+  Monitor can take a few minutes to recognise a new resource's metrics. Wait, then deploy again. For example, the Core
+  pipeline creates Front Door's alerts alongside the profile.
 - **Free tier SignalR (`Free_F1`) allows only 20 concurrent connections.** By default, each app instance also opens 5
   server connections per hub, which count towards that limit.
 

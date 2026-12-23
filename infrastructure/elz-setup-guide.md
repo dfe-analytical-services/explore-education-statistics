@@ -334,6 +334,11 @@ Then [add the certificate authority, certificates and secrets](#deploy-the-key-v
 | Does the Backup Vault's Reader role on the resource group need creating? | No, until it can be assigned | The Backup Vault needs it to back up the Public API's PostgreSQL Flexible Server. Our ELZ pipelines' service principal can't assign Reader yet. Once it can, run Core again with this set to Yes. PostgreSQL backups won't work until then |
 | Do the Azure Monitor alerts need creating or updating? | Yes | |
 
+This run can fail with "Couldn't find a metric named OriginHealthPercentage" (or another Front Door metric). It creates
+Front Door's alerts in the same deployment as the Front Door profile, and Azure Monitor can take a few minutes to
+recognise a new resource's metrics. Wait a few minutes, then run Core again with the same options. Front Door's alerts
+are only created when Front Door is deployed, so keep "Does Azure Front Door need creating or updating?" set to Yes.
+
 Admin and the Publisher don't need to exist yet. In legacy environments, Core gives their system-assigned identities
 roles on the Event Grid topics and Front Door, so it looks them up. In the ELZ, the release pipeline gives their
 user-assigned identities these roles instead, so Core doesn't look them up.
