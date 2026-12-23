@@ -43,7 +43,7 @@ The steps for setting up each ELZ environment in Azure DevOps and Azure are reco
 | 15 | Network | Private endpoints instead of service endpoints, with public network access off from the start. | Decided |
 | 16 | Identity | Managed identity instead of connection strings and keys wherever the service supports it. | Decided |
 | 17 | Monitoring | Every app sends telemetry to Application Insights by connection string; the remaining instrumentation-key uses are removed as part of the move. See [section 6.6](#66-monitoring). | Decided |
-| 18 | Hostnames | The Content API uses `cont.` in every environment: `cont.dev.`, `cont.test.`, `cont.pre-production.` and `cont.` for Prod, all on `explore-education-statistics.service.gov.uk`. Only Pre-Prod uses it today. See [section 6.11](#611-content-api-hostnames). | Decided |
+| 18 | Hostnames | The Content API uses `content.` in every environment, and Pre-Prod's domain shortens from `pre-production.explore-education-statistics.service.gov.uk` to `pp.explore-education-statistics.service.gov.uk`. So the Pre-Prod-only `cont.` workaround goes. Replaces the earlier decision to use `cont.` everywhere. See [section 6.11](#611-content-api-hostnames). | Decided |
 | 19 | Redundancy | No failover as the service doesn't demand it. Geo-redundant copies and backups that need no secondary deployment, and zone redundancy within UK South only where it costs little, in Pre-Prod and Prod. No active secondary region. See [section 6.10](#610-redundancy). | Decided |
 | 20 | Durable Functions | The data processor keeps the Azure Storage backend for orchestration state, but connects to it with its managed identity instead of connection strings. See [section 6.12](#612-data-processor-durable-functions-storage). | Decided |
 | 21 | Network | Subnet layout: one integration subnet per App Service plan sized to twice its maximum instance count (/27 or /28), one shared /25 private endpoint subnet, dedicated App Gateway (/26) and Container Apps (/24) subnets, in a /22 per environment. The platform team create the VNet, in a resource group of their own, and we add our subnets to it. See [section 5](#5-subnet-migration). | Decided |
@@ -55,6 +55,7 @@ The steps for setting up each ELZ environment in Azure DevOps and Azure are reco
 | 27 | Naming | Event Grid topics deliberately keep the environment prefix (but not `01`), e.g. `s292d01evgt-uks-publicationchanged`. A custom topic's name becomes part of its public endpoint hostname, `https://{topic}.uksouth-1.eventgrid.azure.net/api/events`, so it must be unique within the region across all of Azure. Without the prefix, every environment would try to claim the same hostname in UK South, and any other Azure customer using the name would block us. Their child Event Grid subscriptions don't need it (decision 26). | Decided |
 | 28 | Network | We don't create private DNS zones in the ELZ: the DfE networking team manages them centrally and has confirmed we can't deploy our own. See [section 7.1](#71-private-dns). | Decided |
 | 29 | Pipelines | No agent VM scale sets in the ELZ. Every pipeline there runs on Microsoft-hosted agents, as the infrastructure pipelines already do. The build pipeline and the Robot UI tests job choose their pool at run time from the `elz` variable: the legacy scale set pools (`ees-ubuntu2604-large-v2`, `ees-ubuntu2604-xlarge-v2`) when it's unset, and `Azure Pipelines` with `ubuntu-latest` when it's `true`. | In progress |
+| 30 | Hostnames | While the ELZ and legacy environments run side by side, the ELZ environments use the usual hostnames with `elz.` in front, so they can be tested on their own domains: for example `elz.dev.explore-education-statistics.service.gov.uk` for the Dev public site and `elz.admin.dev.…` for Dev Admin. The Public API's App Gateway hostname moves to `elz.papi.{env}.explore-education-statistics.service.gov.uk`, instead of `{env}.statistics.api.education.gov.uk`. At cut-over they change to the real hostnames. See [section 6.13](#613-test-hostnames-while-dual-running). | Decided |
 
 ## 2. Actions
 
@@ -86,7 +87,7 @@ Status: **Done** (merged), **In progress** (in review or uncommitted), **To do**
 | 18 | Replace the remaining App Insights instrumentation keys with connection strings | To do | [Section 6.6](#66-monitoring) |
 | 19 | Connect the data processor's Durable Functions storage with managed identity | Done | [Section 6.12](#612-data-processor-durable-functions-storage). Done under ELZ (`dataProcessorIdentityBasedStorageConnections` in the Public API pipeline's `parameters/elz` files, EES-7805 part 4). Needs the ELZ deploying service principal to be allowed to assign Storage Table Data Contributor ([question 7](#8-open-questions)) |
 | 20 | Apply the redundancy settings, and decide which environments get them | In progress | [Section 6.10](#610-redundancy). Storage done in the `parameters/elz` files (EES-7803): SKUs per [section 6.4](#64-storage-redundancy-and-access), with no geo copy in Dev and Test, and the file share backup policy on the vault tier. Vaults done: both geo-redundant in every environment. The Recovery Services vault already had cross-region restore, and the Backup vault now has it in Pre-Prod and Prod, for PostgreSQL backups (the only kind it supports). SQL, PostgreSQL, App Service plans and Container Apps done: zone redundancy on the Admin, Content API, Data API and Public Site plans and the Container Apps environment, in Pre-Prod and Prod only. SQL, PostgreSQL, Search and the function app plans are deliberately left without zone redundancy. |
-| 21 | Move the Content API to `cont.` hostnames, keeping `content.` on Prod for a transition period | To do | [Section 6.11](#611-content-api-hostnames) |
+| 21 | Use `content.` for the Content API in every ELZ environment, move ELZ Pre-Prod to the `pp.` domain, and remove the Pre-Prod-only `cont.` workaround | To do | Decision 18, [section 6.11](#611-content-api-hostnames). Not done yet. Goes with action 30 |
 | 22 | Identity and access groundwork: user-assigned identities per app, SQL Entra-only, Key Vault RBAC, split key-based storage from identity-only | In progress | [Section 7](#7-identity-and-network-access). User-assigned identities: created in ELZ by each app's own pipeline (`deployAppIdentities` in the release, Search, Analytics and Screener pipelines; EES-7805 part 1). Function apps (Importer, Notifier, Publisher, Analytics, NL Search, Search Docs and Screener) use only their user-assigned identity in ELZ (EES-7805 part 2), for Key Vault references, host storage and the app code (`AZURE_CLIENT_ID`). In ELZ the release pipeline, not core, grants the Publisher's Event Grid and Front Door roles (`deploySystemAssignedIdentityRoleAssignments` off in core), so core no longer needs the Publisher to exist. The Publisher keeps a system-assigned identity too, only for logging in to PostgreSQL (`PsqlUseSystemAssignedIdentity`), so its ELZ PostgreSQL role is named after the Function App as in legacy. App Services (Admin, Content API, Data API, Public Site) use only their user-assigned identity in ELZ, shared with their deploy slots (EES-7805 part 3). Admin's Event Grid role is granted by the release pipeline, and the Screener, Public API and Data Processor allow Admin's user-assigned identity (`adminUsesUserAssignedIdentity`). Admin keeps system-assigned identities on its app and slot for PostgreSQL, as the Publisher does. Admin's user-assigned identity needs the Public API's `Admin.Access` app role assigning by hand in each environment, as no pipeline does it; see "Deploying a new environment" in `infrastructure/README.md`. Storage data roles: each app's user-assigned identity is granted roles on the storage accounts its code uses, ready for the code to connect by identity (EES-7805 part 5). On core and public storage, which core creates before the identities exist, each app grants itself: Admin, the Publisher and the Importer get Blob Data Contributor on core; Admin, the Publisher, the Content API and the Data API on public; the Data Processor gets Blob Data Reader on core (`dataProcessorIdentityBasedStorageConnections`). On an app's own account, the template that creates it grants the others: Admin gets Queue Data Contributor on the Importer's, Publisher's and Screener's accounts and Table Data Contributor on the Publisher's; the Publisher gets Queue Data Contributor on the Notifier's. The Publisher and Notifier get Table Data Contributor on their own accounts (`deployTableRoleAssignment` in `function-app.bicep`), and Search Docs gets Blob Data Contributor on the search account. Nothing uses these roles until the code changes. Content shares: in ELZ the Importer, Notifier and Publisher, which run on Dedicated plans, get no content share or `WEBSITE_CONTENT*` settings (`functionAppContentShares` off in the release pipeline's `parameters/elz` files, `deployContentShare` in `function-app.bicep`; EES-7805 part 6). Legacy keeps them, as removing an existing app's content share would move its content. Their storage accounts still store connection strings, as the app code reads them until it connects by identity. Analytics, NL Search and Search Docs run on Elastic Premium, so keep theirs. SQL auditing: in ELZ both SQL servers get a system-assigned identity with Storage Blob Data Contributor on the logging storage account, and server auditing, DevOps auditing and vulnerability assessment write there with it instead of the account key (`sqlServerIdentityBasedAuditStorage` in the core pipeline's `parameters/elz` files, `identityBasedAuditStorage` in `azure-sql/sql-server.bicep` and `diagnostics-and-auditing.bicep`; EES-7805 part 7). Nothing in the templates uses the logging account's keys in ELZ now. Storage clients in code: `Common/Utils/StorageClientFactory.cs` creates blob, queue and table clients from the existing connection string settings. A value with an account key, SAS or `UseDevelopmentStorage` connects by key as today; a keyless one such as `AccountName=<account>;` connects with the app's managed identity (`AZURE_CLIENT_ID`, or the system-assigned identity). The queue clients (Admin, Publisher, Importer), table clients (Admin, Publisher, Notifier), the Publisher's lease blobs and the Data Processor's health check use it. Search Docs doesn't reference Common, so has its own `BlobServiceClientFactory` following the same rule (EES-7805 part 8). `BlobSasService` signs download SAS tokens with the account key when the client has one, and otherwise with a user delegation key obtained with the app's identity, cached per storage account for a day (EES-7805 part 9). The Storage Blob Data roles granted in part 5 include permission to get one. EES-4202 is done: `BlobStorageService` builds its own client with `StorageClientFactory`, so it accepts keyless connection strings, and copies and moves directories with v12 server-side copies instead of the v11 `TransferManager`, reading each source blob through a short-lived read SAS for just that blob from `BlobSasService`, so that copies work across accounts and with managed identities. A failed copy now fails the whole directory copy or move, so a move no longer deletes source files that didn't copy, and `Microsoft.Azure.Storage.DataMovement` is removed (EES-7805 part 10). ELZ app settings: the apps get keyless connection strings (`AccountName=<account>;`, from `keylessStorageConnectionString` in `common/functions.bicep`) instead of Key Vault references, so they connect with their identities (`identityBasedStorageConnections` in the release pipeline's app settings templates and the Search pipeline, and the Data Processor's `dataProcessorPrivateStorageConnectionString` output), and the core, public, Importer, Notifier, Publisher and search storage connection strings are no longer stored (`storeStorageAccountConnectionStrings` in the core and release pipelines; EES-7805 part 11). The Screener's is still stored for its content share. Shared keys: in ELZ the core, public, logging, Importer, Notifier, Publisher, search and Data Processor management storage accounts don't accept account keys (`allowSharedKeyAccess: false`, with `defaultToOAuthAuthentication`), via `storageSharedKeyAccessEnabled` in the core, release and Search pipelines and `dataProcessorManagementStorageSharedKeyAccessEnabled` in the Public API pipeline (EES-7805 part 12). The Publisher's `publication-zip-purge` Event Grid subscription delivers with the topic's identity, which gets Storage Queue Data Message Sender on the Publisher's account. Accounts with Azure Files mounts or Elastic Premium content shares keep their keys. |
 | 23 | Tidy-ups: retire `infrastructure/infrastructure-pipeline.yml`, delete the unused Basic ACR module, update preview API versions | To do | [Section 6.9](#69-api-versions-and-leftovers) |
 | 24 | Stop using the overrides that reproduce legacy, ARM-template-era names in ELZ, so new resources get the standard Bicep names. Role assignments: the `legacyKeyVaultRoleAssignmentName` flag (`function-app.bicep`, `app-service.bicep`, and set to `true` by the Admin, Content API, Data API, Public Site, Importer, Notifier and Publisher templates) and explicit `roleAssignmentNameOverride` values (Data Factory's Key Vault role, the Public Site's Search Index Data Reader role, and the Backup vault's roles on core and public storage). Private endpoints: `privateEndpointNameOverride` (`<account>-file`, `-blob`, `-queue`, `-table` in `storage-account.bicep`) and `privateLinkServiceConnectionNameOverride` (`<server>-pep-conn` for both SQL servers). Once legacy is retired, remove the overrides and the `legacyKeyVaultRoleAssignmentName` flag altogether | To do | Role assignment names can change later at the cost of recreating the assignments, but private endpoint names are fixed once created, so these need settling before the first ELZ build. Private endpoint names overlap with action 13. Already tracked in code as `TODO EES-7502 - standardise role assignment GUIDs` (`storageAccountRoleAssignment.bicep`, `keyVaultRoleAssignment.bicep`, `searchServiceRoleAssignment.bicep`, `core-storage-account.bicep`, `public-storage-account.bicep`). Function apps with a user-assigned identity already ignore `legacyKeyVaultRoleAssignmentName` (EES-7805 part 2) |
@@ -95,6 +96,7 @@ Status: **Done** (merged), **In progress** (in review or uncommitted), **To do**
 | 27 | Put the ELZ's mandatory tags on every resource | Done | The Main infrastructure, Core, Public API, Screener, Search and Analytics pipelines pass the `Common` variable group's `resourceTags` to their templates (the Main template's param is called `tags`, and has been set since EES-7428). They all type it with `ResourceTags` from `common/types.bicep`, which includes `Service Offering` and `Product` as optional tags, as the legacy environments don't have them. Data Factory pipelines only deploys Data Factory's child resources, which can't be tagged. Verified by snapshot: legacy and ELZ output unchanged |
 | 28 | ~~Add ELZ support to `scripts/create-vmss-agent-pool.sh`, which creates the pipeline agent scale sets~~ | Not needed | The ELZ doesn't use scale sets (decision 29) |
 | 29 | Turn the ELZ pipelines' continuous integration and pull request triggers back on, by unticking the trigger overrides added when they were imported | To do | Once all the ELZ infrastructure is set up. They're turned off so that repo changes don't start runs while we set things up by hand ([setup guide, section 3](elz-setup-guide.md#turn-off-the-pipelines-automatic-triggers)) |
+| 30 | Use the `elz.` test hostnames in the ELZ, and change them to the real hostnames at cut-over | To do | Decision 30. Not on the EES-7426 branch. [Section 6.13](#613-test-hostnames-while-dual-running) lists the changes, including a template change: the app settings and CORS origins build every hostname from one `domain` value |
 
 ## 3. Approach
 
@@ -535,21 +537,36 @@ Zone redundancy isn't failover. Azure spreads a resource's instances across UK S
 **Decided:** zone redundancy goes in Pre-Prod and Prod (so it's rehearsed), and not in Dev or Test.
 
 ### 6.11 Content API hostnames
-**Decided** ([decision 18](#1-key-decisions)). Today:
+**Decided** ([decision 18](#1-key-decisions)). The Content API uses `content.` in every environment, and Pre-Prod's
+domain shortens to `pp.explore-education-statistics.service.gov.uk`:
 
 | Environment | Today | ELZ |
 |---|---|---|
-| Dev | `content.dev.explore-education-statistics.service.gov.uk` | `cont.dev.explore-education-statistics.service.gov.uk` |
-| Test | `content.test.explore-education-statistics.service.gov.uk` | `cont.test.explore-education-statistics.service.gov.uk` |
-| Pre-Prod | `cont.pre-production.explore-education-statistics.service.gov.uk` | Unchanged |
-| Prod | `content.explore-education-statistics.service.gov.uk` | `cont.explore-education-statistics.service.gov.uk` |
+| Dev | `content.dev.explore-education-statistics.service.gov.uk` | Unchanged |
+| Test | `content.test.explore-education-statistics.service.gov.uk` | Unchanged |
+| Pre-Prod | `cont.pre-production.explore-education-statistics.service.gov.uk` | `content.pp.explore-education-statistics.service.gov.uk` |
+| Prod | `content.explore-education-statistics.service.gov.uk` | Unchanged |
 
-Pre-Prod is probably `cont.` because `content.pre-production.…` is 66 characters, over the 64-character limit for a certificate's common name.
+Pre-Prod uses `cont.` today because `content.pre-production.…` is 66 characters, over the 64-character limit for a
+certificate's common name. `content.pp.…` is 54, and 58 with the `elz.` prefix used while dual-running
+([section 6.13](#613-test-hostnames-while-dual-running)). The other Pre-Prod sites move to `pp.` too: the public site
+(`pp.…`), Admin (`admin.pp.…`) and the Data API (`data.pp.…`).
+
+This replaces the earlier decision to use `cont.` everywhere, so Prod's public Content API hostname no longer changes.
 
 Things to handle:
-- **Prod is public.** Anything calling `content.explore-education-statistics.service.gov.uk` directly (external consumers, cached links, other services) would break. Keep `content.` as a second Front Door custom domain pointing at the same origin for a transition period, and decide when to retire it.
-- **Update every reference.** The `contentApiUrl` / `contentApi` params in core, Public API and search, the Robot test `.env` files, and frontend config.
-- **DNS and certificates** for the new names, done alongside the Front Door custom domain validation in the new subscription.
+- **The workaround.** `publisher-appsettings.bicep` and `public-site-appsettings.bicep` build the Content API hostname
+  with `environmentName == 'Pre-Production' ? 'cont' : 'content'`, and the core, Search and Public API
+  `main-preprod.bicepparam` files and the Robot tests' `.env.preprod` hardcode `cont.pre-production.…`. Legacy Pre-Prod
+  can't switch to `content.pre-production.…`, as it's too long for its certificate. So until legacy Pre-Prod is retired,
+  either keep the ternary for legacy only (`!elz && …`), or pass each environment's Content API hostname in from the
+  param files rather than building it. Remove it altogether once legacy has gone.
+- **Pre-Prod's new domain** in the ELZ Pre-Prod param files: `domain` in the app settings and
+  `environmentConfigParam`, `contentApiUrl` in core and Search, `publicUrls` in the Public API, and the ELZ Pre-Prod
+  `publicSiteUrl` variable. Also the Robot tests' Pre-Prod URLs, `internalHosts` in
+  `explore-education-statistics-common/src/utils/url/allowedHosts.ts`, and the Admin app registration's redirect URIs.
+- **DNS and certificates** for the `pp.` hostnames, done alongside the Front Door custom domain validation in the new
+  subscription.
 
 ### 6.12 Data processor Durable Functions storage
 **Decided** ([decision 20](#1-key-decisions)): keep the Azure Storage backend, connected by managed identity.
@@ -571,6 +588,55 @@ Why decide now: orchestrations can't be moved between backends or task hubs, so 
 - **`host.json` uses `connectionName`** rather than `connectionStringName`. Supported from Durable Functions 2.7.0 (the processor uses Worker.Extensions.DurableTask 1.19.2), it accepts either a connection string setting (legacy, local development) or identity settings with the same prefix (ELZ).
 
 The managed Durable Task Scheduler backend was considered and not chosen, as the bigger change for this move.
+
+### 6.13 Test hostnames while dual-running
+**Decided** ([decision 30](#1-key-decisions)). While the ELZ and legacy environments run side by side, each ELZ environment
+uses the usual hostnames with `elz.` in front, so that it can be tested on its own domains. At cut-over they change to the
+real hostnames.
+
+| Site | Legacy Dev | ELZ Dev while dual-running |
+|---|---|---|
+| Public site | `dev.explore-education-statistics.service.gov.uk` | `elz.dev.explore-education-statistics.service.gov.uk` |
+| Admin | `admin.dev.…` | `elz.admin.dev.…` |
+| Content API | `content.dev.…` | `elz.content.dev.…` |
+| Data API | `data.dev.…` | `elz.data.dev.…` |
+| Public API (App Gateway) | `dev.statistics.api.education.gov.uk` | `elz.papi.dev.explore-education-statistics.service.gov.uk` |
+
+Test, Pre-Prod and Prod follow the same pattern, with `test.`, `pp.` ([section 6.11](#611-content-api-hostnames)) and
+no environment part in place of `dev.`.
+
+Things to handle:
+- **Certificate common names are limited to 64 characters.** With `elz.` in front, `pre-production.` hostnames would
+  be 67 to 70 characters. Moving Pre-Prod to the `pp.` domain ([section 6.11](#611-content-api-hostnames)) solves this:
+  the longest, `elz.content.pp.…`, is 58. Dev and Test are 61 or under, and Prod 55 or under.
+- **The Public API's public URL.** Today it's DfE's API gateway, e.g. `pp-api.education.gov.uk/statistics-dev`, which
+  routes to the App Gateway hostname. Still to decide whether the ELZ uses `https://elz.papi.{env}.…` directly while
+  dual-running. If so, change `publicApiPublicUrl` (core: the App Gateway's docs redirects), `publicUrls.publicApi`
+  (Public API: the Container App's own URL and the availability test), `publicApiUrl` (Admin and public site app
+  settings) and `PUBLIC_API_URL` in the Robot tests' `.env` files too.
+
+Changes needed, on a separate branch from EES-7426:
+- **Hostnames built from one `domain`.** The app settings templates (`admin`, `content-api`, `data-api`, `notifier`,
+  `public-site` and `publisher`) and the Main infrastructure release's CORS origins (`environmentConfigParam.domain`)
+  build every hostname from it: `https://${domain}`, `admin.${domain}`, `content.${domain}` (`cont.` in Pre-Prod) and
+  `data.${domain}`. Setting `domain` to `elz.dev.…` would give `admin.elz.dev.…`, not `elz.admin.dev.…`. So the
+  templates need a hostname prefix parameter (`elz.` in the `parameters/elz/` files, empty in legacy), or a full
+  hostname per site. Using `admin.elz.dev.…`, `content.elz.dev.…` and so on instead would need only `domain` overriding.
+- **Overrides in the `parameters/elz/` param files.** Today they inherit the legacy hostnames. Core: `contentApiUrl`
+  (the Front Door Content API custom domain and certificate) and `publicApiApplicationGatewayFqdn` (the App Gateway's
+  Public API listener). Public API: `publicUrls`. Search: `contentApiUrl` and `dataApiUrl`. Main infrastructure release:
+  `environmentConfigParam`. App settings: `domain`, and `publicApiUrl` if the Public API's public URL changes. A param in
+  an `extends` file replaces the whole value, so the `publicUrls` and `environmentConfigParam` objects need restating
+  in full.
+- **Variable groups.** `publicSiteUrl` in `Common - Dev` and the other ELZ environment groups: the App Gateway's public
+  site listener, and the Search pipeline's index CORS origins.
+- **Robot UI tests.** `main-app-release/robot-tests/parameters/.env.{environment}` holds the public site, Admin, Content
+  API, Data API and Public API URLs. The ELZ needs its own copies, chosen with the `elz` flag in `run-robot-tests.yml`.
+- **Frontend.** `internalHosts` in `explore-education-statistics-common/src/utils/url/allowedHosts.ts` lists the
+  environments' public site hostnames, which decide whether a link counts as internal. Add the `elz.` ones.
+- **Outside the templates.** DNS records and certificates for each hostname (see [the setup
+  guide](elz-setup-guide.md#public-site-and-content-api-domains)), Front Door custom domain validation for the Content
+  API, and the Admin app registration's redirect URIs.
 
 ## 7. Identity and network access
 

@@ -430,6 +430,13 @@ and its certificate secret from the Front Door profile by hand.
 
 Which domain points where, and the DNS records for them, belong in your private setup notes.
 
+While the ELZ and legacy environments run side by side, the ELZ uses the usual hostnames with `elz.` in front, for
+example `elz.dev.explore-education-statistics.service.gov.uk` for the Dev public site, and
+`elz.papi.dev.explore-education-statistics.service.gov.uk` for the Public API's App Gateway. Set `publicSiteUrl` to the
+`elz.` hostname, and create the certificates and DNS records for the `elz.` hostnames. [Section 6.13 of the ELZ
+plan](azure-resource-update-plan-for-elz.md#613-test-hostnames-while-dual-running) has the full list, and the template
+changes still needed.
+
 ## 7. Roles the pipelines assign
 
 The pipelines give the apps' identities, and some Azure services' identities, the roles they need. For this, the
