@@ -8,36 +8,20 @@ public class ReleasePublishingStatusRepositoryMockBuilder
 {
     private readonly Mock<IReleasePublishingStatusRepository> _mock = new(MockBehavior.Strict);
 
-    public IReleasePublishingStatusRepository Build() => _mock.Object;
+    private ReleasePublishingStatus[] _statuses = [];
 
-    public ReleasePublishingStatusRepositoryMockBuilder SetReleaseVersionStatus(
-        Guid releaseVersionId,
-        params ReleasePublishingStatus[] releaseStatus
-    )
+    public IReleasePublishingStatusRepository Build()
     {
         _mock
-            .Setup(m =>
-                m.GetAllByOverallStage(
-                    It.Is<Guid>(g => g == releaseVersionId),
-                    It.IsAny<ReleasePublishingStatusOverallStage[]>()
-                )
-            )
-            .ReturnsAsync(() => releaseStatus);
+            .Setup(m => m.GetAllByOverallStage(It.IsAny<Guid>(), It.IsAny<ReleasePublishingStatusOverallStage[]>()))
+            .ReturnsAsync(_statuses);
 
-        return this;
+        return _mock.Object;
     }
 
-    public ReleasePublishingStatusRepositoryMockBuilder SetNoReleaseVersionStatus(Guid releaseVersionId)
+    public ReleasePublishingStatusRepositoryMockBuilder WhereHasStatuses(ReleasePublishingStatus[] statuses)
     {
-        _mock
-            .Setup(m =>
-                m.GetAllByOverallStage(
-                    It.Is<Guid>(g => g == releaseVersionId),
-                    It.IsAny<ReleasePublishingStatusOverallStage[]>()
-                )
-            )
-            .ReturnsAsync(Array.Empty<ReleasePublishingStatus>);
-
+        _statuses = statuses;
         return this;
     }
 }
