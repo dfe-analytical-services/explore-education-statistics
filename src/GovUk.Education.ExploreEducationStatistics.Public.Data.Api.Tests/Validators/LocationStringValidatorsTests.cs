@@ -48,6 +48,8 @@ public class LocationStringValidatorsTests
         [InlineData("SCH|laEstab|3732060")]
         [InlineData("PROV|id|12345")]
         [InlineData("PROV|ukprn|10066874")]
+        [InlineData("CAMP|id|12345")]
+        [InlineData("CAMP|code|C0781702")]
         public void Success(string location)
         {
             var testObj = new TestClass { Location = location };
@@ -132,6 +134,8 @@ public class LocationStringValidatorsTests
         [InlineData("PROV", "invalid", "id", "ukprn")]
         [InlineData("PROV", "urn", "id", "ukprn")]
         [InlineData("PROV", "code", "id", "ukprn")]
+        [InlineData("CAMP", "urn", "id", "code")]
+        [InlineData("CAMP", "ukprn", "id", "code")]
         public void Failure_InvalidProperty(string level, string invalidProperty, params string[] allowedProperties)
         {
             var testObj = new TestClass { Location = $"{level}|{invalidProperty}|12345" };

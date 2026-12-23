@@ -1,0 +1,7 @@
+time_period,time_identifier,geographic_level,country_code,country_name,provider_ukprn,provider_name,campus_code,campus_name,sex,learner_count
+202526,Academic year,Provider,E92000001,England,10000801,Test provider,,,Total,5
+202526,Academic year,Provider,E92000001,England,10000801,Test provider,,,Female,1
+202526,Academic year,Campus,E92000001,England,10000801,Test provider,D0781701,First site,Total,2
+202526,Academic year,Campus,E92000001,England,10000801,Test provider,D0781701,First site,Female,1
+202526,Academic year,Campus,E92000001,England,10000801,Test provider,D0781702,Second site,Total,3
+202526,Academic year,Campus,E92000001,England,10000801,Test provider,D0781702,Second site,Female,1
