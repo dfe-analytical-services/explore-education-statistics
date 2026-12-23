@@ -2,6 +2,7 @@ import ChartBuilderSaveActions from '@admin/pages/release/datablocks/components/
 import styles from '@admin/pages/release/datablocks/components/chart/ChartDataSetsConfiguration.module.scss';
 import { useChartBuilderFormsContext } from '@admin/pages/release/datablocks/components/chart/contexts/ChartBuilderFormsContext';
 import generateDataSetLabel from '@admin/pages/release/datablocks/components/chart/utils/generateDataSetLabel';
+import getLocationLabel from '@admin/pages/release/datablocks/components/chart/utils/getLocationLabel';
 import getMapDataSetConfigs from '@admin/pages/release/datablocks/components/chart/utils/getMapDataSetConfigs';
 import { ChartOptions } from '@admin/pages/release/datablocks/components/chart/reducers/chartBuilderReducer';
 import Button from '@common/components/Button';
@@ -88,7 +89,7 @@ const ChartDataSetsConfiguration = ({
     () =>
       meta.locations.map(location => ({
         value: location.id,
-        label: location.label,
+        label: getLocationLabel(location),
       })),
     [meta.locations],
   );

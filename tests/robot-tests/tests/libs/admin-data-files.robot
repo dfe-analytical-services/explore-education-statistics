@@ -21,6 +21,24 @@ user uploads subject and waits until complete
     ...    Complete
     ...    ${FOLDER}
 
+user uploads subject that passes screening and waits until complete
+    [Documentation]    Fails if the data file fails screening, instead of overriding the screener failures.
+    [Arguments]
+    ...    ${SUBJECT_NAME}
+    ...    ${SUBJECT_FILE}
+    ...    ${META_FILE}
+    ...    ${FOLDER}=${FILES_DIR}
+    upload subject
+    ...    ${SUBJECT_NAME}
+    ...    ${SUBJECT_FILE}
+    ...    ${META_FILE}
+    ...    ${FOLDER}
+    user waits for screening to complete    ${SUBJECT_NAME}
+    ${status}=    get status for subject    ${SUBJECT_NAME}
+    Should Not Be Equal    ${status}    Failed screening
+    ...    msg=Data file '${SUBJECT_FILE}' failed screening    values=False
+    user confirms upload to complete import    ${SUBJECT_NAME}
+
 user uploads subject and waits until pending review
     [Arguments]
     ...    ${SUBJECT_NAME}
