@@ -1,0 +1,31 @@
+time_period,time_identifier,geographic_level,country_code,country_name,school_laestab,school_urn,school_name,campus_code,campus_name,admission_numbers
+2023,Calendar year,School,E92000001,England,8604001,130801,Test College One,,,515
+2023,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,M0281501,Test College One Main Site,101
+2023,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,C0281502,Town Centre Campus,102
+2023,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,M0492701,Riverside Main Site,103
+2023,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,C0492702,Riverside Technology Campus,104
+2023,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,S0281500,Unassigned students,105
+2023,Calendar year,School,E92000001,England,9364002,130802,Test College Two,,,336
+2023,Calendar year,Campus,E92000001,England,9364002,130802,Test College Two,D0661701,University Centre,111
+2023,Calendar year,Campus,E92000001,England,9364002,130802,Test College Two,D0661702,Learning Centre,112
+2023,Calendar year,Campus,E92000001,England,9364002,130802,Test College Two,S0661700,Unassigned students,113
+2023,Calendar year,School,E92000001,England,3304003,130803,Test College Three,,,366
+2023,Calendar year,Campus,E92000001,England,3304003,130803,Test College Three,M0471801,Test College Three,121
+2023,Calendar year,Campus,E92000001,England,3304003,130803,Test College Three,C0471802,North Campus,122
+2023,Calendar year,Campus,E92000001,England,3304003,130803,Test College Three,S0471800,Unassigned students,123
+2023,Calendar year,School,E92000001,England,3304004,130804,Test College Four,,,1003
+2024,Calendar year,School,E92000001,England,8604001,130801,Test College One,,,1015
+2024,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,M0281501,Test College One Main Site,201
+2024,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,C0281502,Town Centre Campus,202
+2024,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,M0492701,Riverside Main Site,203
+2024,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,C0492702,Riverside Technology Campus,204
+2024,Calendar year,Campus,E92000001,England,8604001,130801,Test College One,S0281500,Unassigned students,205
+2024,Calendar year,School,E92000001,England,9364002,130802,Test College Two,,,636
+2024,Calendar year,Campus,E92000001,England,9364002,130802,Test College Two,D0661701,University Centre,211
+2024,Calendar year,Campus,E92000001,England,9364002,130802,Test College Two,D0661702,Learning Centre,212
+2024,Calendar year,Campus,E92000001,England,9364002,130802,Test College Two,S0661700,Unassigned students,213
+2024,Calendar year,School,E92000001,England,3304003,130803,Test College Three,,,666
+2024,Calendar year,Campus,E92000001,England,3304003,130803,Test College Three,M0471801,Test College Three,221
+2024,Calendar year,Campus,E92000001,England,3304003,130803,Test College Three,C0471802,North Campus,222
+2024,Calendar year,Campus,E92000001,England,3304003,130803,Test College Three,S0471800,Unassigned students,223
+2024,Calendar year,School,E92000001,England,3304004,130804,Test College Four,,,2003
