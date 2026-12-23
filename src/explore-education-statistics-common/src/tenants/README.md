@@ -262,9 +262,9 @@ that means an environment running as anything other than EES shows no themes in 
 glossary entries.
 
 A single glossary entry, `GET /api/glossary-entries/{slug}`, is read from the database, so it never
-needs a cache rebuild. Admin and the Content API both look entries up by slug and tenant, so each
-brand can use the same slug. Nothing in the database enforces unique slugs, though, so don't give
-two of one brand's entries the same slug: looking that slug up fails.
+needs a cache rebuild. Admin and the Content API both look entries up by slug and tenant. A unique
+index on `GlossaryEntries (Slug, Tenant)` lets each brand use a slug once, so brands can share a
+slug.
 
 ## Search
 

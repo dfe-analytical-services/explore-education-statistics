@@ -34,8 +34,6 @@ public class GlossaryService : IGlossaryService
     {
         var tenant = _tenantOptions.Value.Key;
 
-        // TODO EGS white-labelling (FP4-T2): nothing enforces unique slugs within a tenant, so two of the tenant's
-        // entries with the same slug (e.g. added manually by mistake) make this throw an error.
         return await _contentDbContext
             .GlossaryEntries.SingleOrNotFoundAsync(e => e.Slug == slug && e.Tenant == tenant)
             .OnSuccess(e => new GlossaryEntryViewModel(Title: e.Title, Slug: e.Slug, Body: e.Body));

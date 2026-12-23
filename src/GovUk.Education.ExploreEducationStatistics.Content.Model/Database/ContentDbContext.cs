@@ -685,6 +685,9 @@ public class ContentDbContext : DbContext
             .HasMaxLength(20)
             .IsRequired()
             .HasDefaultValue(TenantOptions.DefaultKey);
+
+        // Each tenant has its own glossary, so a slug must be unique within a tenant, but each tenant can use it.
+        modelBuilder.Entity<GlossaryEntry>().HasIndex(entry => new { entry.Slug, entry.Tenant }).IsUnique();
     }
 
     private static void ConfigureKeyStatisticsDataBlock(ModelBuilder modelBuilder)
