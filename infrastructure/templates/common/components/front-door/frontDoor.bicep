@@ -148,32 +148,25 @@ module certificateModule 'byoCertificate.bicep' = if (deployCustomDomain && cert
   }
 }
 
-resource customDomainWithCertificate 'Microsoft.Cdn/profiles/customdomains@2025-04-15' = if (deployCustomDomain && certificateType == 'BringYourOwn') {
+resource customDomain 'Microsoft.Cdn/profiles/customdomains@2025-04-15' = if (deployCustomDomain) {
   parent: frontDoor
   name: customDomainName
   properties: {
     hostName: siteHostName
-    tlsSettings: {
-      certificateType: 'CustomerCertificate'
-      minimumTlsVersion: 'TLS12'
-      cipherSuiteSetType: 'TLS12_2023'
-      secret: {
-        id: certificateModule!.outputs.certificateSecretId
-      }
-    }
-  }
-}
-
-resource customDomainWithoutCertificate 'Microsoft.Cdn/profiles/customdomains@2025-04-15' = if (deployCustomDomain && certificateType == 'Provisioned') {
-  parent: frontDoor
-  name: customDomainName
-  properties: {
-    hostName: siteHostName
-    tlsSettings: {
-      certificateType: 'ManagedCertificate'
-      minimumTlsVersion: 'TLS12'
-      cipherSuiteSetType: 'TLS12_2023'
-    }
+    tlsSettings: certificateType == 'BringYourOwn'
+      ? {
+          certificateType: 'CustomerCertificate'
+          minimumTlsVersion: 'TLS12'
+          cipherSuiteSetType: 'TLS12_2023'
+          secret: {
+            id: certificateModule!.outputs.certificateSecretId
+          }
+        }
+      : {
+          certificateType: 'ManagedCertificate'
+          minimumTlsVersion: 'TLS12'
+          cipherSuiteSetType: 'TLS12_2023'
+        }
   }
 }
 
@@ -195,8 +188,7 @@ module wafSecurityPolicyModule 'wafSecurityPolicy.bicep' = if (deployWaf && depl
   }
   dependsOn: [
     wafPolicyModule
-    customDomainWithCertificate
-    customDomainWithoutCertificate
+    customDomain
   ]
 }
 
@@ -268,7 +260,7 @@ resource route 'Microsoft.Cdn/profiles/afdendpoints/routes@2025-04-15' = {
     customDomains: deployCustomDomain
       ? [
           {
-            id: certificateType == 'BringYourOwn' ? customDomainWithCertificate.id : customDomainWithoutCertificate.id
+            id: customDomain.id
           }
         ]
       : []
