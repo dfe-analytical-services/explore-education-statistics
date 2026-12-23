@@ -6,6 +6,12 @@ public class AllMethodologiesThemeViewModel : IComparable<AllMethodologiesThemeV
 
     public string Title { get; set; } = string.Empty;
 
+    /// <summary>
+    /// The theme's tenant. This will be null in trees cached before tenants were added,
+    /// which count as "ees" for backwards-compatibility.
+    /// </summary>
+    public string? Tenant { get; set; }
+
     public List<AllMethodologiesPublicationViewModel> Publications { get; set; } = [];
 
     public void RemovePublicationNodesWithoutMethodologiesAndSort()
