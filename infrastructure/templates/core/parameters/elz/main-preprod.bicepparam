@@ -49,6 +49,10 @@ param backupVaultCrossRegionRestore = true
 // The release pipeline grants Admin's and the Publisher's user-assigned identities their roles instead.
 param deploySystemAssignedIdentityRoleAssignments = false
 
+// The public domain points at Application Gateway, which presents the public site's certificate and reaches Front Door
+// on its default domain.
+param deployFrontDoorPublicSiteCustomDomain = false
+
 // The SQL Servers write auditing and vulnerability assessment output to the logging storage account with their
 // system-assigned identities.
 param sqlServerIdentityBasedAuditStorage = true

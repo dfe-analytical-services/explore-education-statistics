@@ -205,12 +205,15 @@ The names below are the ELZ ones. The legacy names are in `templates/common/reso
 | `alerts-slack-config` | Core, every run | `application/json` | The Slack workspaces to post alerts to, as a JSON array of `{ "channels": ["<channel id>"], "authToken": "<app token>" }` objects |
 | `alerts-teams-webhook-url` | Core and Data Factory pipelines, every run | `text/plain` | The Power Automate webhook URL that posts alerts to Teams |
 | `papi-agw-fauapi-headers` | Core, with Application Gateway | `application/json` | The secret header values that FaUAPI sends to the Public API, as a JSON array of strings. Several values let one be rotated without downtime |
-| `publicsite-certificate` (certificate) | Core, with Front Door or Application Gateway | `application/x-pkcs12` | The public site's TLS certificate |
+| `publicsite-agw-certificate` (certificate) | Core, with Application Gateway | `application/x-pkcs12` | The public site's TLS certificate for Application Gateway |
 | `contentapi-afd-certificate` (certificate) | Core, with Front Door | `application/x-pkcs12` | The Content API's TLS certificate for Front Door |
 | `papi-agw-certificate` (certificate) | Core, with Application Gateway | `application/x-pkcs12` | The Public API's TLS certificate for Application Gateway |
 
 The other pipelines need more secrets by hand, including the App Registration ones in
 [section 5](#5-app-registrations). Add them to this table as we set up each pipeline.
+
+Certificate names say what uses them, as `{workload}-{using-resource}-certificate`: `afd` for Front Door, `agw` for Application
+Gateway. Name any new certificates the same way, in `templates/common/resource-names.bicep`.
 
 #### Add the certificate authority
 

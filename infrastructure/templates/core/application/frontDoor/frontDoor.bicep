@@ -7,6 +7,9 @@ param frontDoorNames ResourceNames.frontDoor
 @description('Name of the Key Vault certificate used by the public site custom domain.')
 param publicSiteCertificateName string
 
+@description('Whether to give the public site a custom domain on Front Door. Not needed where the public domain points at Application Gateway, which reaches Front Door on its default domain.')
+param deployPublicSiteCustomDomain bool
+
 @description('Name of the Key Vault certificate used by the Content API custom domain.')
 param contentApiCertificateName string
 
@@ -73,6 +76,7 @@ module frontDoorModule '../../../common/components/front-door/frontDoor.bicep' =
     siteHostName: publicSiteHostName
     originHostName: '${publicSiteAppServiceName}.azurewebsites.net'
     customDomainName: publicSiteCustomDomainName
+    deployCustomDomain: deployPublicSiteCustomDomain
     certificateType: certificateType
     certificateName: certificateType == 'BringYourOwn' ? publicSiteCertificateName : null
     ruleSetNames: [nextJsRuleSetName]
@@ -117,10 +121,9 @@ module wafSecurityPolicyModule '../../../common/components/front-door/wafSecurit
   params: {
     securityPolicyName: frontDoorNames.wafSecurityPolicy
     wafPolicyName: frontDoorNames.wafPolicy
-    customDomainNames: [
-      publicSiteCustomDomainName
-      contentApiCustomDomainName
-    ]
+    customDomainNames: deployPublicSiteCustomDomain
+      ? [publicSiteCustomDomainName, contentApiCustomDomainName]
+      : [contentApiCustomDomainName]
     frontDoorProfileName: frontDoorProfileName
   }
   dependsOn: [

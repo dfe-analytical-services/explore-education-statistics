@@ -80,6 +80,11 @@ param deployPrivateDnsZones bool = false
 @description('Whether or not to deploy Azure Front Door.')
 param deployAzureFrontDoor bool = false
 
+// TODO EES-7502 - remove, along with the public site's Front Door custom domain, once every environment has moved to
+// the ELZ.
+@description('Whether to give the public site a custom domain and certificate on Front Door. Where the public domain points at Application Gateway, Application Gateway presents the certificate and reaches Front Door on its default domain, so the param files in "parameters/elz" turn this off.')
+param deployFrontDoorPublicSiteCustomDomain bool = true
+
 @description('Whether or not to deploy Application Gateway and its configuration.')
 param deployApplicationGateway bool = false
 
@@ -261,6 +266,7 @@ module frontDoorModule 'application/frontDoor/frontDoor.bicep' = if (!deployKeyV
   params: {
     frontDoorNames: resourceNames.frontDoor
     publicSiteCertificateName: resourceNames.keyVault.certificates.publicSite
+    deployPublicSiteCustomDomain: deployFrontDoorPublicSiteCustomDomain
     contentApiCertificateName: resourceNames.keyVault.certificates.contentApiFrontDoor
     publicSiteAppServiceName: resourceNames.publicSite.appService
     contentApiAppServiceName: resourceNames.contentApi.appService

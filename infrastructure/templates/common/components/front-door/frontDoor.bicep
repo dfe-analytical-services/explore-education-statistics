@@ -35,6 +35,9 @@ param originHostName string
 @description('Custom domain name.')
 param customDomainName string
 
+@description('Whether to create the custom domain, and its certificate if it brings its own. Without it, the route is only reachable on the endpoint\'s default domain.')
+param deployCustomDomain bool = true
+
 @description('Choose whether to use a manually-generated Key Vault certificate or a certificate provisioned by Azure Front Door.')
 param certificateType FrontDoorCertificateType = 'BringYourOwn'
 
@@ -134,7 +137,7 @@ resource origin 'Microsoft.Cdn/profiles/origingroups/origins@2025-04-15' = {
   }
 }
 
-module certificateModule 'byoCertificate.bicep' = if (certificateType == 'BringYourOwn') {
+module certificateModule 'byoCertificate.bicep' = if (deployCustomDomain && certificateType == 'BringYourOwn') {
   name: 'certificateModuleDeploy'
   params: {
     keyVaultName: keyVaultName
@@ -144,7 +147,7 @@ module certificateModule 'byoCertificate.bicep' = if (certificateType == 'BringY
   }
 }
 
-resource customDomainWithCertificate 'Microsoft.Cdn/profiles/customdomains@2025-04-15' = if (certificateType == 'BringYourOwn') {
+resource customDomainWithCertificate 'Microsoft.Cdn/profiles/customdomains@2025-04-15' = if (deployCustomDomain && certificateType == 'BringYourOwn') {
   parent: frontDoor
   name: customDomainName
   properties: {
@@ -160,7 +163,7 @@ resource customDomainWithCertificate 'Microsoft.Cdn/profiles/customdomains@2025-
   }
 }
 
-resource customDomainWithoutCertificate 'Microsoft.Cdn/profiles/customdomains@2025-04-15' = if (certificateType == 'Provisioned') {
+resource customDomainWithoutCertificate 'Microsoft.Cdn/profiles/customdomains@2025-04-15' = if (deployCustomDomain && certificateType == 'Provisioned') {
   parent: frontDoor
   name: customDomainName
   properties: {
@@ -181,7 +184,7 @@ module wafPolicyModule 'wafPolicy.bicep' = if (deployWaf) {
   }
 }
 
-module wafSecurityPolicyModule 'wafSecurityPolicy.bicep' = if (deployWaf && deployWafDomainAssociation) {
+module wafSecurityPolicyModule 'wafSecurityPolicy.bicep' = if (deployWaf && deployWafDomainAssociation && deployCustomDomain) {
   name: '${frontDoorProfileName}WafSecurityPolicyModule'
   params: {
     securityPolicyName: wafSecurityPolicyName
@@ -261,11 +264,13 @@ resource route 'Microsoft.Cdn/profiles/afdendpoints/routes@2025-04-15' = {
       }
       queryStringCachingBehavior: 'UseQueryString'
     }
-    customDomains: [
-      {
-        id: certificateType == 'BringYourOwn' ? customDomainWithCertificate.id : customDomainWithoutCertificate.id
-      }
-    ]
+    customDomains: deployCustomDomain
+      ? [
+          {
+            id: certificateType == 'BringYourOwn' ? customDomainWithCertificate.id : customDomainWithoutCertificate.id
+          }
+        ]
+      : []
     originGroup: {
       id: originGroup.id
     }

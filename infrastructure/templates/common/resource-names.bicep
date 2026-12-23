@@ -973,7 +973,7 @@ func getElzResourceNames(env string) ResourceNames => {
     // need neither an "ees-" prefix nor an environment prefix. They are named "{workload}-{purpose}", using the
     // same workload names as the resources above e.g. "publicsite-basic-auth-username".
     certificates: {
-      publicSite: 'publicsite-certificate'
+      publicSite: 'publicsite-agw-certificate'
       contentApiFrontDoor: 'contentapi-afd-certificate'
       publicApiAppGateway: 'papi-agw-certificate'
     }
