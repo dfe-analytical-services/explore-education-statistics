@@ -312,7 +312,7 @@ describe('ApiDataSetChangelog', () => {
 
     expect(
       minorChanges.getByRole('heading', {
-        name: 'Other patch changes for version 2.0.1',
+        name: 'Non-breaking patch changes for version 2.0.1',
       }),
     ).toBeInTheDocument();
 

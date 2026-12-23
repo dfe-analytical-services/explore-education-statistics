@@ -20,7 +20,7 @@ export default function ApiDataSetChangelog({
   const isPatchWithMajorChanges = isPatch && hasMajorChanges;
 
   // Avoid repeating the major changes heading when a patch has both sections.
-  const patchLabel = isPatchWithMajorChanges ? 'Other patch' : 'Patch';
+  const patchLabel = isPatchWithMajorChanges ? 'Non-breaking patch' : 'Patch';
   const minorChangesLabel = isPatch ? patchLabel : 'Minor';
 
   return (
