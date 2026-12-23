@@ -439,6 +439,60 @@ public abstract class ReleaseServiceTests
             }
         }
 
+        [Theory]
+        [InlineData("FINAL")]
+        [InlineData("Final!")]
+        public async Task WhenTitleChangesButSlugDoesNot_RaisesEvent(string newLabel)
+        {
+            // Arrange
+            Publication publication = _dataFixture
+                .DefaultPublication()
+                .WithReleases(_ =>
+                    [
+                        _dataFixture
+                            .DefaultRelease(publishedVersions: 1)
+                            .WithYear(2024)
+                            .WithTimePeriodCoverage(TimeIdentifier.AcademicYear)
+                            .WithLabel("Final")
+                            .WithSlug("2024-25-final"),
+                    ]
+                );
+            var release = publication.Releases[0];
+
+            var contextId = Guid.NewGuid().ToString();
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                context.Publications.Add(publication);
+                await context.SaveChangesAsync();
+            }
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                var sut = BuildService(context);
+
+                // Act
+                var result = await sut.UpdateRelease(release.Id, new ReleaseUpdateRequest { Label = newLabel });
+
+                // Assert
+                var viewModel = result.AssertRight();
+                Assert.Equal(newLabel, viewModel.Label);
+                Assert.Equal("2024-25-final", viewModel.Slug);
+
+                _adminEventRaiser.Assert.OnReleaseSlugChangedWasRaised(
+                    expectedReleaseId: release.Id,
+                    expectedNewReleaseSlug: "2024-25-final",
+                    expectedPublicationId: publication.Id,
+                    expectedPublicationSlug: publication.Slug,
+                    expectedIsPublicationArchived: false
+                );
+            }
+
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                Assert.Empty(context.ReleaseRedirects);
+            }
+        }
+
         [Fact]
         public async Task WhenLabelIsUnchanged_DoesNotRaiseEvent()
         {
@@ -480,8 +534,10 @@ public abstract class ReleaseServiceTests
             }
         }
 
-        [Fact]
-        public async Task WhenReleaseIsNotPublished_DoesNotRaiseEvent()
+        [Theory]
+        [InlineData("Revised", "2024-25-revised")]
+        [InlineData("FINAL", "2024-25-final")]
+        public async Task WhenReleaseIsNotPublished_DoesNotRaiseEvent(string newLabel, string expectedSlug)
         {
             // Arrange
             Publication publication = _dataFixture
@@ -510,12 +566,12 @@ public abstract class ReleaseServiceTests
                 var sut = BuildService(context);
 
                 // Act
-                var result = await sut.UpdateRelease(release.Id, new ReleaseUpdateRequest { Label = "Revised" });
+                var result = await sut.UpdateRelease(release.Id, new ReleaseUpdateRequest { Label = newLabel });
 
                 // Assert
                 var viewModel = result.AssertRight();
-                Assert.Equal("Revised", viewModel.Label);
-                Assert.Equal("2024-25-revised", viewModel.Slug);
+                Assert.Equal(newLabel, viewModel.Label);
+                Assert.Equal(expectedSlug, viewModel.Slug);
 
                 _adminEventRaiser.Assert.OnReleaseSlugChangedWasNotRaised();
             }
