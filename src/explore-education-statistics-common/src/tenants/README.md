@@ -194,6 +194,38 @@ both pipelines below.
   `src/explore-education-statistics-frontend/src/instrumentation.ts` logs an error once at startup,
   which reaches App Insights as an exception.
 
+## Search
+
+Release and data set search documents have a `tenant` field, taken from the tenant of their
+publication's theme. The public site's search routes and the Public API's publication list only
+return documents for their environment's brand. For EES, they also return documents with no
+`tenant`, which covers everything indexed before the field was added.
+
+### Reindexing an environment
+
+Reindex an environment the first time the `tenant` field is deployed to it, so that every document
+has a `tenant`, and again whenever a theme's tenant changes in its database.
+
+1. Run the search pipeline (`infrastructure/templates/search/ci`) with "Create/update the Azure AI
+   Search configuration after deployment?" set to "Yes". This adds the `tenant` field to the
+   indexes and deploys the search docs function app.
+   - Azure AI Search will reject a filter on a field that isn't in the index definition, so do
+     this before deploying any app that filters on `tenant`, or search breaks.
+   - Once the field is in the index, search keeps working before the reindex. Existing documents
+     have a null `tenant`, which the EES filter's `tenant eq null` matches.
+2. Run the main application release pipeline, so that the Content API includes `tenant` in the
+   documents it builds.
+3. From an IP address in the environment's maintenance IP ranges, which the search docs function
+   app's firewall allows, `POST` to each of its full reset functions:
+
+   ```
+   POST https://<search docs function app>/api/FullReleaseDocumentsReset
+   POST https://<search docs function app>/api/FullDataSetDocumentsReset
+   ```
+
+   Each removes its documents, queues a refresh for each publication, and runs its indexer as the
+   refreshes complete. The response gives the number of documents removed and publications queued.
+
 ## Production always uses EES
 
 Production must only ever show the EES brand. The app settings Bicep enforces this by using `ees` in
