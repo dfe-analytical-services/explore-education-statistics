@@ -255,7 +255,7 @@ module slot1StorageAccountModule '../../common/components/storage/storage-accoun
 
 // This is the file share for slot 1 to use for its code storage.
 module slot1FileShareModule '../../common/components/storage/fileShare.bicep' = {
-  name: '${slot1StorageAccountName}${functionAppCodeFileShareName}Deploy'
+  name: '${functionAppName}Slot1FileShareDeploy'
   params: {
     storageAccountName: slot1StorageAccountName
     fileShareName: functionAppCodeFileShareName
@@ -295,7 +295,7 @@ module slot2StorageAccountModule '../../common/components/storage/storage-accoun
 
 // This is the file share for slot 2 to use for its code storage.
 module slot2FileShareModule '../../common/components/storage/fileShare.bicep' = {
-  name: '${slot2StorageAccountName}${functionAppCodeFileShareName}Deploy'
+  name: '${functionAppName}Slot2FileShareDeploy'
   params: {
     storageAccountName: slot2StorageAccountName
     fileShareName: functionAppCodeFileShareName

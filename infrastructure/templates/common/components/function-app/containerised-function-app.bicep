@@ -255,7 +255,7 @@ module storageAccountBlobRoleAssignmentModule '../storageAccountRoleAssignment.b
 }
 
 module storageAccountQueueDataContributorRoleAssignmentModule '../storageAccountRoleAssignment.bicep' = if (includeQueueServices) {
-  name: '${deploymentStorageAccountName}QueueDataContributorRoleAssignmentModuleDeploy'
+  name: '${deploymentStorageAccountName}QueueDataContributorRoleModuleDeploy'
   params: {
     principalIds: userAssignedManagedIdentityParams != null
       ? [userAssignedManagedIdentityParams!.principalId]

@@ -1,8 +1,11 @@
 import { staticAverageGreaterThanZero, staticMaxGreaterThanZero, staticTotalGreaterThanZero } from '../alerts/staticAlertConfig.bicep'
 import { fastEvaluation } from '../alerts/evaluation-config.bicep'
 
-@description('Name used to prefix alert and deployment names for the target database.')
-param databaseAlertsPrefix string
+@description('Name used to prefix the names of the alerts for the target database. Unique across SQL Servers.')
+param alertsResourceName string
+
+@description('Name used to prefix the deployment names for the target database. Kept short, as deployment names are limited to 64 characters.')
+param deploymentNamePrefix string
 
 @description('Resource id of the database that these alerts are being applied to. Passed as the id of every alert.')
 param databaseId string
@@ -17,9 +20,9 @@ param deployAlerts bool
 param tagValues object
 
 module cpuPercentAlert '../alerts/staticMetricAlert.bicep' = if (deployAlerts) {
-  name: '${databaseAlertsPrefix}CpuPercentAlertDeploy'
+  name: '${deploymentNamePrefix}CpuPercentAlertDeploy'
   params: {
-    resourceName: databaseAlertsPrefix
+    resourceName: alertsResourceName
     id: databaseId
     resourceMetric: {
       resourceType: 'Microsoft.Sql/servers/databases'
@@ -37,9 +40,9 @@ module cpuPercentAlert '../alerts/staticMetricAlert.bicep' = if (deployAlerts) {
 }
 
 module dataIoPercentAlert '../alerts/staticMetricAlert.bicep' = if (deployAlerts) {
-  name: '${databaseAlertsPrefix}DataIoPercentAlertDeploy'
+  name: '${deploymentNamePrefix}DataIoPercentAlertDeploy'
   params: {
-    resourceName: databaseAlertsPrefix
+    resourceName: alertsResourceName
     id: databaseId
     resourceMetric: {
       resourceType: 'Microsoft.Sql/servers/databases'
@@ -57,9 +60,9 @@ module dataIoPercentAlert '../alerts/staticMetricAlert.bicep' = if (deployAlerts
 }
 
 module failedConnectionsAlert '../alerts/staticMetricAlert.bicep' = if (deployAlerts) {
-  name: '${databaseAlertsPrefix}FailedConnectionsAlertDeploy'
+  name: '${deploymentNamePrefix}FailedConnectionsAlertDeploy'
   params: {
-    resourceName: databaseAlertsPrefix
+    resourceName: alertsResourceName
     id: databaseId
     resourceMetric: {
       resourceType: 'Microsoft.Sql/servers/databases'
@@ -76,9 +79,9 @@ module failedConnectionsAlert '../alerts/staticMetricAlert.bicep' = if (deployAl
 }
 
 module deadlockAlert '../alerts/staticMetricAlert.bicep' = if (deployAlerts) {
-  name: '${databaseAlertsPrefix}DeadlockAlertDeploy'
+  name: '${deploymentNamePrefix}DeadlockAlertDeploy'
   params: {
-    resourceName: databaseAlertsPrefix
+    resourceName: alertsResourceName
     id: databaseId
     resourceMetric: {
       resourceType: 'Microsoft.Sql/servers/databases'
@@ -95,9 +98,9 @@ module deadlockAlert '../alerts/staticMetricAlert.bicep' = if (deployAlerts) {
 }
 
 module dataSpaceUsedPercentAlert '../alerts/staticMetricAlert.bicep' = if (deployAlerts) {
-  name: '${databaseAlertsPrefix}DataSpaceUsedPercentAlertDeploy'
+  name: '${deploymentNamePrefix}DataSpaceUsedPercentAlertDeploy'
   params: {
-    resourceName: databaseAlertsPrefix
+    resourceName: alertsResourceName
     id: databaseId
     resourceMetric: {
       resourceType: 'Microsoft.Sql/servers/databases'
@@ -115,9 +118,9 @@ module dataSpaceUsedPercentAlert '../alerts/staticMetricAlert.bicep' = if (deplo
 }
 
 module dataSpaceUsedPercentUrgentAlert '../alerts/staticMetricAlert.bicep' = if (deployAlerts) {
-  name: '${databaseAlertsPrefix}DataSpaceUrgentAlertDeploy'
+  name: '${deploymentNamePrefix}DataSpaceUrgentAlertDeploy'
   params: {
-    resourceName: databaseAlertsPrefix
+    resourceName: alertsResourceName
     id: databaseId
     resourceMetric: {
       resourceType: 'Microsoft.Sql/servers/databases'
@@ -136,9 +139,9 @@ module dataSpaceUsedPercentUrgentAlert '../alerts/staticMetricAlert.bicep' = if 
 }
 
 module blockedByFirewallAlert '../alerts/staticMetricAlert.bicep' = if (deployAlerts) {
-  name: '${databaseAlertsPrefix}BlockedByFirewallAlertDeploy'
+  name: '${deploymentNamePrefix}BlockedByFirewallAlertDeploy'
   params: {
-    resourceName: databaseAlertsPrefix
+    resourceName: alertsResourceName
     id: databaseId
     resourceMetric: {
       resourceType: 'Microsoft.Sql/servers/databases'

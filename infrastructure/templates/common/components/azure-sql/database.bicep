@@ -41,8 +41,11 @@ var geoReplicaDatabaseProperties = {
   secondaryType: 'Geo'
 }
 
-// Server and database names are combined to keep alert and deployment names unique across SQL Servers.
+// Server and database names are combined to keep alert names unique across SQL Servers.
 var alertsResourceName = '${sqlServerName}-${resourceName}'
+
+// Deployment names are limited to 64 characters, so we need to shorten our Bicep module deployment name prefixes.
+var deploymentNamePrefix = extendedConfig.type == 'georeplica' ? '${resourceName}Replica' : resourceName
 
 var databaseDiagnosticsLogsAndMetrics = {
   logs: [
@@ -86,7 +89,7 @@ resource database 'Microsoft.Sql/servers/databases@2025-01-01' = {
 
 // Backup, auditing and encryption settings are inherited from the primary database by geo-replicas.
 module primaryDatabaseSettingsModule 'primary-database-settings.bicep' = if (extendedConfig.type != 'georeplica') {
-  name: '${sqlServerName}-${resourceName}PrimarySettingsDeploy'
+  name: '${deploymentNamePrefix}PrimarySettingsDeploy'
   params: {
     sqlServerName: sqlServerName
     databaseName: database.name
@@ -114,9 +117,10 @@ resource databaseDiagnostics 'Microsoft.Insights/diagnosticSettings@2021-05-01-p
 }
 
 module databaseAlertsModule 'database-alerts.bicep' = {
-  name: '${alertsResourceName}AlertsDeploy'
+  name: '${deploymentNamePrefix}AlertsDeploy'
   params: {
-    databaseAlertsPrefix: alertsResourceName
+    alertsResourceName: alertsResourceName
+    deploymentNamePrefix: deploymentNamePrefix
     databaseId: database.id
     alertsGroupName: alertsGroupName
     deployAlerts: deployAlerts
