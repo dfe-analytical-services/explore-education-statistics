@@ -9,13 +9,16 @@ In the code, a brand is called a **tenant**.
 
 ## Where things live
 
-| What                                                                        | Where                                                                    |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| The `Tenant` type and the `TenantKey` union                                 | `types.ts`                                                               |
-| One file per brand, e.g. `eesTenant.ts`, `egsTenant.ts`                     | this folder                                                              |
-| The `tenants` lookup, `defaultTenantKey`, `isTenantKey()` and `getTenant()` | `index.ts`                                                               |
-| `TenantContextProvider` and `useTenant()`                                   | `src/explore-education-statistics-common/src/contexts/TenantContext.tsx` |
-| Test brands: `testTenant`, `minimalTestTenant` and `fullTestTenant`         | `src/explore-education-statistics-common/test/testTenant.ts`             |
+| What                                                                                                                           | Where                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| The `Tenant` type and the `TenantKey` union                                                                                    | `types.ts`                                                                                        |
+| One file per brand, e.g. `eesTenant.ts`, `egsTenant.ts`                                                                        | this folder                                                                                       |
+| The `tenants` lookup, `defaultTenantKey`, `isTenantKey()` and `getTenant()`                                                    | `index.ts`                                                                                        |
+| `TenantContextProvider` and `useTenant()`                                                                                      | `src/explore-education-statistics-common/src/contexts/TenantContext.tsx`                          |
+| Test brands: `testTenant`, `minimalTestTenant` and `fullTestTenant`                                                            | `src/explore-education-statistics-common/test/testTenant.ts`                                      |
+| The .NET apps' tenant setting, `TenantOptions`, `AddTenantOptions()`, and `TenantUtils.Matches()` for filtering cached content | `Options/`, `Extensions/` and `Utils/` in `src/GovUk.Education.ExploreEducationStatistics.Common` |
+| The `Tenant` column on themes and glossary entries                                                                             | `Theme` and `GlossaryEntry` in `src/GovUk.Education.ExploreEducationStatistics.Content.Model`     |
+| The Bicep `TenantKey` type and `validatedTenant()` function                                                                    | `infrastructure/templates/common/types.bicep` and `functions.bicep`                               |
 
 EES is the default brand.
 
@@ -26,7 +29,13 @@ EES is the default brand.
   `TenantContextProvider`.
 - **In the public frontend outside React**, e.g. metadata builders, use `getCurrentTenant()` from
   `src/explore-education-statistics-frontend/src/utils/getCurrentTenant.ts`.
-- **Admin** always uses the EES brand for now. Its `App.tsx` passes `eesTenant` to the provider.
+- **Admin** gets the key from the Admin API's `/api/config`, and the `TenantProvider` in its
+  `App.tsx` provides the matching brand. Its error page, shown when Admin can't load, always uses
+  EES.
+- **In the .NET apps**, inject `IOptions<TenantOptions>` and use its `Key`. Themes and glossary
+  entries have a `Tenant` column, `ees` by default. Admin, the Content API and the Public API's
+  publication list filter on it, so that an environment only shows its own tenant's content. New
+  themes created in Admin take the environment's key.
 
 Never hard-code brand text such as the service name, the organisation's name or contact
 details. Read them from the tenant instead.
@@ -119,9 +128,10 @@ specifically from Admin.
 2. Add `<key>Tenant.ts` to this folder, typed with `as const satisfies Tenant`, so that a missing
    or unknown field fails type-checking.
 3. Register it in `tenants` in `index.ts`.
-4. Add the key to the `@allowed` list of the `tenant` parameter in each app's app settings Bicep
-   file under `infrastructure/templates/main-app-release/appsettings/`. At the moment only the
-   public site has one: `public-site/public-site-appsettings.bicep`.
+4. Add the key to the `TenantKey` type in `infrastructure/templates/common/types.bicep`. Every
+   Bicep file that takes a `tenant` uses that type, so deployments accept the new key.
+
+The .NET apps don't keep a list of keys, so they need no change.
 
 The existing tests in `__tests__/index.test.ts` cover every brand in `tenants` automatically.
 
@@ -153,13 +163,38 @@ hard-coded:
 
 ### Locally
 
-The public frontend reads the brand key from the `TENANT` environment variable, which is `ees` in
-`src/explore-education-statistics-frontend/.env`. To run as another brand, set it in `.env.local`
-and restart the frontend:
+Everything runs as EES unless you change it. To run as another brand, set its key in each app you
+run, then restart them. Keep them all on the same key.
 
+- **Public frontend:** reads the `TENANT` environment variable, which is `ees` in
+  `src/explore-education-statistics-frontend/.env`. Override it in `.env.local`:
+
+  ```
+  TENANT=egs
+  ```
+
+- **Admin, the Content API and the Public API:** read `Tenant:Key`, which is `ees` if it isn't set.
+  Override it in an `appsettings.Local.json` beside the project's `appsettings.json`, which git
+  ignores:
+
+  ```json
+  {
+    "Tenant": {
+      "Key": "egs"
+    }
+  }
+  ```
+
+  Setting the environment variable `Tenant__Key=egs` works too.
+
+Local data all belongs to EES, so apps running as EGS show no themes or data sets. To see some, move
+a theme across in the content database, and move it back when you're done:
+
+```sql
+UPDATE dbo.Themes SET Tenant = 'egs' WHERE Title = '<theme title>';
 ```
-TENANT=egs
-```
+
+Then rebuild the cached trees, as described in [Cached trees and glossary](#cached-trees-and-glossary).
 
 ### Deployed environments
 
@@ -171,9 +206,10 @@ both pipelines below.
 1. The main application release pipeline reads a `tenant` variable for each environment. The
    environment's "Common - <env>" variable group holds it. If it doesn't, the default of `ees`
    in `infrastructure/templates/main-app-release/ci/stages/deploy.yml` applies.
-2. The public site's deploy job passes it to the `tenant` parameter of
-   `public-site-appsettings.bicep`.
-3. The Bicep sets it as the public site's `TENANT` app setting.
+2. The public site's, Admin's and the Content API's deploy jobs pass it to the `tenant` parameter of
+   their app settings Bicep files under `infrastructure/templates/main-app-release/appsettings/`.
+3. The Bicep sets it as the public site's `TENANT` app setting, and as Admin's and the Content
+   API's `Tenant__Key`.
 
 ### Public API pipeline
 
@@ -186,13 +222,48 @@ both pipelines below.
 
 ### Unknown brand keys
 
-- **In a deployment**, a key that isn't in the Bicep `@allowed` list fails the deploy at template
+- **In a deployment**, a key that isn't in the Bicep `TenantKey` type fails the deploy at template
   validation, before any app settings change. A blank `tenant` in a variable group fails the same
   way.
 - **If `TENANT` is set some other way**, e.g. edited by hand in the app settings or mistyped in
   `.env.local`, the public site still starts and shows the EES brand.
   `src/explore-education-statistics-frontend/src/instrumentation.ts` logs an error once at startup,
   which reaches App Insights as an exception.
+- **Admin** shows the EES brand for a key it doesn't know, and logs an error in the browser
+  console.
+- **The .NET apps** don't check the key. A missing or blank `Tenant:Key` means `ees`, and any other
+  value is used as it is.
+
+## Cached trees and glossary
+
+The publication tree (used by the table tool and the data catalogue), the methodology tree and the
+glossary are cached as blobs. Each one holds every tenant's content and records the tenant of each
+theme or glossary entry. The Content API filters them to its own tenant when it reads the cache.
+Anything cached before tenants were added has no tenant, and counts as EES.
+
+Publishing rebuilds the trees, but changing a theme's `Tenant` doesn't. Nothing rebuilds the
+glossary automatically. After changing a theme's or glossary entry's `Tenant`, adding glossary
+entries, or first deploying tenant support to an environment, rebuild the caches with Admin's BAU
+cache endpoints, as a BAU user:
+
+```
+PUT /api/bau/public-cache/trees
+
+{ "cacheEntries": ["MethodologyTree", "PublicationTree"] }
+```
+
+```
+PUT /api/bau/public-cache/glossary
+```
+
+Until then, the caches use the tenants from when they were built. Straight after the first deploy,
+that means an environment running as anything other than EES shows no themes in either tree and no
+glossary entries.
+
+A single glossary entry, `GET /api/glossary-entries/{slug}`, is read from the database, so it never
+needs a cache rebuild. Admin and the Content API both look entries up by slug and tenant, so each
+brand can use the same slug. Nothing in the database enforces unique slugs, though, so don't give
+two of one brand's entries the same slug: looking that slug up fails.
 
 ## Search
 
@@ -228,9 +299,13 @@ has a `tenant`, and again whenever a theme's tenant changes in its database.
 
 ## Production always uses EES
 
-Production must only ever show the EES brand. The app settings Bicep enforces this by using `ees` in
-Production, ignoring whatever `tenant` is set to:
+Production must only ever show the EES brand. The Bicep files enforce this with the shared
+`validatedTenant()` function in `infrastructure/templates/common/functions.bicep`, which uses `ees`
+in Production, ignoring whatever `tenant` is set to:
 
 ```bicep
-var validatedTenant = environmentName == 'Production' ? 'ees' : tenant
+func validatedTenant(environmentName string, tenant TenantKey) TenantKey =>
+  environmentName == 'Production' ? 'ees' : tenant
 ```
+
+Each app's Bicep sets `validatedTenant(environmentName, tenant)` as its tenant app setting.
