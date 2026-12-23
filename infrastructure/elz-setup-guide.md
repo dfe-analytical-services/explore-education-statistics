@@ -84,6 +84,21 @@ traffic is routed through the hub network, and whether policy requires NSGs or p
 
 The other infrastructure pipelines will be imported the same way. Add them here as we do them.
 
+### Turn off the pipelines' automatic triggers
+
+While we set up the ELZ environments by hand, changes pushed to the repo or raised as pull requests mustn't start runs
+in the ELZ. So for every pipeline you import:
+
+1. Open the pipeline and select **Edit**, then the **⋮** (more actions) menu, then **Triggers**.
+2. On the **Continuous integration** tab, tick **Override the YAML continuous integration trigger from here** and
+   choose **Disable continuous integration**.
+3. On the **Pull request validation** tab, tick **Override the YAML pull request trigger from here** and choose
+   **Disable pull request validation**.
+4. Select **Save**.
+
+We'll turn the triggers back on once all the infrastructure is set up ([action 29 in the ELZ
+plan](azure-resource-update-plan-for-elz.md#2-actions)).
+
 ### Let the pipelines use the service connections
 
 In a new Azure DevOps project, a pipeline can't use a service connection until it's been given permission to.

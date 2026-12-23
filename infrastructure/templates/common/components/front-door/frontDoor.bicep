@@ -141,7 +141,8 @@ module certificateModule 'byoCertificate.bicep' = if (deployCustomDomain && cert
   name: 'certificateModuleDeploy'
   params: {
     keyVaultName: keyVaultName
-    frontDoorName: frontDoorProfileName
+    // Referring to the profile, rather than passing its name as a plain string, makes this wait for it to be created.
+    frontDoorName: frontDoor.name
     siteHostName: siteHostName
     certificateName: certificateName!
   }

@@ -199,4 +199,7 @@ resource doNotServeCachedContentForNextJsPrefetchesRule 'Microsoft.Cdn/profiles/
     ]
     matchProcessingBehavior: 'Continue'
   }
+  dependsOn: [
+    frontDoorModule
+  ]
 }
