@@ -22,6 +22,15 @@ variables:
   # legacy Windows ones.
   - name: AppServicePublishArguments
     value: $[ iif(eq(variables['elz'], 'true'), '--self-contained false -r linux-x64', '--self-contained true -r win-x64') ]
+  # Legacy builds run on our self-hosted scale set agent pools. The ELZ instance doesn't use scale sets, so its builds
+  # run on Microsoft-hosted agents, like the infrastructure pipelines. Legacy leaves the VM image empty, as its pools
+  # choose their own.
+  - name: LargeAgentPool
+    value: $[ iif(eq(variables['elz'], 'true'), 'Azure Pipelines', 'ees-ubuntu2604-large-v2') ]
+  - name: XLargeAgentPool
+    value: $[ iif(eq(variables['elz'], 'true'), 'Azure Pipelines', 'ees-ubuntu2604-xlarge-v2') ]
+  - name: AgentVmImage
+    value: $[ iif(eq(variables['elz'], 'true'), 'ubuntu-latest', '') ]
   - name: BuildConfiguration
     value: Release
   - name: IsBranchDeployable
@@ -68,7 +77,9 @@ pr:
 
 jobs:
   - job: BackendVerify
-    pool: ees-ubuntu2604-large-v2
+    pool:
+      name: $(LargeAgentPool)
+      vmImage: $(AgentVmImage)
     workspace:
       clean: all
     steps:
@@ -120,7 +131,9 @@ jobs:
 
   - ${{ if eq(parameters.IncludeTests, true) }}:
       - job: BackendTest
-        pool: ees-ubuntu2604-xlarge-v2
+        pool:
+          name: $(XLargeAgentPool)
+          vmImage: $(AgentVmImage)
         workspace:
           clean: all
         steps:
@@ -302,7 +315,9 @@ jobs:
           targetPath: $(Build.ArtifactStagingDirectory)/processor
 
   - job: Admin
-    pool: ees-ubuntu2604-xlarge-v2
+    pool:
+      name: $(XLargeAgentPool)
+      vmImage: $(AgentVmImage)
     workspace:
       clean: all
     steps:
@@ -385,7 +400,9 @@ jobs:
           targetPath: $(Build.ArtifactStagingDirectory)/admin
 
   - job: Frontend
-    pool: ees-ubuntu2604-xlarge-v2
+    pool:
+      name: $(XLargeAgentPool)
+      vmImage: $(AgentVmImage)
     workspace:
       clean: all
     steps:

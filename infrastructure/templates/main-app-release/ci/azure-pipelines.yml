@@ -51,6 +51,13 @@ variables:
     value: $[eq(variables['Build.SourceBranch'], 'refs/heads/master')]
   - name: vmImageName
     value: ubuntu-latest
+  # Legacy runs the Robot UI tests on our self-hosted scale set agent pool. The ELZ instance doesn't use scale sets, so
+  # they run on Microsoft-hosted agents like the rest of this pipeline. Legacy leaves the VM image empty, as its pool
+  # chooses its own.
+  - name: robotTestsAgentPool
+    value: $[ iif(eq(variables['elz'], 'true'), 'Azure Pipelines', 'ees-ubuntu2604-large-v2') ]
+  - name: robotTestsVmImage
+    value: $[ iif(eq(variables['elz'], 'true'), 'ubuntu-latest', '') ]
 
 stages:
   - template: stages/deploy.yml

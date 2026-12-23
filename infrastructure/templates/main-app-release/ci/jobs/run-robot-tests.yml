@@ -16,7 +16,9 @@ jobs:
     continueOnError: true
     timeoutInMinutes: 160
     cancelTimeoutInMinutes: 10
-    pool: ees-ubuntu2604-large-v2
+    pool:
+      name: $(robotTestsAgentPool)
+      vmImage: $(robotTestsVmImage)
     workspace:
       clean: all
     steps:
@@ -34,9 +36,10 @@ jobs:
           Contents: .env.${{ parameters.testEnvironment }}
           TargetFolder: tests/robot-tests
 
-      # TODO EES-7502 - add Azure CLI support to the "ees-ubuntu2604-large-v2" runners and use "get-resource-names.yml"
-      # instead. Until then, this builds the Key Vault and secret names the same way as resource-names.bicep, using the
-      # "elz" flag from the environment's variable group to choose between the legacy and ELZ naming conventions.
+      # TODO EES-7502 - add Azure CLI support to the legacy "ees-ubuntu2604-large-v2" runners (the ELZ's
+      # Microsoft-hosted agents already have it) and use "get-resource-names.yml" instead. Until then, this builds the
+      # Key Vault and secret names the same way as resource-names.bicep, using the "elz" flag from the environment's
+      # variable group to choose between the legacy and ELZ naming conventions.
       - task: Bash@3
         displayName: Get Key Vault and secret names
         env:

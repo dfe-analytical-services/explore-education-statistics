@@ -133,7 +133,15 @@ DfE has created `Common - Dev` and `Common - Test` so far. `Common - Pre-Prod` a
 ### EES - Build
 
 The build pipeline (`azure-pipelines-main.yml`) uses the `EES - Build` group. For the ELZ, set `elz` to `true` in it, so
-that the .NET apps are built for Linux, which is what the ELZ App Services run on.
+that:
+
+- the .NET apps are built for Linux, which is what the ELZ App Services run on
+- the jobs that use our self-hosted scale set agent pools in legacy run on Microsoft-hosted agents instead, as the ELZ
+  doesn't use scale sets
+
+The Main infrastructure release pipeline does the same for its Robot UI tests job, using `elz` from `Common`.
+
+The ELZ's Azure DevOps project needs enough Microsoft-hosted parallel jobs for the build's jobs to run at the same time.
 
 ### Public API Infrastructure
 
