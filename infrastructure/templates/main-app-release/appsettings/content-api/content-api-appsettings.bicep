@@ -1,5 +1,6 @@
 import { getResourceNamesForEnvironment } from '../../../common/resource-names.bicep'
-import { keylessStorageConnectionString, secretRefsFromSecrets } from '../../../common/functions.bicep'
+import { keylessStorageConnectionString, secretRefsFromSecrets, validatedTenant } from '../../../common/functions.bicep'
+import { TenantKey } from '../../../common/types.bicep'
 
 @description('Identifier for resources in this environment, used as a prefix for all resources e.g. s101d01. Supplied by the pipeline from the environment\'s variable group ("subscription").')
 param environmentIdentifier string = ''
@@ -22,6 +23,9 @@ param enableSwagger bool = false
 
 @description('Whether analytics is enabled.')
 param analyticsEnabled bool = true
+
+@description('The tenant (brand) key for the Content API e.g. "ees". Supplied by the pipeline from the environment\'s variable group ("tenant"). Production must always use "ees"!')
+param tenant TenantKey = 'ees'
 
 @description('''
 A deploy timestamp as an appsettings that is exposed via the health endpoint and allows us to determine
@@ -86,4 +90,5 @@ output appSettings object = {
   DataProtection__KeyVaultKeyUri: dataProtectionKeyUri
   DataProtection__KeyVaultUri: keyVaultUri
   Deploy__DeployedAt: deployedAt
+  Tenant__Key: validatedTenant(environmentName, tenant)
 }

@@ -1,3 +1,5 @@
+import { TenantKey } from 'types.bicep'
+
 @export()
 @description('Returns a percentage of a number.')
 func percentage(number int, percent int) int => int((number * percent) / 100)
@@ -52,3 +54,8 @@ func keyVaultRefFromVersionedUri(secretUriWithVersion string) string =>
 @description('Builds a map of secret names to secret versioned URIs')
 func secretRefsFromSecrets(secrets object[]) object =>
   toObject(secrets, s => last(split(s.id, '/')), s => keyVaultRefFromVersionedUri(s.properties.secretUriWithVersion))
+
+@export()
+@description('The tenant (brand) to deploy. Production must only ever use "ees", so any other tenant is ignored there.')
+func validatedTenant(environmentName string, tenant TenantKey) TenantKey =>
+  environmentName == 'Production' ? 'ees' : tenant
