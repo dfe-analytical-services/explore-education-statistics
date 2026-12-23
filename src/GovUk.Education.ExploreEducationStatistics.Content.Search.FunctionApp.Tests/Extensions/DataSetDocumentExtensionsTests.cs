@@ -32,6 +32,7 @@ public abstract class DataSetDocumentExtensionsTests
                   "content": "This is a data set summary.",
                   "themeId": "498e449b-d093-43dc-959c-bc3a2c23fdfb",
                   "themeTitle": "Theme Title",
+                  "tenant": "ees",
                   "publicationId": "8db69a42-ef47-441b-bed5-5e91d012194f",
                   "publicationTitle": "Publication Title",
                   "publicationSlug": "publication-slug",

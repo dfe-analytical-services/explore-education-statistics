@@ -25,6 +25,8 @@ public partial record ReleaseDocument
 
     public required string ThemeTitle { get; init; }
 
+    public required string Tenant { get; init; }
+
     public required string ReleaseType { get; init; }
 
     public required int TypeBoost { get; init; }

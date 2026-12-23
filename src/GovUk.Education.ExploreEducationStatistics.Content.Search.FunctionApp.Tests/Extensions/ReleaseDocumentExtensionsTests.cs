@@ -19,6 +19,7 @@ public class ReleaseDocumentExtensionsTests
             PublicationTitle = "Publication Title",
             ThemeId = new Guid("4625ca38-68aa-4d73-a1f9-2aab732aecc2"),
             ThemeTitle = "Theme Title",
+            Tenant = "egs",
             Summary = "This is a summary.",
             ReleaseType = "Official Statistics",
             TypeBoost = 10,
@@ -40,7 +41,7 @@ public class ReleaseDocumentExtensionsTests
         var actual = releaseDocument.BuildMetadata();
 
         // ASSERT
-        Assert.Equal(14, actual.Keys.Count);
+        Assert.Equal(15, actual.Keys.Count);
         AssertAll([
             AssertMetadata(ReleaseDocumentAzureBlobMetadataKeys.ReleaseId, "76640d46-3f02-4b08-a4d9-c1fbf1bdd502"),
             AssertMetadata(
@@ -50,6 +51,7 @@ public class ReleaseDocumentExtensionsTests
             AssertMetadata(ReleaseDocumentAzureBlobMetadataKeys.PublicationId, "caf751b8-5f8c-4526-8b5f-7fd28199866b"),
             AssertMetadata(ReleaseDocumentAzureBlobMetadataKeys.ThemeId, "4625ca38-68aa-4d73-a1f9-2aab732aecc2"),
             AssertMetadata(ReleaseDocumentAzureBlobMetadataKeys.Published, "2025-02-21T18:24:01Z"),
+            AssertMetadata(ReleaseDocumentAzureBlobMetadataKeys.Tenant, "egs"),
             AssertMetadata(ReleaseDocumentAzureBlobMetadataKeys.ReleaseType, "Official Statistics"),
             AssertMetadata(ReleaseDocumentAzureBlobMetadataKeys.TypeBoost, "10"),
             AssertEncodedMetadata(ReleaseDocumentAzureBlobMetadataKeys.PublicationSlug, "publication-slug"),
