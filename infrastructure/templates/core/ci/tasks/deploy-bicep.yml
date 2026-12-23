@@ -27,6 +27,8 @@ parameters:
     type: string
   - name: deployRecoveryServicesVault
     type: string
+  - name: deployBackupVaultResourceGroupReaderRole
+    type: string
   - name: deployAlerts
     type: string
 
@@ -62,5 +64,6 @@ steps:
               deployDataFactory=${{ parameters.deployDataFactory }} \
               deployContainerRegistry=${{ parameters.deployContainerRegistry }} \
               deployRecoveryServicesVault=${{ parameters.deployRecoveryServicesVault }} \
+              deployBackupVaultResourceGroupReaderRole=${{ parameters.deployBackupVaultResourceGroupReaderRole }} \
               deployAlerts=${{ parameters.deployAlerts }} \
               resourceTags='$(resourceTags)'

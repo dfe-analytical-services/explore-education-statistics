@@ -292,7 +292,7 @@ Access Administrator role. Ask your platform team to allow the roles below, at t
 | Search Service Contributor | `7ca78c08-252a-4471-8644-bb5ff32d4ba0` | Search service | The Search Docs Function App |
 | EventGrid Data Sender | `d5a91429-5739-47e2-a06b-3470a27159e7` | Event Grid topics | Admin and Publisher |
 | CDN Profile Contributor | `ec156ff8-a8d1-4d15-830c-5b80698ca432` | Front Door endpoint | Publisher, to purge the Front Door cache |
-| Reader | `acdd72a7-3385-48ef-bd42-f606fba81ae7` | Resource group | The Backup Vault |
+| Reader | `acdd72a7-3385-48ef-bd42-f606fba81ae7` | Resource group | The Backup Vault. Only when the Core pipeline's "Does the Backup Vault's Reader role on the resource group need creating?" option is Yes |
 | PostgreSQL Flexible Server Long Term Retention Backup Role | `c088a766-074b-43ba-90d4-1fb21feae531` | PostgreSQL Flexible Server | The Backup Vault |
 
 AcrPull (`7f951dda-4ed3-4680-a7ca-43fe172d538d`) on the Container Registry, for the Public API Container App's identity,

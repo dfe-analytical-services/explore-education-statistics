@@ -59,8 +59,8 @@ param backupVaultCrossRegionRestore bool = true
 @description('Provides access to resources for specific IP address ranges used for service maintenance.')
 param maintenanceIpRanges IpRange[] = []
 
-@description('Whether or not to create role assignments necessary for performing certain backup actions.')
-param deployBackupVaultReaderRoleAssignment bool = true
+@description('Whether to give the Backup Vault the Reader role on this resource group, which it needs to back up the storage accounts and PostgreSQL server in it.')
+param deployBackupVaultResourceGroupReaderRole bool = false
 
 @description('Whether to deploy only the Key Vault, ignoring every other deploy setting. Used when setting up a new environment, so that the secrets the rest of this template needs can be added to the Key Vault before deploying everything else.')
 param deployKeyVaultOnly bool = false
@@ -225,7 +225,7 @@ module backupsModule 'application/backups/backups.bicep' = if (!deployKeyVaultOn
   params: {
     location: location
     backupsNames: resourceNames.backups
-    deployBackupVaultReaderRoleAssignment: deployBackupVaultReaderRoleAssignment
+    deployBackupVaultResourceGroupReaderRole: deployBackupVaultResourceGroupReaderRole
     deployRecoveryServicesVault: deployRecoveryServicesVault
     recoveryServicesVaultImmutable: recoveryServicesVaultImmutable
     vaultedFileShareBackups: vaultedFileShareBackups

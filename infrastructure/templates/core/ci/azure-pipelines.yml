@@ -70,6 +70,13 @@ parameters:
       - Yes
       - No
     default: No
+  - name: deployBackupVaultResourceGroupReaderRole
+    displayName: Does the Backup Vault's Reader role on the resource group need creating?
+    type: string
+    values:
+      - Yes
+      - No
+    default: No
   - name: deployAlerts
     displayName: Do the Azure Monitor alerts need creating or updating?
     type: string
@@ -117,6 +124,8 @@ variables:
     value: ${{ iif(eq(parameters.deployContainerRegistry, 'Yes'), true, false) }}
   - name: deployRecoveryServicesVault
     value: ${{ iif(eq(parameters.deployRecoveryServicesVault, 'Yes'), true, false) }}
+  - name: deployBackupVaultResourceGroupReaderRole
+    value: ${{ iif(eq(parameters.deployBackupVaultResourceGroupReaderRole, 'Yes'), true, false) }}
   - name: deployAlerts
     value: ${{ iif(eq(parameters.deployAlerts, 'Yes'), true, false) }}
 
