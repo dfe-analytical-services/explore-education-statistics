@@ -106,4 +106,5 @@ export interface Tenant {
   headOfProfession?: TenantHeadOfProfession;
   freedomOfInformationUrl?: string;
   officialStatisticsStandardsUrl?: string;
+  leadPublishingOrganisationTitle?: string;
 }

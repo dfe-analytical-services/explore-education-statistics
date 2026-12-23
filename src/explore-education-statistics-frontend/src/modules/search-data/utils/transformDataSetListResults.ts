@@ -1,6 +1,7 @@
 /* eslint-disable no-restricted-syntax */
 import { SearchIterator } from '@azure/search-documents';
 import sortPublishingOrganisationTitles from '@frontend/modules/search-data/utils/sortPublishingOrganisationTitles';
+import getCurrentTenant from '@frontend/utils/getCurrentTenant';
 import { AzureDataSetIndexItem } from '@frontend/services/azureDataSetService';
 import { DataSetFileSummary } from '@frontend/services/dataSetFileService';
 
@@ -88,6 +89,7 @@ export default async function transformDataSetListResults(
       },
       publishingOrganisationTitles: sortPublishingOrganisationTitles(
         publishingOrganisationTitles,
+        getCurrentTenant().leadPublishingOrganisationTitle,
       ),
       release: {
         id: releaseId,

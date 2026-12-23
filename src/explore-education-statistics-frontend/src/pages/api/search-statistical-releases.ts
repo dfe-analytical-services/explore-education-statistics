@@ -13,6 +13,7 @@ import { initialiseAzurePublicationsSearchClient } from '@frontend/modules/api/s
 import withTenantFilter from '@frontend/modules/api/search/withTenantFilter';
 import { ErrorBody } from '@frontend/modules/api/types/error';
 import sortPublishingOrganisationTitles from '@frontend/modules/search-data/utils/sortPublishingOrganisationTitles';
+import getCurrentTenant from '@frontend/utils/getCurrentTenant';
 import {
   AzurePublicationListRequest,
   AzurePublicationSearchResult,
@@ -121,6 +122,7 @@ export default withMethods({
           published: published.toString(),
           publishingOrganisationTitles: sortPublishingOrganisationTitles(
             publishingOrganisationTitles,
+            getCurrentTenant().leadPublishingOrganisationTitle,
           ),
           id,
           rank: result.score,

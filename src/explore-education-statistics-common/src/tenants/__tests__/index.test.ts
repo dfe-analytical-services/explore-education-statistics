@@ -20,6 +20,7 @@ const publicTenantFields: (keyof Tenant)[] = [
   'headOfProfession',
   'freedomOfInformationUrl',
   'officialStatisticsStandardsUrl',
+  'leadPublishingOrganisationTitle',
 ];
 
 describe('tenants', () => {

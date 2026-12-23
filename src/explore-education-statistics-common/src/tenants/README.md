@@ -111,6 +111,7 @@ showing placeholder text:
 - `headOfProfession`
 - `freedomOfInformationUrl`
 - `officialStatisticsStandardsUrl`
+- `leadPublishingOrganisationTitle`
 
 ## Brands are public
 
