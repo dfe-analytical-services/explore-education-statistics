@@ -82,5 +82,6 @@ public class GlossaryUtilsTests
         Assert.Equal(glossaryEntry.Title, viewModel.Title);
         Assert.Equal(glossaryEntry.Slug, viewModel.Slug);
         Assert.Equal(glossaryEntry.Body, viewModel.Body);
+        Assert.Equal(glossaryEntry.Tenant, viewModel.Tenant);
     }
 }
