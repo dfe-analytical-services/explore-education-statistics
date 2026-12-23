@@ -18,4 +18,6 @@ public record ConfigViewModel
     public required OpenIdConnectSpaClientOptions Oidc { get; init; }
 
     public required bool EnableReleaseRollover { get; init; }
+
+    public required string Tenant { get; init; }
 }

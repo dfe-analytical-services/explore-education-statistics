@@ -20,6 +20,7 @@ export interface Config {
   readonly publicApiUrl: string;
   readonly publicApiDocsUrl: string;
   readonly enableReleaseRollover: boolean;
+  readonly tenant: string;
 }
 
 let config: Config;

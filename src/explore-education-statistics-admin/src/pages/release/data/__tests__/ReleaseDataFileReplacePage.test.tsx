@@ -695,6 +695,7 @@ describe('ReleaseDataFileReplacePage', () => {
       publicApiUrl: 'http://public-api',
       publicApiDocsUrl: 'http://public-api-docs',
       enableReleaseRollover: false,
+      tenant: 'ees',
       permittedEmbedUrlDomains: [
         'https://department-for-education.shinyapps.io',
       ],

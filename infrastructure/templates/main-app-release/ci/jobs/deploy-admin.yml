@@ -40,6 +40,7 @@ jobs:
                 templateFile: $(templateFile)
                 paramFile: $(paramFile)
                 bicepConfigDeployName: $(bicepConfigDeployName)
+                additionalParameters: tenant=$(tenant)
 
             # Database migrations run as part of Admin's startup, so by the time the staging
             # slot (or main slot, on the direct path) reports healthy here, they've already
