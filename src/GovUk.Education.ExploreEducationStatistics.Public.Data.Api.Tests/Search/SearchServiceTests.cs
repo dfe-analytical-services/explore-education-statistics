@@ -1,6 +1,7 @@
 ﻿using Azure;
 using Azure.Search.Documents;
 using Azure.Search.Documents.Models;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Services.Search;
@@ -12,6 +13,9 @@ namespace GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Tests.Searc
 
 public abstract class SearchServiceTests
 {
+    private const string DefaultTenantFilter = "(tenant eq 'ees' or tenant eq null)";
+    private const string NonDefaultTenantFilter = "tenant eq 'egs'";
+
     public class SearchPublicationsTests : SearchServiceTests
     {
         [Theory]
@@ -133,7 +137,8 @@ public abstract class SearchServiceTests
 
             var expectedSearchOptions = new SearchOptions
             {
-                Filter = $"search.in(publicationId, '{publicationIds[0]},{publicationIds[1]}', ',')",
+                Filter =
+                    $"(search.in(publicationId, '{publicationIds[0]},{publicationIds[1]}', ',')) and {DefaultTenantFilter}",
                 IncludeTotalCount = true,
                 QueryType = SearchQueryType.Semantic,
                 ScoringProfile = "scoring-profile-1",
@@ -266,7 +271,7 @@ public abstract class SearchServiceTests
             // Verify that the method is called with the expected filter option
             // Expect the filter to be present, and correctly formed for an empty list of publication IDs.
             // Omitting the filter would return all publications, including those unrelated to Public API data sets.
-            const string expectedFilterOption = "search.in(publicationId, '', ',')";
+            const string expectedFilterOption = $"(search.in(publicationId, '', ',')) and {DefaultTenantFilter}";
             searchClient
                 .Setup(client =>
                     client.SearchAsync<PublicationSearchResult>(
@@ -289,6 +294,65 @@ public abstract class SearchServiceTests
                 page: page,
                 pageSize: pageSize,
                 publicationIds: publicationIds
+            );
+
+            // Assert
+            outcome.AssertRight();
+            MockUtils.VerifyAllMocks(searchClientFactory, searchClient);
+        }
+
+        [Theory]
+        [InlineData(TenantOptions.DefaultKey, null, DefaultTenantFilter)]
+        [InlineData(TenantOptions.DefaultKey, "pupil absence", DefaultTenantFilter)]
+        [InlineData("egs", null, NonDefaultTenantFilter)]
+        [InlineData("egs", "pupil absence", NonDefaultTenantFilter)]
+        public async Task FiltersByTenant(string tenantKey, string? searchText, string expectedTenantFilter)
+        {
+            // Arrange
+            const int page = 1;
+            const int pageSize = 10;
+            Guid[] publicationIds = [Guid.NewGuid()];
+
+            var response = new Mock<Response>();
+            var searchResults = SearchModelFactory.SearchResults<PublicationSearchResult>(
+                [],
+                totalCount: 0,
+                facets: null,
+                coverage: null,
+                rawResponse: response.Object
+            );
+
+            // The tenant condition is part of the search filter, so the paging totals only count the tenant's
+            // publications too.
+            var expectedFilterOption =
+                $"(search.in(publicationId, '{publicationIds[0]}', ',')) and {expectedTenantFilter}";
+
+            var searchClient = new Mock<SearchClient>(MockBehavior.Strict);
+            searchClient
+                .Setup(client =>
+                    client.SearchAsync<PublicationSearchResult>(
+                        searchText,
+                        It.Is<SearchOptions>(options =>
+                            options.Filter == expectedFilterOption && options.IncludeTotalCount == true
+                        ),
+                        It.IsAny<CancellationToken>()
+                    )
+                )
+                .ReturnsAsync(Response.FromValue(searchResults, response.Object));
+
+            var searchClientFactory = new Mock<IAzureClientFactory<SearchClient>>(MockBehavior.Strict);
+            searchClientFactory
+                .Setup(factory => factory.CreateClient("PublicationsSearchClient"))
+                .Returns(searchClient.Object);
+
+            var service = BuildService(searchClientFactory.Object, tenantKey);
+
+            // Act
+            var outcome = await service.SearchPublications(
+                page: page,
+                pageSize: pageSize,
+                publicationIds: publicationIds,
+                searchText: searchText
             );
 
             // Assert
@@ -440,9 +504,13 @@ public abstract class SearchServiceTests
         }
     }
 
-    private static SearchService BuildService(IAzureClientFactory<SearchClient>? searchClientFactory = null) =>
+    private static SearchService BuildService(
+        IAzureClientFactory<SearchClient>? searchClientFactory = null,
+        string tenantKey = TenantOptions.DefaultKey
+    ) =>
         new(
             searchClientFactory ?? Mock.Of<IAzureClientFactory<SearchClient>>(MockBehavior.Strict),
-            Mock.Of<ILogger<SearchService>>()
+            Mock.Of<ILogger<SearchService>>(),
+            new TenantOptions { Key = tenantKey }.ToOptionsWrapper()
         );
 }
