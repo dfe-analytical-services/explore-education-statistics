@@ -119,8 +119,10 @@ public class ReleaseService(
 
                 var releaseIsLive = latestPublishedReleaseVersion is not null;
                 var slugHasChanged = releaseAndSlugs.oldReleaseSlug != releaseAndSlugs.newReleaseSlug;
+                var newReleaseTitle = releaseAndSlugs.release.Title;
+                var titleHasChanged = releaseAndSlugs.oldReleaseTitle != newReleaseTitle;
 
-                var releaseData = (releaseAndSlugs, slugHasChanged, releaseIsLive);
+                var releaseData = (releaseAndSlugs, slugHasChanged, titleHasChanged, releaseIsLive);
 
                 return releaseIsLive
                     ? await RemoveReleaseCache(
@@ -142,7 +144,9 @@ public class ReleaseService(
             )
             .OnSuccessDo(async releaseData =>
             {
-                if (releaseData.releaseIsLive && releaseData.slugHasChanged)
+                // The title can change without the slug changing, as the slug ignores the case and punctuation of the label.
+                // The event is still raised so that search documents containing the title are refreshed.
+                if (releaseData.releaseIsLive && (releaseData.slugHasChanged || releaseData.titleHasChanged))
                 {
                     await adminEventRaiser.OnReleaseSlugChanged(
                         releaseId,
@@ -208,7 +212,7 @@ public class ReleaseService(
     }
 
     private async Task<
-        Either<ActionResult, (Release release, string oldReleaseSlug, string newReleaseSlug)>
+        Either<ActionResult, (Release release, string oldReleaseTitle, string oldReleaseSlug, string newReleaseSlug)>
     > ValidateUpdateRequest(Release release, ReleaseUpdateRequest request, CancellationToken cancellationToken)
     {
         var newReleaseSlug = NamingUtils.CreateReleaseSlug(
@@ -217,6 +221,7 @@ public class ReleaseService(
             label: request.Label
         );
 
+        var oldReleaseTitle = release.Title;
         var oldReleaseSlug = release.Slug;
 
         return await releaseSlugValidator
@@ -227,7 +232,7 @@ public class ReleaseService(
                 cancellationToken: cancellationToken
             )
             .OnSuccess(async _ => await ValidateReleaseIsNotUndergoingPublishing(release.Id, cancellationToken))
-            .OnSuccess(_ => (release, oldReleaseSlug, newReleaseSlug));
+            .OnSuccess(_ => (release, oldReleaseTitle, oldReleaseSlug, newReleaseSlug));
     }
 
     private async Task<Either<ActionResult, Unit>> ValidateReleaseIsNotUndergoingPublishing(

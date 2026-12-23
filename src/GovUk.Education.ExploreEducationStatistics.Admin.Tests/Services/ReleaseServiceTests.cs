@@ -2,9 +2,7 @@
 using GovUk.Education.ExploreEducationStatistics.Admin.Requests;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
-using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Cache;
 using GovUk.Education.ExploreEducationStatistics.Admin.Tests.MockBuilders;
-using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
@@ -15,12 +13,9 @@ using GovUk.Education.ExploreEducationStatistics.Common.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Content.Model;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Database;
 using GovUk.Education.ExploreEducationStatistics.Content.Model.Tests.Fixtures;
-using GovUk.Education.ExploreEducationStatistics.Content.Services.Interfaces.Cache;
 using Microsoft.EntityFrameworkCore;
 using Moq;
-using Xunit.Abstractions;
 using static GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services.DbUtils;
-using static GovUk.Education.ExploreEducationStatistics.Admin.Validators.ValidationErrorMessages;
 using static GovUk.Education.ExploreEducationStatistics.Common.Services.CollectionUtils;
 using static GovUk.Education.ExploreEducationStatistics.Common.Tests.Utils.MockUtils;
 using static Moq.MockBehavior;
@@ -31,7 +26,9 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Tests.Services;
 public abstract class ReleaseServiceTests
 {
     private readonly DataFixture _dataFixture = new();
+    private readonly AdminEventRaiserMockBuilder _adminEventRaiser = new();
     private readonly OrganisationsValidatorMockBuilder _organisationsValidator = new();
+    private readonly ReleaseSlugValidatorMockBuilder _releaseSlugValidator = new();
     private static readonly Guid UserId = Guid.NewGuid();
 
     public class CreateReleaseTests : ReleaseServiceTests
@@ -241,13 +238,7 @@ public abstract class ReleaseServiceTests
 
             var releaseVersionService = new ReleaseVersionServiceMockBuilder().WhereGetReleaseVersionReturns();
 
-            var releaseSlugValidator = new ReleaseSlugValidatorMockBuilder();
-
-            var sut = BuildService(
-                contentDbContext: context,
-                releaseVersionService: releaseVersionService.Build(),
-                releaseSlugValidator: releaseSlugValidator.Build()
-            );
+            var sut = BuildService(contentDbContext: context, releaseVersionService: releaseVersionService.Build());
 
             var year = 2020;
             var timePeriodCoverage = TimeIdentifier.AcademicYear;
@@ -271,7 +262,7 @@ public abstract class ReleaseServiceTests
                 label: label
             );
 
-            releaseSlugValidator.Assert.ValidateNewSlugWasCalled(
+            _releaseSlugValidator.Assert.ValidateNewSlugWasCalled(
                 expectedNewReleaseSlug: expectedReleaseSlug,
                 expectedPublicationId: publication.Id,
                 expectedReleaseId: null
@@ -392,281 +383,247 @@ public abstract class ReleaseServiceTests
         }
     }
 
-    public class UpdateReleaseTests(ITestOutputHelper output) : ReleaseServiceTests
+    public class UpdateReleaseTests : ReleaseServiceTests
     {
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public async Task GivenLiveRelease_WhenSlugUpdated_ThenEventRaised(bool isPublicationArchived)
+        public async Task WhenSlugChanges_RaisesEvent(bool isPublicationArchived)
         {
-            // ARRANGE
-            var expectedPublicationId = Guid.NewGuid();
-            var expectedPublicationSlug = "this-is-the-publication-slug";
-            var expectedReleaseId = Guid.NewGuid();
-            var label = "this is the new label";
-            var year = 2025;
-            var timePeriod = TimeIdentifier.April;
-
-            var expectedNewReleaseSlug = NamingUtils.CreateReleaseSlug(year, timePeriod, label);
-
-            var supersedingPublication = _dataFixture
+            // Arrange
+            Publication supersedingPublication = _dataFixture
                 .DefaultPublication()
-                .WithLatestPublishedReleaseVersion(_dataFixture.DefaultReleaseVersion());
+                .WithReleases(_ => [_dataFixture.DefaultRelease(publishedVersions: 1)]);
 
-            var publication = _dataFixture
+            Publication publication = _dataFixture
                 .DefaultPublication()
-                .WithId(expectedPublicationId)
-                .WithSlug(expectedPublicationSlug)
-                .If(isPublicationArchived)
-                .Then(p => p.WithSupersededBy(supersedingPublication))
-                .Generate();
+                .WithReleases(_ =>
+                    [
+                        _dataFixture
+                            .DefaultRelease(publishedVersions: 1)
+                            .WithYear(2024)
+                            .WithTimePeriodCoverage(TimeIdentifier.AcademicYear)
+                            .WithLabel("Final")
+                            .WithSlug("2024-25-final"),
+                    ]
+                )
+                .WithSupersededBy(isPublicationArchived ? supersedingPublication : null);
+            var release = publication.Releases[0];
 
-            var release = _dataFixture
-                .DefaultRelease()
-                .WithId(expectedReleaseId)
-                .WithPublication(publication)
-                .WithYear(year)
-                .WithTimePeriodCoverage(timePeriod)
-                .Generate();
-
-            var releaseVersion = _dataFixture
-                .DefaultReleaseVersion()
-                .WithRelease(release)
-                .WithPublished(new DateTimeOffset(2025, 4, 1, 9, 16, 0, TimeSpan.Zero)) // Release Version is live (ie has been published)
-                .Generate();
-
-            var dbContextId = Guid.NewGuid().ToString();
-
-            await using (var context = InMemoryApplicationDbContext(dbContextId))
+            var contextId = Guid.NewGuid().ToString();
+            await using (var context = InMemoryApplicationDbContext(contextId))
             {
                 context.Publications.Add(publication);
-                context.Releases.Add(release);
-                context.ReleaseVersions.Add(releaseVersion);
                 await context.SaveChangesAsync();
             }
 
-            var releaseVersionService = new ReleaseVersionServiceMockBuilder().WhereGetReleaseVersionReturns(
-                releaseVersion.Id
-            );
-
-            var releasePublishingStatusRepository =
-                new ReleasePublishingStatusRepositoryMockBuilder().SetNoReleaseVersionStatus(releaseVersion.Id);
-
-            var adminEventRaiser = new AdminEventRaiserMockBuilder();
-
-            await using (var context = InMemoryApplicationDbContext(dbContextId))
+            await using (var context = InMemoryApplicationDbContext(contextId))
             {
-                var sut = BuildService(
-                    context,
-                    releaseVersionService: releaseVersionService.Build(),
-                    releaseCacheService: new ReleaseCacheServiceMockBuilder().Build(),
-                    redirectsCacheService: new RedirectsCacheServiceMockBuilder().Build(),
-                    releasePublishingStatusRepository: releasePublishingStatusRepository.Build(),
-                    adminEventRaiser: adminEventRaiser.Build()
-                );
+                var sut = BuildService(context);
 
-                var request = new ReleaseUpdateRequest { Label = label };
+                // Act
+                var result = await sut.UpdateRelease(release.Id, new ReleaseUpdateRequest { Label = "Revised" });
 
-                // ACT
-                var result = await sut.UpdateRelease(release.Id, request);
+                // Assert
+                var viewModel = result.AssertRight();
+                Assert.Equal("Revised", viewModel.Label);
+                Assert.Equal("2024-25-revised", viewModel.Slug);
 
-                // ASSERT
-                result.AssertRight();
-
-                output.WriteLine($"Expected Release Id: {expectedReleaseId}");
-                output.WriteLine($"Expected New Release Slug: {expectedNewReleaseSlug}");
-                output.WriteLine($"Expected Publication Id: {expectedPublicationId}");
-                output.WriteLine($"Expected Publication Slug: {expectedPublicationSlug}");
-
-                adminEventRaiser.Assert.OnReleaseSlugChangedWasRaised(
-                    expectedReleaseId,
-                    expectedNewReleaseSlug,
-                    expectedPublicationId,
-                    expectedPublicationSlug,
-                    isPublicationArchived
+                _adminEventRaiser.Assert.OnReleaseSlugChangedWasRaised(
+                    expectedReleaseId: release.Id,
+                    expectedNewReleaseSlug: "2024-25-revised",
+                    expectedPublicationId: publication.Id,
+                    expectedPublicationSlug: publication.Slug,
+                    expectedIsPublicationArchived: isPublicationArchived
                 );
             }
         }
 
-        [Fact]
-        public async Task GivenReleaseThatIsNotPublished_WhenSlugUpdated_ThenNoEventRaised()
+        [Theory]
+        [InlineData("FINAL")]
+        [InlineData("Final!")]
+        public async Task WhenTitleChangesButSlugDoesNot_RaisesEvent(string newLabel)
         {
-            // ARRANGE
-            var expectedPublicationId = Guid.NewGuid();
-            var expectedPublicationSlug = "this-is-the-publication-slug";
-            var expectedReleaseId = Guid.NewGuid();
-            var label = "this is the new label";
-            var year = 2025;
-            var timePeriod = TimeIdentifier.April;
-
-            var publication = _dataFixture
+            // Arrange
+            Publication publication = _dataFixture
                 .DefaultPublication()
-                .WithId(expectedPublicationId)
-                .WithSlug(expectedPublicationSlug)
-                .Generate();
+                .WithReleases(_ =>
+                    [
+                        _dataFixture
+                            .DefaultRelease(publishedVersions: 1)
+                            .WithYear(2024)
+                            .WithTimePeriodCoverage(TimeIdentifier.AcademicYear)
+                            .WithLabel("Final")
+                            .WithSlug("2024-25-final"),
+                    ]
+                );
+            var release = publication.Releases[0];
 
-            var release = _dataFixture
-                .DefaultRelease()
-                .WithId(expectedReleaseId)
-                .WithPublication(publication)
-                .WithYear(year)
-                .WithTimePeriodCoverage(timePeriod)
-                .Generate();
+            var contextId = Guid.NewGuid().ToString();
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                context.Publications.Add(publication);
+                await context.SaveChangesAsync();
+            }
 
-            var currentReleaseSlug = release.Slug;
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                var sut = BuildService(context);
 
-            // Release Version is not published
-            var releaseVersion = _dataFixture.DefaultReleaseVersion().WithRelease(release).Generate();
+                // Act
+                var result = await sut.UpdateRelease(release.Id, new ReleaseUpdateRequest { Label = newLabel });
 
-            await using var context = InMemoryApplicationDbContext(Guid.NewGuid().ToString());
-            context.Publications.Add(publication);
-            context.Releases.Add(release);
-            context.ReleaseVersions.Add(releaseVersion);
-            await context.SaveChangesAsync();
+                // Assert
+                var viewModel = result.AssertRight();
+                Assert.Equal(newLabel, viewModel.Label);
+                Assert.Equal("2024-25-final", viewModel.Slug);
 
-            var releaseVersionService = new ReleaseVersionServiceMockBuilder().WhereGetReleaseVersionReturns(
-                releaseVersion.Id
-            );
+                _adminEventRaiser.Assert.OnReleaseSlugChangedWasRaised(
+                    expectedReleaseId: release.Id,
+                    expectedNewReleaseSlug: "2024-25-final",
+                    expectedPublicationId: publication.Id,
+                    expectedPublicationSlug: publication.Slug,
+                    expectedIsPublicationArchived: false
+                );
+            }
 
-            var releasePublishingStatusRepository =
-                new ReleasePublishingStatusRepositoryMockBuilder().SetNoReleaseVersionStatus(releaseVersion.Id);
-
-            var adminEventRaiser = new AdminEventRaiserMockBuilder();
-
-            var sut = BuildService(
-                context,
-                releaseVersionService: releaseVersionService.Build(),
-                releaseCacheService: new ReleaseCacheServiceMockBuilder().Build(),
-                redirectsCacheService: new RedirectsCacheServiceMockBuilder().Build(),
-                releasePublishingStatusRepository: releasePublishingStatusRepository.Build(),
-                adminEventRaiser: adminEventRaiser.Build()
-            );
-
-            var request = new ReleaseUpdateRequest { Label = label };
-
-            // ACT
-            var result = await sut.UpdateRelease(release.Id, request);
-
-            // ASSERT
-            result.AssertRight();
-
-            var newReleaseSlug = NamingUtils.CreateReleaseSlug(year, timePeriod, label);
-            Assert.NotEqual(currentReleaseSlug, newReleaseSlug);
-
-            adminEventRaiser.Assert.OnReleaseSlugChangedWasNotRaised();
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                Assert.Empty(context.ReleaseRedirects);
+            }
         }
 
         [Fact]
-        public async Task GivenLiveRelease_WhenReleaseUpdatedButSlugUnchanged_ThenNoEventRaised()
+        public async Task WhenLabelIsUnchanged_DoesNotRaiseEvent()
         {
-            // ARRANGE
-            var expectedPublicationId = Guid.NewGuid();
-            var expectedPublicationSlug = "this-is-the-publication-slug";
-            var expectedReleaseId = Guid.NewGuid();
-            var currentLabel = "this is the current label";
-            var year = 2025;
-            var timePeriod = TimeIdentifier.April;
-            var currentReleaseSlug = NamingUtils.CreateReleaseSlug(year, timePeriod, currentLabel);
-
-            var publication = _dataFixture
+            // Arrange
+            Publication publication = _dataFixture
                 .DefaultPublication()
-                .WithId(expectedPublicationId)
-                .WithSlug(expectedPublicationSlug)
-                .Generate();
+                .WithReleases(_ =>
+                    [
+                        _dataFixture
+                            .DefaultRelease(publishedVersions: 1)
+                            .WithYear(2024)
+                            .WithTimePeriodCoverage(TimeIdentifier.AcademicYear)
+                            .WithLabel("Final")
+                            .WithSlug("2024-25-final"),
+                    ]
+                );
+            var release = publication.Releases[0];
 
-            var release = _dataFixture
-                .DefaultRelease()
-                .WithId(expectedReleaseId)
-                .WithPublication(publication)
-                .WithYear(year)
-                .WithTimePeriodCoverage(timePeriod)
-                .WithLabel(currentLabel)
-                .WithSlug(currentReleaseSlug)
-                .Generate();
+            var contextId = Guid.NewGuid().ToString();
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                context.Publications.Add(publication);
+                await context.SaveChangesAsync();
+            }
 
-            var releaseVersion = _dataFixture
-                .DefaultReleaseVersion()
-                .WithRelease(release)
-                .WithPublished(new DateTimeOffset(2025, 4, 1, 9, 16, 0, TimeSpan.Zero)) // Release Version is live (ie has been published)
-                .Generate();
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                var sut = BuildService(context);
 
-            await using var context = InMemoryApplicationDbContext(Guid.NewGuid().ToString());
-            context.Publications.Add(publication);
-            context.Releases.Add(release);
-            context.ReleaseVersions.Add(releaseVersion);
-            await context.SaveChangesAsync();
+                // Act
+                var result = await sut.UpdateRelease(release.Id, new ReleaseUpdateRequest { Label = "Final" });
 
-            var releaseVersionService = new ReleaseVersionServiceMockBuilder().WhereGetReleaseVersionReturns(
-                releaseVersion.Id
-            );
+                // Assert
+                var viewModel = result.AssertRight();
+                Assert.Equal("Final", viewModel.Label);
+                Assert.Equal("2024-25-final", viewModel.Slug);
 
-            var releasePublishingStatusRepository =
-                new ReleasePublishingStatusRepositoryMockBuilder().SetNoReleaseVersionStatus(releaseVersion.Id);
+                _adminEventRaiser.Assert.OnReleaseSlugChangedWasNotRaised();
+            }
+        }
 
-            var adminEventRaiser = new AdminEventRaiserMockBuilder();
+        [Theory]
+        [InlineData("Revised", "2024-25-revised")]
+        [InlineData("FINAL", "2024-25-final")]
+        public async Task WhenReleaseIsNotPublished_DoesNotRaiseEvent(string newLabel, string expectedSlug)
+        {
+            // Arrange
+            Publication publication = _dataFixture
+                .DefaultPublication()
+                .WithReleases(_ =>
+                    [
+                        _dataFixture
+                            .DefaultRelease(publishedVersions: 0, draftVersion: true)
+                            .WithYear(2024)
+                            .WithTimePeriodCoverage(TimeIdentifier.AcademicYear)
+                            .WithLabel("Final")
+                            .WithSlug("2024-25-final"),
+                    ]
+                );
+            var release = publication.Releases[0];
 
-            var sut = BuildService(
-                context,
-                releaseVersionService: releaseVersionService.Build(),
-                releaseCacheService: new ReleaseCacheServiceMockBuilder().Build(),
-                redirectsCacheService: new RedirectsCacheServiceMockBuilder().Build(),
-                releasePublishingStatusRepository: releasePublishingStatusRepository.Build(),
-                adminEventRaiser: adminEventRaiser.Build()
-            );
+            var contextId = Guid.NewGuid().ToString();
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                context.Publications.Add(publication);
+                await context.SaveChangesAsync();
+            }
 
-            var request = new ReleaseUpdateRequest { Label = currentLabel };
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                var sut = BuildService(context);
 
-            // ACT
-            var result = await sut.UpdateRelease(release.Id, request);
+                // Act
+                var result = await sut.UpdateRelease(release.Id, new ReleaseUpdateRequest { Label = newLabel });
 
-            // ASSERT
-            result.AssertRight();
-            adminEventRaiser.Assert.OnReleaseSlugChangedWasNotRaised();
+                // Assert
+                var viewModel = result.AssertRight();
+                Assert.Equal(newLabel, viewModel.Label);
+                Assert.Equal(expectedSlug, viewModel.Slug);
+
+                _adminEventRaiser.Assert.OnReleaseSlugChangedWasNotRaised();
+            }
         }
 
         [Fact]
-        public async Task GivenReleaseExists_NewReleaseSlugIsValidated()
+        public async Task WhenReleaseExists_ValidatesNewSlug()
         {
-            Release release = _dataFixture.DefaultRelease().WithPublication(_dataFixture.DefaultPublication());
+            // Arrange
+            Publication publication = _dataFixture
+                .DefaultPublication()
+                .WithReleases(_ =>
+                    [
+                        _dataFixture
+                            .DefaultRelease(publishedVersions: 1)
+                            .WithYear(2024)
+                            .WithTimePeriodCoverage(TimeIdentifier.AcademicYear)
+                            .WithLabel("Final")
+                            .WithSlug("2024-25-final"),
+                    ]
+                );
+            var release = publication.Releases[0];
 
-            await using var context = InMemoryApplicationDbContext(Guid.NewGuid().ToString());
-            context.Releases.Add(release);
-            await context.SaveChangesAsync();
+            var contextId = Guid.NewGuid().ToString();
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                context.Publications.Add(publication);
+                await context.SaveChangesAsync();
+            }
 
-            var releaseSlugValidator = new ReleaseSlugValidatorMockBuilder();
+            await using (var context = InMemoryApplicationDbContext(contextId))
+            {
+                var sut = BuildService(context);
 
-            var sut = BuildService(context, releaseSlugValidator: releaseSlugValidator.Build());
+                // Act
+                var result = await sut.UpdateRelease(release.Id, new ReleaseUpdateRequest { Label = "Revised" });
 
-            var newLabel = "initial";
+                // Assert
+                result.AssertRight();
 
-            var request = new ReleaseUpdateRequest { Label = newLabel };
-
-            // ACT
-            await sut.UpdateRelease(release.Id, request);
-
-            // ASSERT
-            var expectedNewReleaseSlug = NamingUtils.CreateReleaseSlug(
-                year: release.Year,
-                timePeriodCoverage: release.TimePeriodCoverage,
-                label: newLabel
-            );
-
-            releaseSlugValidator.Assert.ValidateNewSlugWasCalled(
-                expectedNewReleaseSlug: expectedNewReleaseSlug,
-                expectedPublicationId: release.PublicationId,
-                expectedReleaseId: release.Id
-            );
+                _releaseSlugValidator.Assert.ValidateNewSlugWasCalled(
+                    expectedNewReleaseSlug: "2024-25-revised",
+                    expectedPublicationId: publication.Id,
+                    expectedReleaseId: release.Id
+                );
+            }
         }
     }
 
     private ReleaseService BuildService(
         ContentDbContext contentDbContext,
-        IReleaseVersionService? releaseVersionService = null,
-        IReleaseCacheService? releaseCacheService = null,
-        IReleasePublishingStatusRepository? releasePublishingStatusRepository = null,
-        IRedirectsCacheService? redirectsCacheService = null,
-        IAdminEventRaiser? adminEventRaiser = null,
-        IReleaseSlugValidator? releaseSlugValidator = null
+        IReleaseVersionService? releaseVersionService = null
     )
     {
         var userService = AlwaysTrueUserService();
@@ -677,14 +634,13 @@ public abstract class ReleaseServiceTests
             context: contentDbContext,
             userService: userService.Object,
             releaseVersionService: releaseVersionService ?? Mock.Of<IReleaseVersionService>(Strict),
-            releaseCacheService: releaseCacheService ?? Mock.Of<IReleaseCacheService>(Strict),
-            releasePublishingStatusRepository: releasePublishingStatusRepository
-                ?? Mock.Of<IReleasePublishingStatusRepository>(Strict),
-            redirectsCacheService: redirectsCacheService ?? Mock.Of<IRedirectsCacheService>(Strict),
-            adminEventRaiser: adminEventRaiser ?? new AdminEventRaiserMockBuilder().Build(),
+            releaseCacheService: new ReleaseCacheServiceMockBuilder().Build(),
+            releasePublishingStatusRepository: new ReleasePublishingStatusRepositoryMockBuilder().Build(),
+            redirectsCacheService: new RedirectsCacheServiceMockBuilder().Build(),
+            adminEventRaiser: _adminEventRaiser.Build(),
             guidGenerator: new SequentialGuidGenerator(),
             organisationsValidator: _organisationsValidator.Build(),
-            releaseSlugValidator: releaseSlugValidator ?? new ReleaseSlugValidatorMockBuilder().Build()
+            releaseSlugValidator: _releaseSlugValidator.Build()
         );
     }
 }
