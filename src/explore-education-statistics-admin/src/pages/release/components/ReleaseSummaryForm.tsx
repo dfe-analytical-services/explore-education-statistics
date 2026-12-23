@@ -20,10 +20,7 @@ import FormFieldSelect from '@common/components/form/FormFieldSelect';
 import LoadingSpinner from '@common/components/LoadingSpinner';
 import WarningMessage from '@common/components/WarningMessage';
 import useAsyncRetry from '@common/hooks/useAsyncRetry';
-import {
-  DEPARTMENT_FOR_EDUCATION_TITLE,
-  Organisation,
-} from '@common/services/types/organisation';
+import { Organisation } from '@common/services/types/organisation';
 import { ReleaseType, releaseTypes } from '@common/services/types/releaseType';
 import { Dictionary } from '@common/types';
 import { IdTitlePair, ValueLabelPair } from '@admin/services/types/common';
@@ -89,7 +86,7 @@ export default function ReleaseSummaryForm({
   onCancel,
   onCreationModeChange,
 }: Props) {
-  const { service } = useTenant();
+  const { service, leadPublishingOrganisationTitle } = useTenant();
   const errorMappings = useMemo(
     () => getErrorMappings(service.nameMidSentence),
     [service.nameMidSentence],
@@ -184,10 +181,13 @@ export default function ReleaseSummaryForm({
 
   const disableReleaseSlugChange = releaseVersion > 0;
 
-  // Pre-select DfE if there is no saved publishing organisation.
-  const defaultPublishingOrganisationId = organisations?.find(
-    organisation => organisation.title === DEPARTMENT_FOR_EDUCATION_TITLE,
-  )?.id;
+  // Pre-select the brand's lead publishing organisation, if it has one, when
+  // there is no saved publishing organisation.
+  const defaultPublishingOrganisationId = leadPublishingOrganisationTitle
+    ? organisations?.find(
+        organisation => organisation.title === leadPublishingOrganisationTitle,
+      )?.id
+    : undefined;
 
   const initialValuesWithDefaults: ReleaseSummaryFormValues = {
     ...initialValues,

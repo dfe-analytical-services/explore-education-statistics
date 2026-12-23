@@ -1,9 +1,7 @@
 import OrgLogoGov from '@common/components/OrgLogoGov';
 import OrgLogoNonGov from '@common/components/OrgLogoNonGov';
-import {
-  DEPARTMENT_FOR_EDUCATION_TITLE,
-  Organisation,
-} from '@common/services/types/organisation';
+import { useTenant } from '@common/contexts/TenantContext';
+import { Organisation } from '@common/services/types/organisation';
 import styles from '@common/modules/find-statistics/components/PublishingOrganisations.module.scss';
 import React from 'react';
 
@@ -14,10 +12,11 @@ interface Props {
 export default function PublishingOrganisations({
   publishingOrganisations,
 }: Props) {
+  const { leadPublishingOrganisationTitle } = useTenant();
+
   const sortedOrganisations = [...publishingOrganisations].sort((a, b) => {
-    // DfE should always be first
-    if (a.title === DEPARTMENT_FOR_EDUCATION_TITLE) return -1;
-    if (b.title === DEPARTMENT_FOR_EDUCATION_TITLE) return 1;
+    if (a.title === leadPublishingOrganisationTitle) return -1;
+    if (b.title === leadPublishingOrganisationTitle) return 1;
 
     // Sort remaining alphabetically
     return a.title.localeCompare(b.title);

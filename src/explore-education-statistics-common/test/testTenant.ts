@@ -76,6 +76,7 @@ export const fullTestTenant: Tenant = {
   freedomOfInformationUrl: 'https://test-organisation.example.com/foi',
   officialStatisticsStandardsUrl:
     'https://test-organisation.example.com/standards',
+  leadPublishingOrganisationTitle: 'Test Organisation',
 };
 
 export default testTenant;

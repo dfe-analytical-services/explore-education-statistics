@@ -7,6 +7,7 @@ import { Organisation } from '@common/services/types/organisation';
 import { ValidationProblemDetails } from '@common/services/types/problemDetails';
 import { releaseTypes } from '@common/services/types/releaseType';
 import render from '@common-test/render';
+import testTenant from '@common-test/testTenant';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import noop from 'lodash/noop';
@@ -140,6 +141,60 @@ describe('ReleaseSummaryForm', () => {
       name: 'Cancel',
     });
     expect(buttonCancel).toBeInTheDocument();
+  });
+
+  test("pre-selects the brand's lead publishing organisation when there are no saved publishing organisations", async () => {
+    metaService.getTimePeriodCoverageGroups.mockResolvedValue(
+      testTimeIdentifiers,
+    );
+
+    render(
+      <ReleaseSummaryForm
+        submitText="Create new release"
+        initialValues={{
+          timePeriodCoverageCode: '',
+          timePeriodCoverageStartYear: '',
+          releaseType: undefined,
+          releaseLabel: '',
+          publishingOrganisations: [],
+        }}
+        releaseVersion={0}
+        onSubmit={noop}
+        onCancel={noop}
+      />,
+      { tenant: { ...testTenant, leadPublishingOrganisationTitle: 'Ofsted' } },
+    );
+
+    expect(await screen.findByLabelText('Ofsted')).toBeChecked();
+    expect(screen.getByLabelText('Department for Education')).not.toBeChecked();
+  });
+
+  test('pre-selects no publishing organisation when the brand has no lead publishing organisation', async () => {
+    metaService.getTimePeriodCoverageGroups.mockResolvedValue(
+      testTimeIdentifiers,
+    );
+
+    render(
+      <ReleaseSummaryForm
+        submitText="Create new release"
+        initialValues={{
+          timePeriodCoverageCode: '',
+          timePeriodCoverageStartYear: '',
+          releaseType: undefined,
+          releaseLabel: '',
+          publishingOrganisations: [],
+        }}
+        releaseVersion={0}
+        onSubmit={noop}
+        onCancel={noop}
+      />,
+      { tenant: testTenant },
+    );
+
+    expect(
+      await screen.findByLabelText('Department for Education'),
+    ).not.toBeChecked();
+    expect(screen.getByLabelText('Ofsted')).not.toBeChecked();
   });
 
   test('renders correctly with the template field when `templateRelease` is provided', async () => {
