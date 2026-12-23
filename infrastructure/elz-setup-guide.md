@@ -133,6 +133,13 @@ DfE has created `Common - Dev` and `Common - Test` so far. `Common - Pre-Prod` a
 The build pipeline (`azure-pipelines-main.yml`) uses the `EES - Build` group. For the ELZ, set `elz` to `true` in it, so
 that the .NET apps are built for Linux, which is what the ELZ App Services run on.
 
+### Public API Infrastructure
+
+The Public API pipeline has its own variable groups: `Public API Infrastructure - Common`, and one per environment. In
+the ELZ, set `acrResourceGroupName` to the resource group the shared Container Registry is in. The pipeline gives the
+Public API Container App's identity the AcrPull role on the registry there. The other variables in these groups will be
+listed here when we set up the Public API pipeline.
+
 ## 5. App registrations
 
 EES uses these App Registrations in Entra ID, one of each per environment. App Registrations belong to the Entra ID
@@ -187,8 +194,8 @@ creates these secrets and certificates, so in a new environment:
 3. [Add the certificate authority](#add-the-certificate-authority) to the Key Vault.
 4. [Create the certificates](#create-the-certificates).
 5. [Add the secrets](#add-the-secrets).
-6. Run the Core pipeline again with **Deploy only the Key Vault?** set to No, and the other options set as "Deploying a
-   new environment" describes.
+6. Run the Core pipeline again with **Deploy only the Key Vault?** set to No, and the other options set as described in
+   [Core pipeline options for a new environment](#core-pipeline-options-for-a-new-environment).
 
 The names below are the ELZ ones. The legacy names are in `templates/common/resource-names.bicep`.
 
@@ -267,6 +274,41 @@ unset value
 ```
 
 The content type is a label that records what format the value is in. The templates don't check it.
+
+### Core pipeline options for a new environment
+
+The Core pipeline runs three times in a new environment: once for the Key Vault, once for everything else, and once more
+at the end for Application Gateway (steps 1 and 6 of "Deploying a new environment" in [README.md](README.md)). Choose
+its options like this:
+
+| Option | Key Vault run | Main run | Final run |
+|---|---|---|---|
+| Deploy only the Key Vault? | Yes | No | No |
+| Do subnets need creating or updating? | Ignored | Yes | No, unless the subnets have changed |
+| Do Private DNS Zones need creating or updating? | Ignored | Ignored in the ELZ | Ignored in the ELZ |
+| Does Azure Front Door need creating or updating? | Ignored | Yes | No |
+| Does Application Gateway need creating or updating? | Ignored | No | Yes |
+| Does Data Factory need creating or updating? | Ignored | Yes | No |
+| Does the Container Registry need creating or updating? | Ignored | No (see below) | No |
+| Does Recovery Services Vault or its policies need creating or updating? | Ignored | Yes | No |
+| Does the Backup Vault's Reader role on the resource group need creating? | Ignored | No, until it can be assigned (see below) | No |
+| Do the Azure Monitor alerts need creating or updating? | Ignored | Yes | Yes |
+
+Notes:
+
+- **Subnets:** in the ELZ, this adds our subnets and their NSGs to the platform team's VNet. It doesn't create the
+  VNet.
+- **Application Gateway** routes to the Public API Container App, so it can only be deployed once the Public API
+  pipeline has created the Container App.
+- **Container Registry:** the Core pipeline only creates it in Dev, in the environment's resource group. In the ELZ,
+  it's moving to a shared tooling resource group instead (actions 13 and 15 in the ELZ plan), so leave this at No until
+  that's set up.
+- **Backup Vault's Reader role:** the Backup Vault needs the Reader role on the resource group to back up the Public
+  API's PostgreSQL Flexible Server. Our ELZ pipelines' service principal can't assign Reader yet, so leave this at No
+  until it can, then run Core again with it set to Yes. PostgreSQL backups won't work until then.
+- **Admin and the Publisher don't need to exist yet.** In legacy environments, Core gives their system-assigned
+  identities roles on the Event Grid topics and Front Door, so it looks them up. In the ELZ, the release pipeline gives
+  their user-assigned identities these roles instead, so Core doesn't look them up.
 
 ## 7. Roles the pipelines assign
 

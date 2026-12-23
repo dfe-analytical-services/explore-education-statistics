@@ -6,7 +6,7 @@ param backupsNames ResourceNames.backups
 @description('Environment : Specifies the location in which the Azure resources should be deployed.')
 param location string = resourceGroup().location
 
-@description('Whether to give the Backup Vault the Reader role on this resource group, which it needs to back up the storage accounts and PostgreSQL server in it.')
+@description('Whether to give the Backup Vault the Reader role on this resource group, which it needs to back up the PostgreSQL Flexible Server in it.')
 param deployBackupVaultResourceGroupReaderRole bool
 
 @description('Whether Backup Vault backups can be restored in the paired region. Only PostgreSQL backups support this.')

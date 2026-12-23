@@ -59,7 +59,7 @@ param backupVaultCrossRegionRestore bool = true
 @description('Provides access to resources for specific IP address ranges used for service maintenance.')
 param maintenanceIpRanges IpRange[] = []
 
-@description('Whether to give the Backup Vault the Reader role on this resource group, which it needs to back up the storage accounts and PostgreSQL server in it.')
+@description('Whether to give the Backup Vault the Reader role on this resource group, which it needs to back up the PostgreSQL Flexible Server in it.')
 param deployBackupVaultResourceGroupReaderRole bool = false
 
 @description('Whether to deploy only the Key Vault, ignoring every other deploy setting. Used when setting up a new environment, so that the secrets the rest of this template needs can be added to the Key Vault before deploying everything else.')

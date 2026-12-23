@@ -36,7 +36,9 @@ resource endpoint 'Microsoft.Cdn/profiles/afdendpoints@2025-04-15' existing = {
   name: frontDoorEndpointName
 }
 
-resource publisherFunction 'Microsoft.Web/sites@2024-04-01' existing = {
+// Only look this up when granting its role. In a new environment, the core pipeline runs before the Publisher exists,
+// and ARM fails a deploy that looks up a resource that doesn't exist, even if nothing uses it.
+resource publisherFunction 'Microsoft.Web/sites@2024-04-01' existing = if (deploySystemAssignedIdentityRoleAssignments) {
   name: publisherFunctionName
 }
 
@@ -48,8 +50,8 @@ module publisherFrontDoorRoleAssignment '../../../common/components/front-door/a
   params: {
     frontDoorProfileName: frontDoorProfileName
     frontDoorEndpointName: frontDoorEndpointName
-    principalResourceId: publisherFunction.id
-    principalId: publisherFunction.identity.principalId
+    principalResourceId: publisherFunction!.id
+    principalId: publisherFunction!.identity.principalId
   }
 }
 

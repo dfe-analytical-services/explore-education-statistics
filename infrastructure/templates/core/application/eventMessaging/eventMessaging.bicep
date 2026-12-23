@@ -46,11 +46,13 @@ param tagValues object
 
 var topicNamesList = map(items(eventGridNames.topics), item => item.value)
 
-resource adminAppService 'Microsoft.Web/sites@2024-04-01' existing = {
+// Only look these up when granting their roles. In a new environment, the core pipeline runs before Admin and the
+// Publisher exist, and ARM fails a deploy that looks up a resource that doesn't exist, even if nothing uses it.
+resource adminAppService 'Microsoft.Web/sites@2024-04-01' existing = if (deploySystemAssignedIdentityRoleAssignments) {
   name: resourceNames.adminApp
 }
 
-resource publisherFunction 'Microsoft.Web/sites@2024-04-01' existing = {
+resource publisherFunction 'Microsoft.Web/sites@2024-04-01' existing = if (deploySystemAssignedIdentityRoleAssignments) {
   name: resourceNames.publisherFunction
 }
 
@@ -95,7 +97,7 @@ module adminTopicRoleAssignmentModuleDeploy '../../../common/components/event-gr
   for (topicName, index) in topicNamesList: if (deploySystemAssignedIdentityRoleAssignments) {
     name: 'adminTopicRoleAssignmentModuleDeploy-${index}'
     params: {
-      principalId: adminAppService.identity.principalId
+      principalId: adminAppService!.identity.principalId
       roleDefinitionId: builtInRoleDefinitionIds.EventGridDataSender
       topicName: topicName
     }
@@ -113,7 +115,7 @@ module publisherTopicRoleAssignmentModuleDeploy '../../../common/components/even
   for (topicName, index) in topicNamesList: if (deploySystemAssignedIdentityRoleAssignments) {
     name: 'publisherTopicRoleAssignmentModuleDeploy-${index}'
     params: {
-      principalId: publisherFunction.identity.principalId
+      principalId: publisherFunction!.identity.principalId
       roleDefinitionId: builtInRoleDefinitionIds.EventGridDataSender
       topicName: topicName
     }
