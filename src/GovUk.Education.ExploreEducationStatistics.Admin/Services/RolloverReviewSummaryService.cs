@@ -41,11 +41,21 @@ public class RolloverReviewSummaryService(
                     RolloverReviewItemType.Footnote
                 );
 
+                var dataFilesNotUpdated = await rolloverReviewService.Count(
+                    releaseVersionId,
+                    RolloverReviewItemType.DataFile
+                );
+
                 return new RolloverReviewSummaryViewModel
                 {
                     DataFilesNeedingReview = dataFilesNeedingReview,
                     DataBlocks = SummariseDependents(dataBlockStatuses.Values),
                     Footnotes = SummariseDependents(footnoteStatuses.Values),
+                    Checklist = SummariseChecklist(
+                        dataFilesNotUpdated,
+                        dataBlockStatuses.Values,
+                        footnoteStatuses.Values
+                    ),
                 };
             });
     }
@@ -65,4 +75,20 @@ public class RolloverReviewSummaryService(
             ReadyToValidate = statuses.Count(status => status.Status == RolloverDependentStatus.ValidationRequired),
         };
     }
+
+    private static RolloverChecklistSummaryViewModel SummariseChecklist(
+        int dataFilesNotUpdated,
+        ICollection<RolloverItemStatusViewModel> dataBlockStatuses,
+        ICollection<RolloverItemStatusViewModel> footnoteStatuses
+    ) =>
+        new()
+        {
+            DataFilesNotUpdated = dataFilesNotUpdated,
+            DataBlocksNeedingReview = dataBlockStatuses.Count(NeedsReview),
+            FootnotesNeedingReview = footnoteStatuses.Count(NeedsReview),
+            AllResolved = dataFilesNotUpdated == 0 && dataBlockStatuses.Count == 0 && footnoteStatuses.Count == 0,
+        };
+
+    private static bool NeedsReview(RolloverItemStatusViewModel status) =>
+        status.Status is RolloverDependentStatus.DataFilePending or RolloverDependentStatus.ValidationRequired;
 }

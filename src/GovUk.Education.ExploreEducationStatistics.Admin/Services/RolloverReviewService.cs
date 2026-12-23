@@ -89,11 +89,8 @@ public class RolloverReviewService(ContentDbContext context) : IRolloverReviewSe
     public Task<int> Count(Guid releaseVersionId, RolloverReviewItemType itemType) =>
         Query(releaseVersionId, itemType).CountAsync();
 
-    public Task<List<RolloverReviewItem>> ListNeedingReview(Guid releaseVersionId, RolloverReviewItemType itemType) =>
-        QueryNeedingReview(releaseVersionId, itemType).ToListAsync();
-
     public Task<int> CountNeedingReview(Guid releaseVersionId, RolloverReviewItemType itemType) =>
-        QueryNeedingReview(releaseVersionId, itemType).CountAsync();
+        Query(releaseVersionId, itemType).CountAsync(i => i.Status == RolloverReviewStatus.NeedsReview);
 
     private async Task SetStatus(
         Guid releaseVersionId,
@@ -115,7 +112,4 @@ public class RolloverReviewService(ContentDbContext context) : IRolloverReviewSe
         context.RolloverReviewItems.Where(item =>
             item.ReleaseVersionId == releaseVersionId && item.ItemType == itemType
         );
-
-    private IQueryable<RolloverReviewItem> QueryNeedingReview(Guid releaseVersionId, RolloverReviewItemType itemType) =>
-        Query(releaseVersionId, itemType).Where(item => item.Status == RolloverReviewStatus.NeedsReview);
 }

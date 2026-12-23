@@ -3,7 +3,7 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 
 /// <summary>
 /// What still needs a person's attention in a rollover release, for the action banners on the Data uploads, Data
-/// blocks and Footnotes tabs. Every count is zero for a release that isn't a rollover.
+/// blocks and Footnotes tabs, and the rollover box on the Checklist tab.
 /// </summary>
 public record RolloverReviewSummaryViewModel
 {
@@ -13,6 +13,27 @@ public record RolloverReviewSummaryViewModel
     public required RolloverDependentsReviewSummaryViewModel DataBlocks { get; init; }
 
     public required RolloverDependentsReviewSummaryViewModel Footnotes { get; init; }
+
+    public required RolloverChecklistSummaryViewModel Checklist { get; init; }
+}
+
+/// <summary>
+/// What's left to do before a rollover release can be published, for the rollover box on the Checklist tab.
+/// </summary>
+public record RolloverChecklistSummaryViewModel
+{
+    /// <summary>Rolled-over data files that haven't been updated or kept unchanged, and swapped in, yet.</summary>
+    public required int DataFilesNotUpdated { get; init; }
+
+    public required int DataBlocksNeedingReview { get; init; }
+
+    public required int FootnotesNeedingReview { get; init; }
+
+    /// <summary>
+    /// No rolled-over item is left to review, including data blocks and footnotes that are validated but still
+    /// waiting for their data file to be swapped in. Empty content is left to the ordinary checklist errors.
+    /// </summary>
+    public required bool AllResolved { get; init; }
 }
 
 /// <summary>

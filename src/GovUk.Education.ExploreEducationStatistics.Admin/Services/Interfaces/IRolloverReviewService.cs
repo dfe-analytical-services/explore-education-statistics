@@ -39,9 +39,6 @@ public interface IRolloverReviewService
     Task<int> Count(Guid releaseVersionId, RolloverReviewItemType itemType);
 
     /// <summary>Items still at <see cref="RolloverReviewStatus.NeedsReview"/>, which a person needs to act on.</summary>
-    Task<List<RolloverReviewItem>> ListNeedingReview(Guid releaseVersionId, RolloverReviewItemType itemType);
-
-    /// <inheritdoc cref="ListNeedingReview"/>
     Task<int> CountNeedingReview(Guid releaseVersionId, RolloverReviewItemType itemType);
 }
 

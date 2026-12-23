@@ -42,6 +42,16 @@ public class RolloverReviewSummaryServiceTests
         Assert.Equal(0, summary.DataFilesNeedingReview);
         Assert.Equal(NoDependents, summary.DataBlocks);
         Assert.Equal(NoDependents, summary.Footnotes);
+        Assert.Equal(
+            new RolloverChecklistSummaryViewModel
+            {
+                DataFilesNotUpdated = 0,
+                DataBlocksNeedingReview = 0,
+                FootnotesNeedingReview = 0,
+                AllResolved = true,
+            },
+            summary.Checklist
+        );
     }
 
     [Fact]
@@ -279,6 +289,100 @@ public class RolloverReviewSummaryServiceTests
                 ReadyToValidate = 1,
             },
             summary.Footnotes
+        );
+    }
+
+    [Fact]
+    public async Task Checklist_CountsDependentsNeedingReviewAndEveryDataFileNotUpdated()
+    {
+        ReleaseVersion releaseVersion = _dataFixture.DefaultReleaseVersion().WithRelease(_dataFixture.DefaultRelease());
+
+        RolloverReviewItem[] reviewItems =
+        [
+            ReviewItem(releaseVersion, RolloverReviewItemType.DataFile, Guid.NewGuid()),
+            ReviewItem(
+                releaseVersion,
+                RolloverReviewItemType.DataFile,
+                Guid.NewGuid(),
+                RolloverReviewStatus.MappingConfirmed
+            ),
+            ReviewItem(releaseVersion, RolloverReviewItemType.DataBlock, Guid.NewGuid()),
+            ReviewItem(
+                releaseVersion,
+                RolloverReviewItemType.DataBlock,
+                Guid.NewGuid(),
+                RolloverReviewStatus.ValidatedUnchanged
+            ),
+            ReviewItem(
+                releaseVersion,
+                RolloverReviewItemType.Footnote,
+                Guid.NewGuid(),
+                RolloverReviewStatus.ValidatedWithChanges
+            ),
+        ];
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            contentDbContext.ReleaseVersions.Add(releaseVersion);
+            contentDbContext.RolloverReviewItems.AddRange(reviewItems);
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        var summary = await GetSummary(contextId, releaseVersion.Id);
+
+        Assert.Equal(
+            new RolloverChecklistSummaryViewModel
+            {
+                DataFilesNotUpdated = 2,
+                DataBlocksNeedingReview = 1,
+                FootnotesNeedingReview = 0,
+                AllResolved = false,
+            },
+            summary.Checklist
+        );
+    }
+
+    [Fact]
+    public async Task Checklist_GivenOnlyValidatedDependentsLeft_IsNotAllResolved()
+    {
+        ReleaseVersion releaseVersion = _dataFixture.DefaultReleaseVersion().WithRelease(_dataFixture.DefaultRelease());
+
+        RolloverReviewItem[] reviewItems =
+        [
+            ReviewItem(
+                releaseVersion,
+                RolloverReviewItemType.DataBlock,
+                Guid.NewGuid(),
+                RolloverReviewStatus.ValidatedUnchanged
+            ),
+            ReviewItem(
+                releaseVersion,
+                RolloverReviewItemType.Footnote,
+                Guid.NewGuid(),
+                RolloverReviewStatus.ValidatedWithChanges
+            ),
+        ];
+
+        var contextId = Guid.NewGuid().ToString();
+        await using (var contentDbContext = InMemoryApplicationDbContext(contextId))
+        {
+            contentDbContext.ReleaseVersions.Add(releaseVersion);
+            contentDbContext.RolloverReviewItems.AddRange(reviewItems);
+            await contentDbContext.SaveChangesAsync();
+        }
+
+        var summary = await GetSummary(contextId, releaseVersion.Id);
+
+        Assert.Equal(
+            new RolloverChecklistSummaryViewModel
+            {
+                DataFilesNotUpdated = 0,
+                DataBlocksNeedingReview = 0,
+                FootnotesNeedingReview = 0,
+                AllResolved = false,
+            },
+            summary.Checklist
         );
     }
 

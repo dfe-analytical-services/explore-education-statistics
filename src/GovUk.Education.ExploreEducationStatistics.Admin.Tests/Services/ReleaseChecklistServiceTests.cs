@@ -3,6 +3,7 @@ using GovUk.Education.ExploreEducationStatistics.Admin.Services;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces.Public.Data;
 using GovUk.Education.ExploreEducationStatistics.Admin.Services.Public.Data;
+using GovUk.Education.ExploreEducationStatistics.Admin.Validators;
 using GovUk.Education.ExploreEducationStatistics.Admin.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
 using GovUk.Education.ExploreEducationStatistics.Common.Services.Interfaces.Security;
@@ -640,6 +641,86 @@ public class ReleaseChecklistServiceTests
     }
 
     [Fact]
+    public async Task GetErrors_Rollover_AppendsAnErrorForEachItemTypeWithReviewItemsLeft()
+    {
+        ReleaseVersion releaseVersion = _dataFixture
+            .DefaultReleaseVersion()
+            .WithRelease(_dataFixture.DefaultRelease().WithRolloverSourceRelease(_dataFixture.DefaultRelease()));
+
+        RolloverReviewItem[] reviewItems =
+        [
+            RolloverReviewItem(releaseVersion, RolloverReviewItemType.DataFile, RolloverReviewStatus.MappingConfirmed),
+            RolloverReviewItem(releaseVersion, RolloverReviewItemType.DataBlock, RolloverReviewStatus.NeedsReview),
+            RolloverReviewItem(releaseVersion, RolloverReviewItemType.Footnote, RolloverReviewStatus.NeedsReview),
+        ];
+
+        var errorCodes = await GetErrorCodes(releaseVersion, reviewItems);
+
+        Assert.Equal(
+            [RolloverDataFilesRequireReview, RolloverDataBlocksRequireReview, RolloverFootnotesRequireReview],
+            errorCodes.TakeLast(3)
+        );
+    }
+
+    [Fact]
+    public async Task GetErrors_RolloverWithOnlyValidatedDataBlocksAndFootnotesLeft_HasOnlyTheDataFilesError()
+    {
+        ReleaseVersion releaseVersion = _dataFixture
+            .DefaultReleaseVersion()
+            .WithRelease(_dataFixture.DefaultRelease().WithRolloverSourceRelease(_dataFixture.DefaultRelease()));
+
+        RolloverReviewItem[] reviewItems =
+        [
+            RolloverReviewItem(releaseVersion, RolloverReviewItemType.DataFile, RolloverReviewStatus.MappingConfirmed),
+            RolloverReviewItem(
+                releaseVersion,
+                RolloverReviewItemType.DataBlock,
+                RolloverReviewStatus.ValidatedUnchanged
+            ),
+            RolloverReviewItem(
+                releaseVersion,
+                RolloverReviewItemType.Footnote,
+                RolloverReviewStatus.ValidatedWithChanges
+            ),
+        ];
+
+        var errorCodes = await GetErrorCodes(releaseVersion, reviewItems);
+
+        Assert.Contains(RolloverDataFilesRequireReview, errorCodes);
+        Assert.DoesNotContain(RolloverDataBlocksRequireReview, errorCodes);
+        Assert.DoesNotContain(RolloverFootnotesRequireReview, errorCodes);
+    }
+
+    [Fact]
+    public async Task GetErrors_RolloverWithNoReviewItemsLeft_HasNoRolloverErrors()
+    {
+        ReleaseVersion releaseVersion = _dataFixture
+            .DefaultReleaseVersion()
+            .WithRelease(_dataFixture.DefaultRelease().WithRolloverSourceRelease(_dataFixture.DefaultRelease()));
+
+        var errorCodes = await GetErrorCodes(releaseVersion, reviewItems: []);
+
+        Assert.DoesNotContain(RolloverDataFilesRequireReview, errorCodes);
+        Assert.DoesNotContain(RolloverDataBlocksRequireReview, errorCodes);
+        Assert.DoesNotContain(RolloverFootnotesRequireReview, errorCodes);
+    }
+
+    [Fact]
+    public async Task GetErrors_NotRollover_DoesNotCheckReviewItems()
+    {
+        ReleaseVersion releaseVersion = _dataFixture.DefaultReleaseVersion().WithRelease(_dataFixture.DefaultRelease());
+
+        var rolloverReviewService = new Mock<IRolloverReviewService>(MockBehavior.Strict);
+
+        await using var context = InMemoryContentDbContext();
+
+        var errors = await BuildServiceForGetErrors(context, releaseVersion, rolloverReviewService.Object)
+            .GetErrors(releaseVersion);
+
+        Assert.DoesNotContain(errors, error => error.Code == RolloverDataFilesRequireReview);
+    }
+
+    [Fact]
     public async Task GetChecklist_NotFound()
     {
         await using var context = InMemoryContentDbContext();
@@ -673,6 +754,71 @@ public class ReleaseChecklistServiceTests
             .GenerateList();
     }
 
+    private static async Task<List<ValidationErrorMessages>> GetErrorCodes(
+        ReleaseVersion releaseVersion,
+        RolloverReviewItem[] reviewItems
+    )
+    {
+        var contextId = Guid.NewGuid().ToString();
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            context.RolloverReviewItems.AddRange(reviewItems);
+            await context.SaveChangesAsync();
+        }
+
+        await using (var context = InMemoryContentDbContext(contextId))
+        {
+            var errors = await BuildServiceForGetErrors(context, releaseVersion, new RolloverReviewService(context))
+                .GetErrors(releaseVersion);
+
+            return errors.Select(error => error.Code).ToList();
+        }
+    }
+
+    private static ReleaseChecklistService BuildServiceForGetErrors(
+        ContentDbContext context,
+        ReleaseVersion releaseVersion,
+        IRolloverReviewService rolloverReviewService
+    )
+    {
+        var dataGuidanceService = new Mock<IDataGuidanceService>();
+        var releaseDataFileRepository = new Mock<IReleaseDataFileRepository>();
+        var dataSetVersionService = new Mock<IDataSetVersionService>();
+
+        dataGuidanceService
+            .Setup(s => s.ValidateForReleaseChecklist(releaseVersion.Id, CancellationToken.None))
+            .ReturnsAsync(Unit.Instance);
+
+        releaseDataFileRepository.Setup(r => r.ListReplacementDataFiles(releaseVersion.Id)).ReturnsAsync([]);
+
+        dataSetVersionService
+            .Setup(s => s.GetStatusesForReleaseVersion(releaseVersion.Id, CancellationToken.None))
+            .ReturnsAsync([]);
+
+        return BuildReleaseChecklistService(
+            context,
+            dataGuidanceService: dataGuidanceService.Object,
+            releaseDataFileRepository: releaseDataFileRepository.Object,
+            dataSetVersionService: dataSetVersionService.Object,
+            rolloverReviewService: rolloverReviewService
+        );
+    }
+
+    private static RolloverReviewItem RolloverReviewItem(
+        ReleaseVersion releaseVersion,
+        RolloverReviewItemType itemType,
+        RolloverReviewStatus status
+    ) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            ReleaseVersionId = releaseVersion.Id,
+            ItemType = itemType,
+            ItemId = Guid.NewGuid(),
+            Status = status,
+        };
+
     private static ReleaseChecklistService BuildReleaseChecklistService(
         ContentDbContext contentDbContext,
         IDataImportService? dataImportService = null,
@@ -683,7 +829,8 @@ public class ReleaseChecklistServiceTests
         IFootnoteRepository? footnoteRepository = null,
         IDataBlockService? dataBlockService = null,
         IDataSetVersionService? dataSetVersionService = null,
-        IReleasePublishingValidator? releasePublishingValidator = null
+        IReleasePublishingValidator? releasePublishingValidator = null,
+        IRolloverReviewService? rolloverReviewService = null
     )
     {
         return new(
@@ -696,7 +843,8 @@ public class ReleaseChecklistServiceTests
             footnoteRepository ?? new Mock<IFootnoteRepository>().Object,
             dataBlockService ?? new Mock<IDataBlockService>().Object,
             dataSetVersionService ?? new Mock<IDataSetVersionService>().Object,
-            releasePublishingValidator ?? new Mock<IReleasePublishingValidator>().Object
+            releasePublishingValidator ?? new Mock<IReleasePublishingValidator>().Object,
+            rolloverReviewService ?? new Mock<IRolloverReviewService>().Object
         );
     }
 }
