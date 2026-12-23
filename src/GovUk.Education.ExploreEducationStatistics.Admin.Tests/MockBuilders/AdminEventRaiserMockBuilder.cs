@@ -42,7 +42,7 @@ public class AdminEventRaiserMockBuilder
 
     public AdminEventRaiserMockBuilder()
     {
-        _mock.Setup(m => m.OnThemeUpdated(It.IsAny<Theme>())).Returns(Task.CompletedTask);
+        _mock.Setup(m => m.OnThemeChanged(It.IsAny<Theme>())).Returns(Task.CompletedTask);
 
         _mock.Setup(OnReleaseSlugChanged).Returns(Task.CompletedTask);
 
@@ -83,9 +83,9 @@ public class AdminEventRaiserMockBuilder
 
     public class Asserter(AdminEventRaiserMockBuilder mockBuilder)
     {
-        public void OnThemeUpdatedWasRaised(Func<Theme, bool>? predicate = null) =>
+        public void OnThemeChangedWasRaised(Func<Theme, bool>? predicate = null) =>
             mockBuilder._mock.Verify(
-                m => m.OnThemeUpdated(It.Is<Theme>(t => predicate == null || predicate(t))),
+                m => m.OnThemeChanged(It.Is<Theme>(t => predicate == null || predicate(t))),
                 Times.Once
             );
 

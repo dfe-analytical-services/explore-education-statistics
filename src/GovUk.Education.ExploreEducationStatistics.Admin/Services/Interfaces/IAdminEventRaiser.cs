@@ -5,7 +5,7 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Services.Interfaces;
 
 public interface IAdminEventRaiser
 {
-    Task OnThemeUpdated(Theme theme);
+    Task OnThemeChanged(Theme theme);
 
     Task OnReleaseSlugChanged(
         Guid releaseId,

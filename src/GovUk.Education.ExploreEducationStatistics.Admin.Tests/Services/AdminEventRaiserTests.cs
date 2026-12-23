@@ -18,14 +18,14 @@ public class AdminEventRaiserTests
     public void Can_instantiate_SUT() => Assert.NotNull(GetSut());
 
     [Fact]
-    public async Task WhenOnThemeUpdated_ThenEventPublished()
+    public async Task WhenOnThemeChanged_ThenEventPublished()
     {
         // ARRANGE
         var sut = GetSut();
         var theme = new ThemeBuilder().Build();
 
         // ACT
-        await sut.OnThemeUpdated(theme);
+        await sut.OnThemeChanged(theme);
 
         // ASSERT
         var expectedEvent = new ThemeChangedEvent(theme.Id, theme.Title, theme.Summary, theme.Slug);

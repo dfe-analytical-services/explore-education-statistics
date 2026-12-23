@@ -13,10 +13,10 @@ namespace GovUk.Education.ExploreEducationStatistics.Admin.Services;
 public class AdminEventRaiser(IEventRaiser eventRaiser) : IAdminEventRaiser
 {
     /// <summary>
-    /// On Theme Updated
+    /// On Theme Changed
     /// </summary>
     /// <param name="theme">The theme that has been updated.</param>
-    public async Task OnThemeUpdated(Theme theme) =>
+    public async Task OnThemeChanged(Theme theme) =>
         await eventRaiser.RaiseEvent(new ThemeChangedEvent(theme.Id, theme.Title, theme.Summary, theme.Slug));
 
     /// <summary>

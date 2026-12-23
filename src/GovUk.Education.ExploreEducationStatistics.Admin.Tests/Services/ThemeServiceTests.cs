@@ -166,7 +166,7 @@ public class ThemeServiceTests
             Assert.Equal("updated-theme", savedTheme.Slug);
             Assert.Equal("Updated summary", savedTheme.Summary);
 
-            adminEventRaiser.Assert.OnThemeUpdatedWasRaised(actual => actual == savedTheme);
+            adminEventRaiser.Assert.OnThemeChangedWasRaised(actual => actual == savedTheme);
         }
     }
 
