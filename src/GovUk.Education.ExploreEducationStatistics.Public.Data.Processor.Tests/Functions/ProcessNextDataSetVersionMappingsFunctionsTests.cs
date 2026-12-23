@@ -585,6 +585,61 @@ public abstract class ProcessNextDataSetVersionMappingsFunctionsTests(
         {
             await fixture.Function.ApplyAutoMappings(instanceId, CancellationToken.None);
         }
+
+        protected async Task<DataSetVersionMapping> ApplyLocationAutoMappings(
+            Dictionary<string, MappableLocationOption> sources,
+            Dictionary<string, MappableLocationOption> candidates,
+            GeographicLevel level = GeographicLevel.School
+        )
+        {
+            var (instanceId, originalVersion, nextVersion) = await CreateNextDataSetVersionAndDataFiles(
+                Stage.PreviousStage()
+            );
+
+            DataSetVersionMapping mapping = DataFixture
+                .DefaultDataSetVersionMapping()
+                .WithSourceDataSetVersionId(originalVersion.Id)
+                .WithTargetDataSetVersionId(nextVersion.Id)
+                .WithLocationMappingPlan(
+                    DataFixture
+                        .DefaultLocationMappingPlan()
+                        .AddLevel(
+                            level: level,
+                            mappings: new LocationLevelMappings
+                            {
+                                Mappings = sources.ToDictionary(
+                                    source => source.Key,
+                                    source =>
+                                        (LocationOptionMapping)
+                                            DataFixture
+                                                .DefaultLocationOptionMapping()
+                                                .WithSource(source.Value)
+                                                .WithNoMapping()
+                                ),
+                                Candidates = candidates,
+                            }
+                        )
+                );
+
+            await fixture.GetPublicDataDbContext().AddTestData(context => context.DataSetVersionMappings.Add(mapping));
+
+            await ApplyAutoMappings(instanceId);
+
+            return await GetDataSetVersionMapping(nextVersion);
+        }
+
+        protected static void AssertMapping(
+            DataSetVersionMapping mapping,
+            string sourceKey,
+            MappingType expectedType,
+            string? expectedCandidateKey,
+            GeographicLevel level = GeographicLevel.School
+        )
+        {
+            var optionMapping = mapping.GetLocationOptionMapping(level, sourceKey);
+            Assert.Equal(expectedType, optionMapping.Type);
+            Assert.Equal(expectedCandidateKey, optionMapping.CandidateKey);
+        }
     }
 
     public class ApplyAutoMappingsMiscTests(ProcessNextDataSetVersionMappingsFunctionsTestsFixture fixture)
@@ -1405,61 +1460,126 @@ public abstract class ProcessNextDataSetVersionMappingsFunctionsTests(
                 .DefaultMappableLocationOption()
                 .WithLabel(label)
                 .WithCodes(code: null, oldCode: null, urn: urn, laEstab: laEstab, ukprn: null);
+    }
 
-        private async Task<DataSetVersionMapping> ApplyLocationAutoMappings(
-            Dictionary<string, MappableLocationOption> sources,
-            Dictionary<string, MappableLocationOption> candidates,
-            GeographicLevel level = GeographicLevel.School
-        )
+    public class ApplyAutoMappingsCampusTests(ProcessNextDataSetVersionMappingsFunctionsTestsFixture fixture)
+        : ApplyAutoMappingsTests(fixture)
+    {
+        [Fact]
+        public async Task Complete_UnchangedCampus_MinorUpdate()
         {
-            var (instanceId, originalVersion, nextVersion) = await CreateNextDataSetVersionAndDataFiles(
-                Stage.PreviousStage()
+            // The campus mapping key is its label and code only, not its parent,
+            // so a campus that has moved to a different school is also unchanged.
+            var updatedMapping = await ApplyLocationAutoMappings(
+                level: GeographicLevel.Campus,
+                sources: new() { ["Main site :: M0781701"] = Campus("Main site", "M0781701") },
+                candidates: new() { ["Main site :: M0781701"] = Campus("Main site", "M0781701") }
             );
 
-            DataSetVersionMapping mapping = DataFixture
-                .DefaultDataSetVersionMapping()
-                .WithSourceDataSetVersionId(originalVersion.Id)
-                .WithTargetDataSetVersionId(nextVersion.Id)
-                .WithLocationMappingPlan(
-                    DataFixture
-                        .DefaultLocationMappingPlan()
-                        .AddLevel(
-                            level: level,
-                            mappings: new LocationLevelMappings
-                            {
-                                Mappings = sources.ToDictionary(
-                                    source => source.Key,
-                                    source =>
-                                        (LocationOptionMapping)
-                                            DataFixture
-                                                .DefaultLocationOptionMapping()
-                                                .WithSource(source.Value)
-                                                .WithNoMapping()
-                                ),
-                                Candidates = candidates,
-                            }
-                        )
-                );
-
-            await fixture.GetPublicDataDbContext().AddTestData(context => context.DataSetVersionMappings.Add(mapping));
-
-            await ApplyAutoMappings(instanceId);
-
-            return await GetDataSetVersionMapping(nextVersion);
+            AssertMapping(
+                updatedMapping,
+                "Main site :: M0781701",
+                MappingType.AutoMapped,
+                "Main site :: M0781701",
+                level: GeographicLevel.Campus
+            );
+            Assert.True(updatedMapping.LocationMappingsComplete);
+            await AssertCorrectDataSetVersionNumbers(updatedMapping, "1.1.0");
         }
 
-        private static void AssertMapping(
-            DataSetVersionMapping mapping,
-            string sourceKey,
-            MappingType expectedType,
-            string? expectedCandidateKey,
-            GeographicLevel level = GeographicLevel.School
-        )
+        [Fact]
+        public async Task Complete_CampusesWithSameLabel_EachMapsToOwnCode_MinorUpdate()
         {
-            var optionMapping = mapping.GetLocationOptionMapping(level, sourceKey);
-            Assert.Equal(expectedType, optionMapping.Type);
-            Assert.Equal(expectedCandidateKey, optionMapping.CandidateKey);
+            // Every school has an 'Unassigned students' campus, distinguished by its code.
+            var updatedMapping = await ApplyLocationAutoMappings(
+                level: GeographicLevel.Campus,
+                sources: new()
+                {
+                    ["Unassigned students :: S0781700"] = Campus("Unassigned students", "S0781700"),
+                    ["Unassigned students :: S0471800"] = Campus("Unassigned students", "S0471800"),
+                },
+                candidates: new()
+                {
+                    ["Unassigned students :: S0471800"] = Campus("Unassigned students", "S0471800"),
+                    ["Unassigned students :: S0781700"] = Campus("Unassigned students", "S0781700"),
+                }
+            );
+
+            AssertMapping(
+                updatedMapping,
+                "Unassigned students :: S0781700",
+                MappingType.AutoMapped,
+                "Unassigned students :: S0781700",
+                level: GeographicLevel.Campus
+            );
+            AssertMapping(
+                updatedMapping,
+                "Unassigned students :: S0471800",
+                MappingType.AutoMapped,
+                "Unassigned students :: S0471800",
+                level: GeographicLevel.Campus
+            );
+            Assert.True(updatedMapping.LocationMappingsComplete);
+            await AssertCorrectDataSetVersionNumbers(updatedMapping, "1.1.0");
         }
+
+        [Fact]
+        public async Task Incomplete_RenamedCampus_MajorUpdate()
+        {
+            // Unlike schools (which fall back to URN), a renamed campus is left for the user to map manually.
+            var updatedMapping = await ApplyLocationAutoMappings(
+                level: GeographicLevel.Campus,
+                sources: new() { ["Main site :: M0781701"] = Campus("Main site", "M0781701") },
+                candidates: new() { ["Main campus :: M0781701"] = Campus("Main campus", "M0781701") }
+            );
+
+            AssertMapping(
+                updatedMapping,
+                "Main site :: M0781701",
+                MappingType.AutoNone,
+                null,
+                level: GeographicLevel.Campus
+            );
+            Assert.False(updatedMapping.LocationMappingsComplete);
+            await AssertCorrectDataSetVersionNumbers(updatedMapping, "2.0.0");
+        }
+
+        [Fact]
+        public async Task Incomplete_DeletedCampus_MajorUpdate()
+        {
+            var updatedMapping = await ApplyLocationAutoMappings(
+                level: GeographicLevel.Campus,
+                sources: new()
+                {
+                    ["Main site :: M0781701"] = Campus("Main site", "M0781701"),
+                    ["Other campus :: C0781702"] = Campus("Other campus", "C0781702"),
+                },
+                candidates: new() { ["Main site :: M0781701"] = Campus("Main site", "M0781701") }
+            );
+
+            AssertMapping(
+                updatedMapping,
+                "Main site :: M0781701",
+                MappingType.AutoMapped,
+                "Main site :: M0781701",
+                level: GeographicLevel.Campus
+            );
+            AssertMapping(
+                updatedMapping,
+                "Other campus :: C0781702",
+                MappingType.AutoNone,
+                null,
+                level: GeographicLevel.Campus
+            );
+            Assert.False(updatedMapping.LocationMappingsComplete);
+            await AssertCorrectDataSetVersionNumbers(updatedMapping, "2.0.0");
+        }
+
+        private MappableLocationOption Campus(string label, string code) =>
+            DataFixture
+                .DefaultMappableLocationOption()
+                .WithLabel(label)
+                .WithCodes(code: code, oldCode: null, urn: null, laEstab: null, ukprn: null);
     }
 
     public class ApplyAutoMappingsFiltersTests(ProcessNextDataSetVersionMappingsFunctionsTestsFixture fixture)
