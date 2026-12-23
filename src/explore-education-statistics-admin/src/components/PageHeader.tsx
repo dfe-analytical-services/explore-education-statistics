@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import Link from '@admin/components/Link';
 import { handleLogout } from '@admin/auth/msal';
 import {
@@ -19,6 +20,7 @@ interface Props {
 
 const PageHeader = ({ wide }: Props) => {
   const { user } = useAuthContext();
+  const { service } = useTenant();
   const { isMedia: isMobileMedia } = useMobileMedia();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -95,7 +97,7 @@ const PageHeader = ({ wide }: Props) => {
                 to={homeRoute.fullPath}
                 className="govuk-header__link govuk-header__service-name"
               >
-                Explore education statistics
+                {service.nameStartSentence}
               </Link>
 
               <nav

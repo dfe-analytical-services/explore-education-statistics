@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import ButtonText from '@common/components/ButtonText';
 import InfoIcon from '@common/components/InfoIcon';
 import Modal from '@common/components/Modal';
@@ -128,11 +129,7 @@ export function ScheduledStagesGuidanceModal() {
         </SummaryListItem>
         <SummaryListItem term={<Tag colour="red">Publishing cancelled ✖</Tag>}>
           There is a problem preventing the release from being successfully
-          published. Contact{' '}
-          <a href="mailto:explore.statistics@education.gov.uk">
-            explore.statistics@education.gov.uk
-          </a>{' '}
-          for further assistance
+          published. Contact <ContactEmailLink /> for further assistance
         </SummaryListItem>
       </SummaryList>
     </Modal>
@@ -173,11 +170,7 @@ export function ScheduledStatusGuidanceModal() {
         </SummaryListItem>
         <SummaryListItem term={<Tag colour="red">Failed ✖</Tag>}>
           There is a problem preventing the release from being successfully
-          published. Contact{' '}
-          <a href="mailto:explore.statistics@education.gov.uk">
-            explore.statistics@education.gov.uk
-          </a>{' '}
-          for further assistance
+          published. Contact <ContactEmailLink /> for further assistance
         </SummaryListItem>
       </SummaryList>
       <p>

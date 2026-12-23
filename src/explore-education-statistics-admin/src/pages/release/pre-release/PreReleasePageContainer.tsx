@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import NavBar from '@admin/components/NavBar';
 import Page from '@admin/components/Page';
 import RouteSwitch from '@admin/components/RouteSwitch';
@@ -46,6 +47,7 @@ export const calculatePraPeriodAdvice = (
 };
 
 const PreReleasePageContainer = () => {
+  const { service } = useTenant();
   const { publicationId, releaseVersionId } =
     useParams<ReleaseRouteParams>() as ReleaseRouteParams;
 
@@ -108,8 +110,8 @@ const PreReleasePageContainer = () => {
           <>
             <p>
               The <strong>{releaseTitle}</strong> release of{' '}
-              <strong>{publicationTitle}</strong> has now been published on the
-              Explore Education Statistics service.
+              <strong>{publicationTitle}</strong> has now been published on the{' '}
+              {service.nameMidSentence} service.
             </p>
 
             <a

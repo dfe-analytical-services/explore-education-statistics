@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import React from 'react';
 import Page from '@admin/components/Page';
 import Link from '@admin/components/Link';
@@ -27,6 +29,8 @@ import imageSelectTheme from './images/guidance/guidance-publication-select-them
 const DocumentationCreateNewRelease = () => {
   const query = new URLSearchParams(window.location.search);
   const step = Number(query.get('step'));
+
+  const { service } = useTenant();
 
   return (
     <Page
@@ -175,12 +179,10 @@ const DocumentationCreateNewRelease = () => {
                 release or created a release in error and want to delete it
                 contact:{' '}
               </p>
-              <h4>Explore education statistics team </h4>
+              <h4>{service.nameStartSentence} team </h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem
@@ -221,12 +223,10 @@ const DocumentationCreateNewRelease = () => {
                 If you need to add or remove members of your ‘Production Team’
                 or individual details need updating contact:
               </p>
-              <h4>Explore education statistics team </h4>
+              <h4>{service.nameStartSentence} team </h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Don't</h3>
               <p>
@@ -239,12 +239,10 @@ const DocumentationCreateNewRelease = () => {
                 If you have any issues about details listed in the release
                 summary contact:
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem
@@ -324,12 +322,10 @@ const DocumentationCreateNewRelease = () => {
                 adding footnotes to data or questions about data standards
                 contact:
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Next steps</h3>
               <p>
@@ -415,12 +411,10 @@ const DocumentationCreateNewRelease = () => {
                 If you have any issues creating data blocks, tables and charts
                 contact:
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Next steps</h3>
               <p>
@@ -486,12 +480,10 @@ const DocumentationCreateNewRelease = () => {
                 If you have any issues creating, editing and updating content or
                 adding, viewing and resolving comments contact:
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Next steps</h3>
               <p>

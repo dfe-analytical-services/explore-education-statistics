@@ -99,6 +99,7 @@ export interface Tenant {
   service: TenantService;
   organisation: TenantOrganisation;
   contactEmail: string;
+  statisticsOverviewPageTitle: string;
   relatedServices?: TenantRelatedService[];
   userResearchBanner?: TenantUserResearchBanner;
   pressOffice?: TenantPressOffice;

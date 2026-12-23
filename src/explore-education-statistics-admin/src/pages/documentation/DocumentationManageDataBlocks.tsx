@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import React from 'react';
 import Link from '@admin/components/Link';
 import Page from '@admin/components/Page';
@@ -27,6 +29,8 @@ import imageDataBlockDelete from './images/guidance/guidance-datablocks-delete.p
 const DocumentationManageDataBlock = () => {
   const query = new URLSearchParams(window.location.search);
   const step = Number(query.get('step'));
+
+  const { service } = useTenant();
 
   return (
     <Page
@@ -296,12 +300,10 @@ const DocumentationManageDataBlock = () => {
                 If you have any issues creating data blocks, tables and charts
                 contact:
               </p>
-              <h4>Explore education statistics team </h4>
+              <h4>{service.nameStartSentence} team </h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Next steps</h3>
               <p>
@@ -393,12 +395,10 @@ const DocumentationManageDataBlock = () => {
                 If you have any issues viewing and editing tables and charts
                 contact:
               </p>
-              <h4>Explore education statistics team </h4>
+              <h4>{service.nameStartSentence} team </h4>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             {/* <StepNavItem
@@ -455,12 +455,10 @@ const DocumentationManageDataBlock = () => {
               </ul>
               <h3>Help and support</h3>
               <p>If you have any issues using permalinks contact: </p>
-              <strong>Explore education statistics team </strong>
+              <strong>{service.nameStartSentence} team </strong>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem> */}
             <StepNavItem
@@ -495,12 +493,10 @@ const DocumentationManageDataBlock = () => {
                 <p>
                   If you have any issues deleting tables and charts contact:
                 </p>
-                <h4>Explore education statistics team </h4>
+                <h4>{service.nameStartSentence} team </h4>
                 <p>
                   Email <br />
-                  <a href="mailto:explore.statistics@education.gov.uk">
-                    explore.statistics@education.gov.uk
-                  </a>
+                  <ContactEmailLink />
                 </p>
               </ul>
             </StepNavItem>

@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import Accordion from '@common/components/Accordion';
 import AccordionSection from '@common/components/AccordionSection';
 import React from 'react';
@@ -5,6 +6,8 @@ import Page from '@admin/components/Page';
 import { documentationIndexRoute } from '@admin/routes/documentationRoutes';
 
 const DocumentationGlossary = () => {
+  const { service } = useTenant();
+
   return (
     <Page
       wide
@@ -25,8 +28,7 @@ const DocumentationGlossary = () => {
           </div>
           <p>
             Browse our A to Z list of style, spelling and grammar conventions
-            for all content published on the Explore education statistics
-            service.
+            for all content published on the {service.nameMidSentence} service.
           </p>
 
           <Accordion id="a-z">
@@ -660,11 +662,14 @@ const DocumentationGlossary = () => {
                 example, which of these headings is quicker to understand?
               </p>
               <ul className="govuk-list govuk-list--bullet">
-                <li>What are the facts about education statistics?</li>
+                <li>
+                  What are the facts about {service.subjectMidSentence}{' '}
+                  statistics?
+                </li>
                 <p className="govuk-!-font-size-19 govuk-!-font-weight-bold">
                   OR
                 </p>
-                <li>Education statistics: the facts</li>
+                <li>{service.subjectStartSentence} statistics: the facts</li>
               </ul>
               <p>
                 Front-loading content can take some getting used to but it will
@@ -854,8 +859,9 @@ const DocumentationGlossary = () => {
             <AccordionSection heading="J">
               <h3 id="jargon">Jargon</h3>
               <p>
-                Do not use jargon. We want to introduce education statistics to
-                new people so we need to write for a non-expert audience.
+                Do not use jargon. We want to introduce{' '}
+                {service.subjectMidSentence} statistics to new people so we need
+                to write for a non-expert audience.
               </p>
               <p>
                 Research has also proven that even experts do not have time or

@@ -35,7 +35,8 @@ Validate checklist errors and warnings
 
     user checks checklist warnings contains
     ...    4 things you may have forgotten, but do not need to resolve to publish this release.
-    user checks checklist warnings contains link    An in-EES methodology page has not been linked to this publication
+    user checks checklist warnings contains link
+    ...    A methodology on explore education statistics has not been linked to this publication
     user checks checklist warnings contains link    No next expected release date has been added
     user checks checklist warnings contains link    No data files uploaded
     user checks checklist warnings contains link    A public pre-release access list has not been created
@@ -57,7 +58,8 @@ Validate checklist errors and warnings after adding headline text block
 
     user checks checklist warnings contains
     ...    4 things you may have forgotten, but do not need to resolve to publish this release.
-    user checks checklist warnings contains link    An in-EES methodology page has not been linked to this publication
+    user checks checklist warnings contains link
+    ...    A methodology on explore education statistics has not been linked to this publication
     user checks checklist warnings contains link    No next expected release date has been added
     user checks checklist warnings contains link    No data files uploaded
     user checks checklist warnings contains link    A public pre-release access list has not been created
@@ -86,7 +88,8 @@ Validate checklist errors and warnings after adding empty content sections
 
     user checks checklist warnings contains
     ...    4 things you may have forgotten, but do not need to resolve to publish this release.
-    user checks checklist warnings contains link    An in-EES methodology page has not been linked to this publication
+    user checks checklist warnings contains link
+    ...    A methodology on explore education statistics has not been linked to this publication
     user checks checklist warnings contains link    No next expected release date has been added
     user checks checklist warnings contains link    No data files uploaded
     user checks checklist warnings contains link    A public pre-release access list has not been created
@@ -140,7 +143,8 @@ Validate checklist errors and warnings after adding content to text blocks
 
     user checks checklist warnings contains
     ...    5 things you may have forgotten, but do not need to resolve to publish this release.
-    user checks checklist warnings contains link    An in-EES methodology page has not been linked to this publication
+    user checks checklist warnings contains link
+    ...    A methodology on explore education statistics has not been linked to this publication
     user checks checklist warnings contains link    No next expected release date has been added
     user checks checklist warnings contains link    No data files uploaded
     user checks checklist warnings contains link    A public pre-release access list has not been created
@@ -183,7 +187,8 @@ Verify release checklist has not been updated by status
 
     user checks checklist warnings contains
     ...    3 things you may have forgotten, but do not need to resolve to publish this release.
-    user checks checklist warnings contains link    An in-EES methodology page has not been linked to this publication
+    user checks checklist warnings contains link
+    ...    A methodology on explore education statistics has not been linked to this publication
     user checks checklist warnings contains link    No data files uploaded
     user checks checklist warnings contains link    A public pre-release access list has not been created
     user checks checklist warnings does not contain link    The content has unresolved comments
@@ -200,7 +205,8 @@ Verify release checklist has been updated
 
     user checks checklist warnings contains
     ...    2 things you may have forgotten, but do not need to resolve to publish this release.
-    user checks checklist warnings contains link    An in-EES methodology page has not been linked to this publication
+    user checks checklist warnings contains link
+    ...    A methodology on explore education statistics has not been linked to this publication
     user checks checklist warnings contains link    No data files uploaded
 
     user waits until page does not contain testid    releaseChecklist-errors

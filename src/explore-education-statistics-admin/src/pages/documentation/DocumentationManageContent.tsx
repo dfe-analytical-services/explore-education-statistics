@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import Page from '@admin/components/Page';
 import Link from '@admin/components/Link';
 import React from 'react';
@@ -34,6 +36,8 @@ import imageReleaseNote from './images/guidance/guidance-content-release-note.pn
 const DocumentationManageContent = () => {
   const query = new URLSearchParams(window.location.search);
   const step = Number(query.get('step'));
+
+  const { service } = useTenant();
 
   return (
     <Page
@@ -118,12 +122,10 @@ const DocumentationManageContent = () => {
                 If you have any issues creating, editing and updating content or
                 adding, viewing and resolving comments contact:{' '}
               </p>
-              <strong>Explore education statistics team </strong>
+              <strong>{service.nameStartSentence} team </strong>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem
@@ -194,12 +196,10 @@ const DocumentationManageContent = () => {
                 If you have any issues adding, viewing or resolving comments
                 contact:{' '}
               </p>
-              <strong>Explore education statistics team </strong>
+              <strong>{service.nameStartSentence} team </strong>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem
@@ -424,12 +424,10 @@ const DocumentationManageContent = () => {
                     To add and edit content to the 'Help and support' section of
                     your release contact:{' '}
                   </h4>
-                  <strong>Explore education statistics team </strong>
+                  <strong>{service.nameStartSentence} team </strong>
                   <p>
                     Email <br />
-                    <a href="mailto:explore.statistics@education.gov.uk">
-                      explore.statistics@education.gov.uk
-                    </a>
+                    <ContactEmailLink />
                   </p>
                   <h3>Don't</h3>
                   <p>
@@ -445,12 +443,10 @@ const DocumentationManageContent = () => {
                     If you have any issues adding or editing content within the
                     admin system:
                   </p>
-                  <strong>Explore education statistics team</strong>
+                  <strong>{service.nameStartSentence} team</strong>
                   <p>
                     Email <br />
-                    <a href="mailto:explore.statistics@education.gov.uk">
-                      explore.statistics@education.gov.uk
-                    </a>
+                    <ContactEmailLink />
                   </p>
                   <h3>Next steps</h3>
                   <p>
@@ -543,12 +539,10 @@ const DocumentationManageContent = () => {
               <p>
                 If you have any issues adding or reordering sections contact:
               </p>
-              <strong>Explore education statistics team</strong>
+              <strong>{service.nameStartSentence} team</strong>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem
@@ -577,12 +571,10 @@ const DocumentationManageContent = () => {
               </ul>
               <h3>Help and support</h3>
               <p>If you have any issues previewing your release contact: </p>
-              <strong>Explore education statistics team </strong>
+              <strong>{service.nameStartSentence} team </strong>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem
@@ -621,12 +613,10 @@ const DocumentationManageContent = () => {
               </ul>
               <h3>Help and support</h3>
               <p>If you have any issues adding release notes contact: </p>
-              <strong>Explore education statistics team</strong>
+              <strong>{service.nameStartSentence} team</strong>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Next steps</h3>
               <p>

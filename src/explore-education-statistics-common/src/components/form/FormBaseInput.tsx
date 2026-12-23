@@ -24,7 +24,7 @@ export interface FormBaseInputProps extends Pick<
   className?: string;
   disabled?: boolean;
   error?: ReactNode | string;
-  hint?: string;
+  hint?: string | ReactNode;
   id: string;
   inputMode?: HTMLAttributes<HTMLInputElement>['inputMode'];
   inputRef?: Ref<HTMLInputElement>;

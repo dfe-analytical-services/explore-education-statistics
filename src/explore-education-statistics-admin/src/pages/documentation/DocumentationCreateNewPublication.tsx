@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import React from 'react';
 import Link from '@admin/components/Link';
 import Page from '@admin/components/Page';
@@ -17,6 +19,8 @@ import imageCreateReleasePublication from './images/guidance/guidance-publicatio
 const DocumentationCreateNewRelease = () => {
   const query = new URLSearchParams(window.location.search);
   const step = Number(query.get('step'));
+
+  const { service } = useTenant();
 
   return (
     <Page
@@ -51,12 +55,10 @@ const DocumentationCreateNewRelease = () => {
                 If you’re not a ‘Team leader’ and need to create a publication
                 in their absence contact:
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3>Do</h3>
               <p>
@@ -74,12 +76,10 @@ const DocumentationCreateNewRelease = () => {
                 have any issues or questions about creating a new publication
                 contact:{' '}
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team</h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem
@@ -131,12 +131,10 @@ const DocumentationCreateNewRelease = () => {
                 If you can’t find the methodology you’re looking for or have any
                 questions about creating a new methodology contact:
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
 
               <h3>Next steps</h3>
@@ -221,12 +219,10 @@ const DocumentationCreateNewRelease = () => {
                 If you can’t find the contact you’re looking for or the details
                 are incorrect and need updating contact:
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
 
@@ -238,9 +234,7 @@ const DocumentationCreateNewRelease = () => {
               <p>If you need to edit or delete a publication contact:</p>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </StepNavItem>
             <StepNavItem

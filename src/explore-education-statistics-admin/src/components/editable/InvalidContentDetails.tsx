@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import { InvalidContentError } from '@admin/components/editable/utils/getInvalidContent';
 import Modal from '@common/components/Modal';
 import ButtonText from '@common/components/ButtonText';
@@ -10,6 +11,7 @@ export default function InvalidContentDetails({
 }: {
   errors: InvalidContentError[];
 }) {
+  const { service } = useTenant();
   const badLinkTextErrors = errors.filter(
     error => error.type === 'badLinkText',
   );
@@ -146,10 +148,10 @@ export default function InvalidContentDetails({
                   </li>
                 </ul>
                 <p>
-                  In EES you have the options of normal paragraph text and
-                  headings 3, 4 and 5 and all section titles are set to heading
-                  level 2. For example having a h4 as the first heading in a
-                  section means that the heading order is:
+                  In {service.nameMidSentence} you have the options of normal
+                  paragraph text and headings 3, 4 and 5 and all section titles
+                  are set to heading level 2. For example having a h4 as the
+                  first heading in a section means that the heading order is:
                 </p>
                 <ul>
                   <li>h2 (section title)</li>

@@ -73,7 +73,7 @@ const EditableEmbedForm = ({
 
         <FormFieldTextInput<EditableEmbedFormValues>
           name="url"
-          hint="Embedded dashboards must be hosted on the DfE Shiny apps domain (https://department-for-education.shinyapps.io/)"
+          hint={`Embedded dashboards must be hosted on ${permittedEmbedUrlDomains.length === 1 ? 'the domain' : 'one of these domains'}: ${permittedEmbedUrlDomains.join(', ')}`}
           label="URL"
         />
         <ButtonGroup>

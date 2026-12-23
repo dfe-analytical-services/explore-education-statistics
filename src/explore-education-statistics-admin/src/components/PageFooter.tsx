@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import { useAuthContext } from '@admin/contexts/AuthContext';
 import VisuallyHidden from '@common/components/VisuallyHidden';
 import classNames from 'classnames';
@@ -11,6 +12,7 @@ interface Props {
 
 const PageFooter = ({ wide }: Props) => {
   const { user } = useAuthContext();
+  const { organisation } = useTenant();
 
   return (
     <footer className="govuk-template_footer" role="contentinfo">
@@ -71,12 +73,9 @@ const PageFooter = ({ wide }: Props) => {
                 </>
               )}
               <div className="govuk-footer__meta-custom">
-                This service is maintained by the{' '}
-                <Link
-                  className="govuk-footer__link"
-                  to="https://www.gov.uk/government/organisations/department-for-education"
-                >
-                  Department for Education
+                This service is maintained by{' '}
+                <Link className="govuk-footer__link" to={organisation.url}>
+                  {organisation.nameWithArticleMidSentence}
                 </Link>
               </div>
               <div className="govuk-footer__meta-custom">

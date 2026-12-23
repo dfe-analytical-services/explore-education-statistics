@@ -1,3 +1,5 @@
+import { useTenant } from '@common/contexts/TenantContext';
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import Page from '@admin/components/Page';
 import Accordion from '@common/components/Accordion';
 import AccordionSection from '@common/components/AccordionSection';
@@ -6,6 +8,8 @@ import { documentationIndexRoute } from '@admin/routes/documentationRoutes';
 import imageInvertedPyramid from './images/guidance/guidance-design-standards-inverted-pyramid.png';
 
 const DocumentationDesignStandards = () => {
+  const { key: tenantKey, service, organisation } = useTenant();
+
   return (
     <Page
       wide
@@ -46,7 +50,7 @@ const DocumentationDesignStandards = () => {
                 find what they need from a web page or online service.
               </p>
               <p>
-                For the Explore education statistics service, this means helping
+                For the {service.nameMidSentence} service, this means helping
                 people to simply and quickly carry out the following tasks:
               </p>
               <ul className="govuk-list govuk-list--bullet">
@@ -79,14 +83,17 @@ const DocumentationDesignStandards = () => {
                 However, we can avoid this by creating and formatting content
                 within releases based on user behaviour, analytics and feedback.
               </p>
-              <p>
-                From our research, we know people find it difficult to find
-                statistics and data, and to understand the related content which
-                is currently published on GOV.UK under{' '}
-                <a href="https://www.gov.uk/government/organisations/department-for-education/about/statistics">
-                  Statistics at DfE
-                </a>
-              </p>
+              {/* TODO EGS white-labelling- these are EES-only research findings and so hidden for other brands. */}
+              {tenantKey === 'ees' && (
+                <p>
+                  From our research, we know people find it difficult to find
+                  statistics and data, and to understand the related content
+                  which is currently published on GOV.UK under{' '}
+                  <a href="https://www.gov.uk/government/organisations/department-for-education/about/statistics">
+                    Statistics at DfE
+                  </a>
+                </p>
+              )}
               <p>So, in the new service we know we need our content to: </p>
               <ul className="govuk-list govuk-list--bullet">
                 <li>
@@ -127,9 +134,9 @@ const DocumentationDesignStandards = () => {
               </p>
               <p>
                 Our content design guidance is based on our understanding of how
-                people read and use DfE content, statistics and data, formed
-                from the many hours of user research which we’ve performed (and
-                continue to do so!).
+                people read and use {organisation.acronym || organisation.name}{' '}
+                content, statistics and data, formed from the many hours of user
+                research which we’ve performed (and continue to do so!).
               </p>
               <h3 id="meet-peoples-needs">Meet people’s needs</h3>
               <p>
@@ -150,9 +157,9 @@ const DocumentationDesignStandards = () => {
               </ul>
               <h3 id="quick-and-easy-steps">Quick and easy steps</h3>
               <p>
-                Creating good content for Explore education statistics should
-                mean people can take the following journey and quickly and
-                easily find the statistics and data they need:
+                Creating good content for {service.nameMidSentence} should mean
+                people can take the following journey and quickly and easily
+                find the statistics and data they need:
               </p>
               <ul className="govuk-list govuk-list--number">
                 <li>I have a question</li>
@@ -249,8 +256,8 @@ const DocumentationDesignStandards = () => {
                 present complicated information in as simple a way as possible.
               </p>
               <p>
-                So before you start creating content for Explore education
-                statistics, make sure you read this guide and:
+                So before you start creating content for{' '}
+                {service.nameMidSentence}, make sure you read this guide and:
               </p>
               <ul className="govuk-list govuk-list--bullet">
                 <li>
@@ -284,11 +291,12 @@ const DocumentationDesignStandards = () => {
                 </li>
               </ul>
               <h3 id="the-explore-education-statistics-audience">
-                The Explore education statistics audience
+                The {service.nameMidSentence} audience
               </h3>
               <p>
                 Our audience is potentially anyone living in the UK who needs to
-                find statistics, data and information about education.
+                find statistics, data and information about{' '}
+                {service.subjectMidSentence}.
               </p>
               <p>
                 This means we must try to write and communicate in a way that
@@ -405,8 +413,8 @@ const DocumentationDesignStandards = () => {
             >
               <p>
                 This section contains a range of practical guidance and
-                information about creating good content for Explore education
-                statistics.
+                information about creating good content for{' '}
+                {service.nameMidSentence}.
               </p>
               <p>
                 It includes a combination of best practice guidelines and
@@ -419,12 +427,10 @@ const DocumentationDesignStandards = () => {
                 links in the following ‘Help and support’ section of
                 contact:{' '}
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
               <h3 id="write-to-standards-and-the-style-guide">
                 Write to standards and the style guide
@@ -442,7 +448,7 @@ const DocumentationDesignStandards = () => {
               </p>
               <p>
                 The Style guide contains a lot of detailed information about how
-                to create consistent content for Explore education statistics.
+                to create consistent content for {service.nameMidSentence}.
               </p>
               <p>
                 However, here are some of the main points which will push your
@@ -778,30 +784,26 @@ const DocumentationDesignStandards = () => {
                 If you have any questions about the content design standards or
                 the Style guide contact:
               </p>
-              <h3>Explore education statistics team</h3>
+              <h3>{service.nameStartSentence} team</h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </AccordionSection>
             <AccordionSection heading="Feedback" id="feedback">
               <p>
                 This guidance pulls together all our current content design
-                guidance for Explore education statistics but there are and will
-                be gaps.
+                guidance for {service.nameMidSentence} but there are and will be
+                gaps.
               </p>
               <p>
                 Help us make it better by emailing your feedback on what you
                 think is confusing, inaccurate or missing to:
               </p>
-              <h3>Explore education statistics team </h3>
+              <h3>{service.nameStartSentence} team </h3>
               <p>
                 Email <br />
-                <a href="mailto:explore.statistics@education.gov.uk">
-                  explore.statistics@education.gov.uk
-                </a>
+                <ContactEmailLink />
               </p>
             </AccordionSection>
           </Accordion>

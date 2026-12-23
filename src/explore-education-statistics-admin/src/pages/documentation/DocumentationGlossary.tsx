@@ -1,3 +1,4 @@
+import { useTenant } from '@common/contexts/TenantContext';
 import Accordion from '@common/components/Accordion';
 import AccordionSection from '@common/components/AccordionSection';
 import React from 'react';
@@ -5,6 +6,8 @@ import Page from '@admin/components/Page';
 import { documentationIndexRoute } from '@admin/routes/documentationRoutes';
 
 const DocumentationGlossary = () => {
+  const { service } = useTenant();
+
   return (
     <Page
       wide
@@ -25,8 +28,7 @@ const DocumentationGlossary = () => {
           </div>
           <p>
             Browse our A to Z list of style, spelling and grammar conventions
-            for all content published on the Explore education statistics
-            service.
+            for all content published on the {service.nameMidSentence} service.
           </p>
 
           <Accordion id="a-z">
@@ -102,7 +104,7 @@ const DocumentationGlossary = () => {
               <p>
                 Term describing the publishing system used to manage data and
                 content and publish the latest ‘releases’ of statistics and data
-                on Explore education statistics.
+                on {service.nameMidSentence}.
               </p>
               <h3 id="ages">ages</h3>
               <p>
@@ -130,14 +132,14 @@ const DocumentationGlossary = () => {
                 features of another application, service or system.
               </p>
               <p>
-                For example, a data API for Explore education statistics would
+                For example, a data API for {service.nameMidSentence} would
                 allow other applications, services or systems outside of our
-                service to access the data used Explore education statistics.
+                service to access the data used on {service.nameMidSentence}.
               </p>
               <p>
                 See also{' '}
                 <a href="#explore-education-statistics">
-                  Explore education statistics
+                  {service.nameMidSentence}
                 </a>
                 .
               </p>
@@ -419,7 +421,7 @@ const DocumentationGlossary = () => {
               <h3 id="charts">Charts</h3>
               <p>
                 Term referring to the chart functionality available within the
-                Admin system and on Explore education statistics.
+                Admin system and on {service.nameMidSentence}.
               </p>
               <h3 id="childcare">childcare</h3>
               <p>Lower case.</p>
@@ -450,7 +452,7 @@ const DocumentationGlossary = () => {
                 Name of the group of DfE Statistics staff helping to develop and
                 ‘champion’ the creation of good quality content across DfE
                 Statistics so users can quickly and easily understand the
-                statistical commentary on Explore education statistics.
+                statistical commentary on {service.nameMidSentence}.
               </p>
               <h3 id="contractions">Contractions</h3>
               <p>Use contractions like you’re and we’ll.</p>
@@ -510,8 +512,8 @@ const DocumentationGlossary = () => {
               <h3 id="data-blocks">Data blocks</h3>
               <p>
                 Term referring to the functionality which filters the data used
-                to create tables and charts within the Admin system and on
-                Explore education statistics.
+                to create tables and charts within the Admin system and on{' '}
+                {service.nameMidSentence}.
               </p>
               <h3 id="data-centre">data centre</h3>
               <p>Not “datacentre”.</p>
@@ -519,20 +521,20 @@ const DocumentationGlossary = () => {
               <p>
                 Name of the group of DfE Statistics staff helping to develop and
                 ‘champion’ the correct use of data across DfE Statistics and
-                produce consistent machine readable data files for explore
-                education statistics and its users.
+                produce consistent machine readable data files for{' '}
+                {service.nameMidSentence} and its users.
               </p>
               <h3 id="data-dissemination-project">
                 Data Dissemination Project
               </h3>
               <p>
-                Alternative internal name for the project before explore
-                education statistics.
+                Alternative internal name for the project before{' '}
+                {service.nameMidSentence}.
               </p>
               <p>
                 See{' '}
                 <a href="#explore-education-statistics">
-                  Explore education statistics
+                  {service.nameMidSentence}
                 </a>
                 .
               </p>
@@ -590,13 +592,13 @@ const DocumentationGlossary = () => {
                 DFE Data Dissemination Project
               </h3>
               <p>
-                Official internal name for the project building explore
-                education statistics.
+                Official internal name for the project building{' '}
+                {service.nameMidSentence}.
               </p>
               <p>
                 See{' '}
                 <a href="#explore-education-statistics">
-                  Explore education statistics
+                  {service.nameMidSentence}
                 </a>
                 .
               </p>
@@ -614,20 +616,20 @@ const DocumentationGlossary = () => {
               <h3 id="district-council">district council</h3>
               <p>Lower case even in a name, like Warwick district council.</p>
               <h3 id="dissemination-platform">Dissemination platform</h3>
-              <p>Alternative internal name for Explore education statistics.</p>
+              <p>Alternative internal name for {service.nameMidSentence}.</p>
               <p>
                 See{' '}
                 <a href="#explore-education-statistics">
-                  Explore education statistics
+                  {service.nameMidSentence}
                 </a>
                 .
               </p>
               <h3 id="dissemination-tool">Dissemination tool</h3>
-              <p>Alternative internal name for Explore education statistics.</p>
+              <p>Alternative internal name for {service.nameMidSentence}.</p>
               <p>
                 See{' '}
                 <a href="#explore-education-statistics">
-                  Explore education statistics
+                  {service.nameMidSentence}
                 </a>
                 .
               </p>
@@ -711,28 +713,28 @@ const DocumentationGlossary = () => {
                 Executive Director, GDS.
               </p>
               <h3 id="explore-education-statistics">
-                Explore education statistics
+                {service.nameStartSentence}
               </h3>
               <p>
-                Official GDS styled name (hence the lower case format) for the
-                Explore education statistics service which is used and displayed
-                on the live online service.
+                Official GDS styled name (hence the lower case format) for the{' '}
+                {service.nameMidSentence} service which is used and displayed on
+                the live online service.
               </p>
               <p>
                 Should be used to refer to the service in wider GOV.UK and
                 governmental circles.
               </p>
               <h3 id="explore-education-statistics-service">
-                Explore education statistics service
+                {service.nameStartSentence} service
               </h3>
               <p>
-                Alternative full internal internal name for explore education
-                statistics.
+                Alternative full internal internal name for{' '}
+                {service.nameMidSentence}.
               </p>
               <p>
                 See{' '}
                 <a href="#explore-education-statistics">
-                  Explore education statistics
+                  {service.nameMidSentence}
                 </a>
                 .
               </p>
@@ -775,8 +777,8 @@ const DocumentationGlossary = () => {
               <p>
                 Term referring to the functionality which adds technical
                 footnotes to data within the Admin system and then dynamically
-                displays them for users on Explore education statistics when
-                they use the table tool.
+                displays them for users on {service.nameMidSentence} when they
+                use the table tool.
               </p>
               <p>
                 See also
@@ -829,7 +831,7 @@ const DocumentationGlossary = () => {
               <h3 id="gds-assessment">GDS assessment</h3>
               <p>
                 All government and public facing digital transactional services
-                (including Explore education statistics) must pass an assessment
+                (including {service.nameMidSentence}) must pass an assessment
                 run by GDS in order to finally go live to the public and become
                 an ‘official’ online government service.
               </p>
@@ -925,8 +927,8 @@ const DocumentationGlossary = () => {
               <p>
                 Government department leading digital transformation across UK
                 government and responsible for the digital standards which the
-                DfE Data Dissemination Project and Explore education statistics
-                has to meet.
+                DfE Data Dissemination Project and {service.nameMidSentence} has
+                to meet.
               </p>
               <p>
                 See also{' '}
@@ -938,7 +940,7 @@ const DocumentationGlossary = () => {
               <p>
                 See also{' '}
                 <a href="#explore-education-statistics">
-                  Explore education statistics
+                  {service.nameMidSentence}
                 </a>
                 .
               </p>
@@ -1205,8 +1207,8 @@ const DocumentationGlossary = () => {
               <h3 id="live">Live</h3>
               <p>
                 Term describing the release status of a release once it’s gone
-                through the pre-release process, been published and is ‘live’ on
-                Explore education statistics.
+                through the pre-release process, been published and is ‘live’ on{' '}
+                {service.nameMidSentence}.
               </p>
               <p>
                 See also <a href="#release-status">Release status</a>.
@@ -1270,8 +1272,8 @@ const DocumentationGlossary = () => {
                 measurement: 3,500kg not 3,500 kg.
               </p>
               <p>
-                <a href="#">Contact the Explore Education Statistics mailbox</a>{' '}
-                if you need to follow different conventions, for example you’re
+                <a href="#">Contact the {service.nameMidSentence} mailbox</a> if
+                you need to follow different conventions, for example you’re
                 writing just for scientists or engineers.
               </p>
               <p>
@@ -1305,8 +1307,8 @@ const DocumentationGlossary = () => {
                 Data Dissemination Project.{' '}
               </p>
               <p>
-                Essentially, an online version of Explore education statistics
-                with enough features to satisfy early customers and to provide
+                Essentially, an online version of {service.nameMidSentence} with
+                enough features to satisfy early customers and to provide
                 feedback for its future development as a service.
               </p>
               <h3 id="minister">minister</h3>
@@ -1483,7 +1485,7 @@ const DocumentationGlossary = () => {
               <p>
                 Role of person within a ‘Production team’ who may be responsible
                 for reviewing or collaborating on creating section of a release
-                for Explore education statistics.
+                for {service.nameMidSentence}.
               </p>
               <p>
                 See also <a href="#production-team">Production team</a>.
@@ -1553,7 +1555,7 @@ const DocumentationGlossary = () => {
               <p>
                 Role of person (ie main primary analyst / statistician) within a
                 ‘Production team’ who’s responsible for setting up and creating
-                a release on Explore education statistics.
+                a release on {service.nameMidSentence}.
               </p>
               <p>
                 See also <a href="#production-team">Production team</a>.
@@ -1563,7 +1565,7 @@ const DocumentationGlossary = () => {
               <h3 id="production-team">Production team</h3>
               <p>
                 Group of people with roles who are responsible for creating and
-                publishing a release on Explore education statistics.
+                publishing a release on {service.nameMidSentence}.
               </p>
               <ul className="govuk-list govuk-list--bullet">
                 <p>Made up of the following roles: </p>
@@ -1686,8 +1688,8 @@ const DocumentationGlossary = () => {
               <p>
                 Term referring to the functionality which adds specific
                 user-friendly footnotes to tables and charts within the Admin
-                system and then displays them for users within releases on
-                Explore education statistics.
+                system and then displays them for users within releases on{' '}
+                {service.nameMidSentence}.
               </p>
               <p>
                 See also <a href="#footnotes">Footnotes</a>.
@@ -1700,8 +1702,8 @@ const DocumentationGlossary = () => {
               </p>
               <p>
                 These notes are then time-stamped and displayed to users under
-                the ‘About these statistics’ section of a published release on
-                Explore education statistics for transparency purposes.
+                the ‘About these statistics’ section of a published release on{' '}
+                {service.nameMidSentence} for transparency purposes.
               </p>
               <p>
                 See also <a href="#internal-release-notes">Internal notes</a>.
@@ -1877,7 +1879,7 @@ const DocumentationGlossary = () => {
               <h3 id="start-page">start page</h3>
               <p>
                 Official GDS web page design pattern used as starting point for
-                any digital service including Explore education statistics.
+                any digital service including {service.nameMidSentence}.
               </p>
               <p>
                 See{' '}
@@ -1901,9 +1903,9 @@ const DocumentationGlossary = () => {
                 of the Government Statistical Service.
               </p>
               <p>
-                Term describing the content published on explore education
-                statistics which interprets and provides a commentary on and
-                summary of its related data.
+                Term describing the content published on{' '}
+                {service.nameMidSentence} which interprets and provides a
+                commentary on and summary of its related data.
               </p>
               <p>
                 External name for the service end product, created by a
@@ -1912,7 +1914,7 @@ const DocumentationGlossary = () => {
               </p>
               <p>
                 Should be used externally as a noun to refer to what is
-                published for users on Explore education statistics.
+                published for users on {service.nameMidSentence}.
               </p>
               <p>
                 Research has shown users understand what ‘statistics’ refers to
@@ -1928,13 +1930,13 @@ const DocumentationGlossary = () => {
                 Statistics Modernisation Team
               </h3>
               <p>
-                Official internal name of the team behind the project building
-                Explore education statistics.
+                Official internal name of the team behind the project building{' '}
+                {service.nameMidSentence}.
               </p>
               <p>
                 See{' '}
                 <a href="#explore-education-statistics">
-                  Explore education statistics
+                  {service.nameMidSentence}
                 </a>
                 .
               </p>
@@ -1983,7 +1985,7 @@ const DocumentationGlossary = () => {
               <h3 id="tables">Tables</h3>
               <p>
                 Term referring to the table functionality available within the
-                Admin system and on Explore education statistics.
+                Admin system and on {service.nameMidSentence}.
               </p>
               <h3 id="tax-credits">tax credits</h3>
               <p>
@@ -2053,16 +2055,16 @@ const DocumentationGlossary = () => {
                 remembered units: 0800 80 70 60.
               </p>
               <h3 id="the-explore-education-statistics-service">
-                The Explore education statistics service
+                The {service.nameMidSentence} service
               </h3>
               <p>
-                Alternative and full generic internal name for explore education
-                statistics.
+                Alternative and full generic internal name for{' '}
+                {service.nameMidSentence}.
               </p>
               <p>
                 See{' '}
                 <a href="#explore-education-statistics">
-                  Explore education statistics
+                  {service.nameMidSentence}
                 </a>
                 .
               </p>
@@ -2073,13 +2075,12 @@ const DocumentationGlossary = () => {
               </p>
               <h3 id="the-service">the service</h3>
               <p>
-                Alternative generic internal name for explore education
-                statistics.
+                Alternative generic internal name for {service.nameMidSentence}.
               </p>
               <p>
                 See{' '}
                 <a href="#explore-education-statistics">
-                  Explore education statistics
+                  {service.nameMidSentence}
                 </a>
                 .
               </p>

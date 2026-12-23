@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import Link from '@admin/components/Link';
 import StatusBlock from '@admin/components/StatusBlock';
 import { useConfig } from '@admin/contexts/ConfigContext';
@@ -246,10 +247,7 @@ export default function ReleaseStatusPage() {
 
         <p>
           If you have any issues or questions, please contact{' '}
-          <a href="mailto:explore.statistics@education.gov.uk">
-            explore.statistics@education.gov.uk
-          </a>{' '}
-          for support.
+          <ContactEmailLink /> for support.
         </p>
       </ModalConfirm>
     </>

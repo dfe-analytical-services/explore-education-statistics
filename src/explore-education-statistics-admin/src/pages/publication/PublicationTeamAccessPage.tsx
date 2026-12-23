@@ -1,3 +1,4 @@
+import ContactEmailLink from '@admin/components/ContactEmailLink';
 import usePublicationContext from '@admin/pages/publication/contexts/PublicationContext';
 import styles from '@admin/pages/publication/PublicationTeamAccessPage.module.scss';
 import LoadingSpinner from '@common/components/LoadingSpinner';
@@ -68,11 +69,7 @@ const PublicationTeamAccessPage = () => {
   const hasAnyApprovers = hasApprovers || hasApproverInvites;
   const hasAnyDrafters = hasDrafters || hasDrafterInvites;
 
-  const supportEmail = (
-    <a href="mailto:explore.statistics@education.gov.uk">
-      explore.statistics@education.gov.uk
-    </a>
-  );
+  const supportEmail = <ContactEmailLink />;
 
   let approverAccessMessage: React.ReactNode;
   let drafterAccessMessage: React.ReactNode = null;
