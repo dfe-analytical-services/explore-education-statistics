@@ -19,10 +19,10 @@ type SearchStorageQueueNames = {
   refreshReleaseDataSetDocuments: string
   @description('Queue name for when a release document requires a refresh.')
   refreshReleaseDocument: string
+  @description('Queue name for when a release is changed.')
+  releaseChanged: string
   @description('Queue name for when a release document is created.')
   releaseDocumentCreated: string
-  @description('Queue name for when a release slug is changed.')
-  releaseSlugChanged: string
   @description('Queue name for when a release version is published.')
   releaseVersionPublished: string
   @description('Queue name for removing the data set documents of a publication, a release or a single data file.')
@@ -31,6 +31,6 @@ type SearchStorageQueueNames = {
   removePublicationReleaseDocuments: string
   @description('Queue name for removing a single release document.')
   removeReleaseDocument: string
-  @description('Queue name for when a theme is updated.')
-  themeUpdated: string
+  @description('Queue name for when a theme is changed.')
+  themeChanged: string
 }
