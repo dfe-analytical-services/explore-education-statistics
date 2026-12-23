@@ -35,6 +35,13 @@ stages:
     lockBehavior: sequential
     condition: ${{ parameters.condition }}
     variables:
+      # The default brand (tenant) key. A variable group's "tenant" overrides this if defined.
+      # Otherwise, the default is "ees".
+      - name: tenant
+        value: ees
+      # Shared by all pipelines, e.g. for "tenant". Listed before the Public API groups so that their
+      # values win if both define the same variable.
+      - group: Common - ${{ parameters.environment }}
       - group: Public API Infrastructure - ${{ parameters.environment }}
       - group: Public API Infrastructure - ${{ parameters.environment }} secrets
       - name: infraDeployName

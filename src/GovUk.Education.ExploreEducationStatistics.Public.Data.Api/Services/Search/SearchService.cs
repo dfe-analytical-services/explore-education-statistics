@@ -2,15 +2,20 @@
 using Azure.Search.Documents;
 using Azure.Search.Documents.Models;
 using GovUk.Education.ExploreEducationStatistics.Common.Model;
+using GovUk.Education.ExploreEducationStatistics.Common.Options;
 using GovUk.Education.ExploreEducationStatistics.Common.ViewModels;
 using GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Services.Interfaces.Search;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Azure;
+using Microsoft.Extensions.Options;
 
 namespace GovUk.Education.ExploreEducationStatistics.Public.Data.Api.Services.Search;
 
-public class SearchService(IAzureClientFactory<SearchClient> searchClientFactory, ILogger<SearchService> logger)
-    : ISearchService
+public class SearchService(
+    IAzureClientFactory<SearchClient> searchClientFactory,
+    ILogger<SearchService> logger,
+    IOptions<TenantOptions> tenantOptions
+) : ISearchService
 {
     public async Task<Either<ActionResult, PaginatedListViewModel<PublicationSearchResult>>> SearchPublications(
         int page,
@@ -24,7 +29,7 @@ public class SearchService(IAzureClientFactory<SearchClient> searchClientFactory
 
         var options = new SearchOptions
         {
-            Filter = CreatePublicationIdsFilter(publicationIds),
+            Filter = $"({CreatePublicationIdsFilter(publicationIds)}) and {CreateTenantFilter()}",
             IncludeTotalCount = true,
             QueryType = SearchQueryType.Semantic,
             ScoringProfile = "scoring-profile-1",
@@ -72,5 +77,18 @@ public class SearchService(IAzureClientFactory<SearchClient> searchClientFactory
     {
         var valueList = string.Join(',', publicationIds);
         return SearchFilter.Create($"search.in(publicationId, {valueList}, ',')");
+    }
+
+    /// <summary>
+    /// Only the configured tenant's publications. Documents indexed before the tenant field was added have no
+    /// tenant, so "ees" also matches a missing tenant.
+    /// </summary>
+    private string CreateTenantFilter()
+    {
+        var tenantKey = tenantOptions.Value.Key;
+
+        return tenantKey == TenantOptions.DefaultKey
+            ? SearchFilter.Create($"(tenant eq {tenantKey} or tenant eq null)")
+            : SearchFilter.Create($"tenant eq {tenantKey}");
     }
 }

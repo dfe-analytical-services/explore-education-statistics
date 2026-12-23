@@ -5,10 +5,10 @@ import {
   ContainerAppWorkloadProfile
   PostgreSqlFlexibleServerConfig
 } from 'types.bicep'
-import { IpRange } from '../common/types.bicep'
+import { IpRange, TenantKey } from '../common/types.bicep'
 import { StorageAccountConfig, StorageAccountSku } from '../common/components/storage/types.bicep'
 import { getResourceNamesForEnvironment } from '../common/resource-names.bicep'
-import { keylessStorageConnectionString, publicDataDbConnectionString } from '../common/functions.bicep'
+import { keylessStorageConnectionString, publicDataDbConnectionString, validatedTenant } from '../common/functions.bicep'
 
 @description('Environment : Subscription name e.g. s101d01. Used as a prefix for created resources.')
 param subscription string = ''
@@ -173,6 +173,9 @@ param searchServiceIndexName string = ''
 @description('Enable the Swagger UI for public API.')
 param enableSwagger bool = false
 
+@description('The tenant (brand) key for the Public API e.g. "ees". Supplied by the pipeline from the environment\'s "Common - <env>" variable group ("tenant"). Production always uses "ees", whatever this is set to.')
+param tenant TenantKey = 'ees'
+
 @description('Whether to assign roles that enable us to register PostgreSQL Flexible Server with Backup Vault')
 param deployPsqlBackupVaultRoleAssignment bool = false
 
@@ -308,6 +311,7 @@ module apiAppModule 'application/public-api/publicApiApp.bicep' = if (deployCont
       indexName: searchServiceIndexName
     }
     enableSwagger: enableSwagger
+    tenantKey: validatedTenant(environmentName, tenant)
     tagValues: tagValues
   }
   dependsOn: [
