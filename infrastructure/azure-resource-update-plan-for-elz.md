@@ -38,7 +38,7 @@ The steps for setting up each ELZ environment in Azure DevOps and Azure are reco
 | 10 | Mechanism | One `elz` flag selects ELZ names. It's a pipeline variable in the `Common` variable group (`elz: true`); unset or anything else means legacy. Pipelines then use the param files in `parameters/elz/`, which extend the legacy ones (Bicep `extends`), set `param elz = true` and override only what differs. | Decided |
 | 11 | Mechanism | Every pipeline reads names from `infrastructure/templates/common/resource-names.bicep` (Bicep) or `get-resource-names.yml` (YAML). | Done (stack #7429) |
 | 12 | Subscriptions | Remove all subscription-ID allow-lists (e.g. `frontDoor.bicep`'s `@allowed` list). s180 is no longer a target. | Decided |
-| 13 | Resource groups | The Container Registry and the pipeline agent VM scale sets move into their own resource group, separate from the Dev resource group but connected to it. Its name and network connection (e.g. VNet peering) are still to be decided. | Decided |
+| 13 | Resource groups | The Container Registry and the pipeline agent VM scale sets move into their own resource group, separate from the Dev resource group but connected to it. Its name and network connection (e.g. VNet peering) are still to be decided. **On hold:** for now, the ELZ Container Registry is in the Dev resource group, as in legacy, and the Core pipeline creates it there. It will move later. | On hold |
 | 14 | Hosting | Linux for every App Service and Function App. | Decided |
 | 15 | Network | Private endpoints instead of service endpoints, with public network access off from the start. | Decided |
 | 16 | Identity | Managed identity instead of connection strings and keys wherever the service supports it. | Decided |
@@ -79,7 +79,7 @@ Status: **Done** (merged), **In progress** (in review or uncommitted), **To do**
 | 12 | Change the `ResourceNames` subnets and the VNet module to the [section 5](#5-subnet-migration) layout (15 subnets, one shared `snet-uks-pep`), and add our subnets to the platform team's VNet in its own resource group | In progress | EES-7425. The VNet is in the platform team's `core` resource group (`vnet.resourceGroup`, `{environment}rg-uks-core`). Its name (`vnet.vnet` in `getElzResourceNames()`) is confirmed as `{environment}-uks-core-vn-01`, the platform team's convention. Each ELZ subnet now gets its own NSG, with only the rules App Gateway v2 needs beyond Azure's defaults (EES-7986). Verified by snapshot for Dev and Prod: legacy deploys the same resources, with subnet IDs that now name their resource group (`{prefix}-rg-ees`) explicitly; ELZ core creates no VNet, adds the 15 NSGs in its own resource group, and creates 15 subnets in the VNet's resource group, each attached to its NSG; and the app templates look the subnets up there. The subnets only appear in the snapshots with `deploySubnets` set to `true` (see the snapshot script's README). Still to do: `privateEndpointNetworkPolicies` and Application Security Groups on `snet-uks-pep`, no service endpoints on the ELZ integration subnets, and the Public Site's VNet integration |
 | 13 | Move names still built inside modules into `resourceNames`: private endpoints, alerts, the private DNS VNet link, the resource group | To do | They won't follow the `elz` flag until then |
 | 14 | Remove the subscription allow-lists, e.g. the `@allowed` list in `frontDoor.bicep` | To do | Decision 12 |
-| 15 | Create the shared tooling resource group for the Container Registry and agent VMSS, and agree its name and network connection | To do | Decision 13; open question 6 |
+| 15 | Create the shared tooling resource group for the Container Registry and agent VMSS, and agree its name and network connection | On hold | Decision 13. For now the Container Registry is in the Dev resource group; open question 6 |
 | 16 | Add the Azure CLI to `vmss-agent-bootstrap.sh` and reimage the agent scale sets | To do | Unblocks follow-up 1 |
 | 17 | Move the Windows apps to Linux: publish flags, `linuxFxVersion`, app settings, testing | Done | [Section 6.2](#62-windows--linux). Done under the `elz` flag (EES-7802). Still to test on Linux: the Importer's `libmagic` dependency and case-sensitive file paths. |
 | 18 | Replace the remaining App Insights instrumentation keys with connection strings | To do | [Section 6.6](#66-monitoring) |
@@ -112,7 +112,7 @@ Names that aren't in `resourceNames` yet, so aren't listed here: the private DNS
 | `resourceNames` path | Type | Current (Dev) | Proposed (s292 Dev) | Notes |
 |---|---|---|---|---|
 | `vnet.vnet` | Virtual Network | `s101d01-vnet-ees` | `s292d01-uks-core-vn-01` | The platform team create it, so it follows their naming convention, not decision 1 |
-| `acr.serverName` | Container Registry (Dev only) | `eesacr` | `s292d01cruksees01` | No hyphens allowed. Moves to the shared tooling resource group with the agent VMSS (decision 13) |
+| `acr.serverName` | Container Registry (Dev only) | `eesacr` | `s292d01cruksees01` | No hyphens allowed. In the Dev resource group for now. Moving to the shared tooling resource group is on hold (decision 13) |
 | `applicationGateway.applicationGateway` | Application Gateway | `s101d01-ees-agw-01` | `s292d01agw-uks-ees01` |  |
 | `applicationGateway.managedIdentity` | Managed Identity | `s101d01-ees-id-agw-01` | `s292d01id-uks-agw01` |  |
 | `applicationGateway.publicIpAddress` | Public IP | `s101d01-ees-papi-pip` | `s292d01pip-uks-agw01` | It is the gateway's IP, not the Public API's |
@@ -494,7 +494,7 @@ The function apps and the Public API Container App already use connection string
 |---|---|---|
 | AI Search | `basic`, 1 replica, 1 partition | Two replicas in Prod for the read SLA, three for read-write †. Changing SKU means recreating the service, so choose the tier now. |
 | SignalR (Admin) | Standard_S1 ×1; Free_F1 on Test | Keep; use identity rather than the hand-made connection string |
-| Container Registry | Standard, Dev only, API `2022-02-01-preview` | Moves to the shared tooling resource group ([decision 13](#1-key-decisions)). Update to a GA API version. Premium is needed if the registry gets a private endpoint †. |
+| Container Registry | Standard, Dev only, API `2022-02-01-preview` | Stays in the Dev resource group for now; moving to the shared tooling resource group is on hold ([decision 13](#1-key-decisions)). Update to a GA API version. Premium is needed if the registry gets a private endpoint †. |
 | Key Vault | standard; `enableRbacAuthorization` not set | Set it explicitly to `true` ([section 7](#7-identity-and-network-access)) |
 | Container Apps environment | Workload profiles; `internal: true` | Keep. The `internal` setting and the subnet can't be changed later. |
 | Static Web App (API docs) | Free; Standard on Prod | Keep. Private endpoints need Standard †. |
@@ -526,7 +526,7 @@ Zone redundancy isn't failover. Azure spreads a resource's instances across UK S
 | Container Apps environment | **Done.** Zone redundant in Pre-Prod and Prod (`containerAppEnvironmentZoneRedundant` in the Public API pipeline's `parameters/elz` files) | No charge for the environment itself. Set at creation only; needs the VNet-integrated environment we already use. The Public API container app needs at least 2 replicas to benefit, so ELZ Prod runs a minimum of 2 (`publicApiContainerAppConfig` in `parameters/elz/main-prod.bicepparam`), roughly £75 a month more for the second, mostly idle, 4 vCPU replica. Pre-Prod stays at a minimum of 0 to save cost, so the app there doesn't benefit |
 | Application Gateway and public IP | Zones 1-3 | Already the case today |
 | AI Search | 1 replica, not zone redundant | 2 replicas or more would spread across zones automatically †, but each replica is billed |
-| Container Registry | Zone redundancy † | Moves to the shared tooling group |
+| Container Registry | Zone redundancy † | In the Dev resource group for now (decision 13) |
 | Key Vault, Event Grid, Front Door, Log Analytics | Built in, nothing to set † | |
 | Recovery Services and Backup vaults | Geo-redundant in every environment, with cross-region restore. Done: the Recovery Services vault already had both; the Backup vault gets cross-region restore in Pre-Prod and Prod from `backupVaultCrossRegionRestore` in the core `parameters/elz` files. It only covers PostgreSQL backups, not blobs | Vault redundancy can't change once items are protected †. Cross-region restore costs extra, and secondary-region restore points lag by up to 36 hours |
 

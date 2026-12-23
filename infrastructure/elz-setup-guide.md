@@ -54,6 +54,8 @@ Your private setup notes should record:
 - **Entra ID groups:** the name, object ID and portal link of the group that administers the SQL Servers.
 - **Tags:** the values of every tag in `resourceTags`, including any your platform makes mandatory.
 - **App Registrations:** the name and client ID of each one in [section 5](#5-app-registrations), for each environment.
+- **Public DNS:** the public site's and Content API's domains, and the DNS records pointing them at Application Gateway
+  and Front Door (see [section 6](#public-site-and-content-api-domains)).
 - **Public API private DNS:** the Container App Environment's domain and IP address, and who you asked to create its
   records (see [section 6](#6-run-the-infrastructure-pipelines)).
 - **Certificates:** the Key Vault certificate issuer's name, the certificate authority account it uses, and each
@@ -124,7 +126,7 @@ as they are.
 | `resourceGroupName` | The environment's resource group |
 | `subscription` | The environment's prefix for resource names |
 | `subscriptionId` | The environment's subscription ID |
-| `publicSiteUrl` | The public site's URL, used by Front Door |
+| `publicSiteUrl` | The public site's URL, used by Application Gateway's public site listener and, in legacy environments, Front Door's public site custom domain |
 
 DfE has created `Common - Dev` and `Common - Test` so far. `Common - Pre-Prod` and `Common - Prod` are still to do.
 
@@ -135,10 +137,8 @@ that the .NET apps are built for Linux, which is what the ELZ App Services run o
 
 ### Public API Infrastructure
 
-The Public API pipeline has its own variable groups: `Public API Infrastructure - Common`, and one per environment. In
-the ELZ, set `acrResourceGroupName` to the resource group the shared Container Registry is in. The pipeline gives the
-Public API Container App's identity the AcrPull role on the registry there. The other variables in these groups will be
-listed here when we set up the Public API pipeline.
+The Public API pipeline has its own variable groups: `Public API Infrastructure - Common`, and one per environment. Their
+variables will be listed here when we set up the Public API pipeline.
 
 ## 5. App registrations
 
@@ -195,7 +195,7 @@ creates these secrets and certificates, so in a new environment:
 4. [Create the certificates](#create-the-certificates).
 5. [Add the secrets](#add-the-secrets).
 6. Run the Core pipeline again with **Deploy only the Key Vault?** set to No, and the other options set as described in
-   [Core pipeline options for a new environment](#core-pipeline-options-for-a-new-environment).
+   [2. Core infrastructure: main run](#2-core-infrastructure-main-run).
 
 The names below are the ELZ ones. The legacy names are in `templates/common/resource-names.bicep`.
 
@@ -278,40 +278,134 @@ unset value
 
 The content type is a label that records what format the value is in. The templates don't check it.
 
-### Core pipeline options for a new environment
+### Pipeline runs for a new environment
 
-The Core pipeline runs three times in a new environment: once for the Key Vault, once for everything else, and once more
-at the end for Application Gateway (steps 1 and 6 of "Deploying a new environment" in [README.md](README.md)). Choose
-its options like this:
+These are the pipeline runs for a new environment, in order, with the options to choose for each. They follow
+"Deploying a new environment" in [README.md](README.md), which says why they have to run in this order. Some runs are
+followed by a step done by hand, which has to be done before the next run.
 
-| Option | Key Vault run | Main run | Final run |
-|---|---|---|---|
-| Deploy only the Key Vault? | Yes | No | No |
-| Do subnets need creating or updating? | Ignored | Yes | No, unless the subnets have changed |
-| Do Private DNS Zones need creating or updating? | Ignored | Ignored in the ELZ | Ignored in the ELZ |
-| Does Azure Front Door need creating or updating? | Ignored | Yes | No |
-| Does Application Gateway need creating or updating? | Ignored | No | Yes |
-| Does Data Factory need creating or updating? | Ignored | Yes | No |
-| Does the Container Registry need creating or updating? | Ignored | No (see below) | No |
-| Does Recovery Services Vault or its policies need creating or updating? | Ignored | Yes | No |
-| Does the Backup Vault's Reader role on the resource group need creating? | Ignored | No, until it can be assigned (see below) | No |
-| Do the Azure Monitor alerts need creating or updating? | Ignored | Yes | Yes |
+Every pipeline also has a "Set to either dev or test to force a deploy to that environment from the chosen branch"
+option. Set it to the environment you're setting up, unless you're running the pipeline from that environment's own
+branch. It's left out of the tables below.
 
-Notes:
+#### 1. Core infrastructure: Key Vault run
 
-- **Subnets:** in the ELZ, this adds our subnets and their NSGs to the platform team's VNet. It doesn't create the
-  VNet.
-- **Application Gateway** routes to the Public API Container App, so it can only be deployed once the Public API
-  pipeline has created the Container App.
-- **Container Registry:** the Core pipeline only creates it in Dev, in the environment's resource group. In the ELZ,
-  it's moving to a shared tooling resource group instead (actions 13 and 15 in the ELZ plan), so leave this at No until
-  that's set up.
-- **Backup Vault's Reader role:** the Backup Vault needs the Reader role on the resource group to back up the Public
-  API's PostgreSQL Flexible Server. Our ELZ pipelines' service principal can't assign Reader yet, so leave this at No
-  until it can, then run Core again with it set to Yes. PostgreSQL backups won't work until then.
-- **Admin and the Publisher don't need to exist yet.** In legacy environments, Core gives their system-assigned
-  identities roles on the Event Grid topics and Front Door, so it looks them up. In the ELZ, the release pipeline gives
-  their user-assigned identities these roles instead, so Core doesn't look them up.
+| Option | Choose | Why |
+|---|---|---|
+| Deploy only the Key Vault? | Yes | Nothing else can be deployed until the secrets and certificates are in the Key Vault. The other options are ignored |
+
+Then [add the certificate authority, certificates and secrets](#deploy-the-key-vault-first-and-add-the-secrets-by-hand).
+
+#### 2. Core infrastructure: main run
+
+| Option | Choose | Why |
+|---|---|---|
+| Deploy only the Key Vault? | No | |
+| Do subnets need creating or updating? | Yes | In the ELZ, this adds our subnets and their NSGs to the platform team's VNet. It doesn't create the VNet |
+| Do Private DNS Zones need creating or updating? | No | Ignored in the ELZ, where private DNS zones are managed centrally |
+| Does Azure Front Door need creating or updating? | Yes | In the ELZ, Front Door only gets a custom domain for the Content API, not the public site. See [Public site and Content API domains](#public-site-and-content-api-domains) |
+| Does Application Gateway need creating or updating? | No | It routes to the Public API Container App, which doesn't exist yet. It's deployed in the final Core run |
+| Does Data Factory need creating or updating? | Yes | |
+| Does the Container Registry need creating or updating? | Yes in Dev, otherwise No | The Core pipeline only creates it in Dev, in the Dev resource group, as in legacy. It's ignored in other environments. Moving it to a shared tooling resource group is on hold (decision 13 in the ELZ plan) |
+| Does Recovery Services Vault or its policies need creating or updating? | Yes | |
+| Does the Backup Vault's Reader role on the resource group need creating? | No, until it can be assigned | The Backup Vault needs it to back up the Public API's PostgreSQL Flexible Server. Our ELZ pipelines' service principal can't assign Reader yet. Once it can, run Core again with this set to Yes. PostgreSQL backups won't work until then |
+| Do the Azure Monitor alerts need creating or updating? | Yes | |
+
+Admin and the Publisher don't need to exist yet. In legacy environments, Core gives their system-assigned identities
+roles on the Event Grid topics and Front Door, so it looks them up. In the ELZ, the release pipeline gives their
+user-assigned identities these roles instead, so Core doesn't look them up.
+
+#### 3. Analytics
+
+No options to set.
+
+#### 4. Search
+
+| Option | Choose | Why |
+|---|---|---|
+| Create/update the Azure AI Search configuration after deployment? | Yes | Creates the search index and its configuration |
+
+Analytics and Search can run in either order.
+
+#### 5. Public API: first run
+
+| Option | Choose | Why |
+|---|---|---|
+| Does the PostgreSQL Flexible Server need creating or updating? | Yes | |
+| Does the Public API Container App need creating or updating? | No | It needs the PostgreSQL users, added by hand after this run, and it allows calls from Admin's identity, which Main creates |
+| Does the Data Processor need creating or updating? | No | It also allows calls from Admin's identity |
+| Does the Public API static docs site need creating or updating? | Yes | |
+| Do the Azure Monitor alerts need creating or updating? | Yes | |
+| Should this deploy wait for active orchestrations in Function Apps to complete prior to deploying? | No | There's no Data Processor yet, so nothing to wait for |
+| Should this deploy wait for the Data Processor staging slot to be healthy after deploying settings, prior to deploying to the slot? | No | The Data Processor isn't being deployed |
+
+Then add the PostgreSQL users by hand. In the ELZ, also ask the DfE networking team for the Container App Environment's
+private DNS records. See "Requesting the Public API's private DNS records in the ELZ" in [README.md](README.md).
+
+#### 6. Main infrastructure release
+
+No options to set.
+
+Then give Admin's user-assigned identity, which this run creates, the Public API's `Admin.Access` app role (see
+[The Public API's `Admin.Access` app role](#the-public-apis-adminaccess-app-role)).
+
+#### 7. Public API: second run
+
+| Option | Choose | Why |
+|---|---|---|
+| Does the PostgreSQL Flexible Server need creating or updating? | No | Created in the first run |
+| Does the Public API Container App need creating or updating? | Yes | |
+| Does the Data Processor need creating or updating? | Yes | |
+| Does the Public API static docs site need creating or updating? | No | Created in the first run |
+| Do the Azure Monitor alerts need creating or updating? | Yes | |
+| Should this deploy wait for active orchestrations in Function Apps to complete prior to deploying? | No | The Data Processor is being created, so nothing is running on it yet |
+| Should this deploy wait for the Data Processor staging slot to be healthy after deploying settings, prior to deploying to the slot? | Yes | |
+
+#### 8. Screener
+
+| Option | Choose | Why |
+|---|---|---|
+| Do the Azure Monitor alerts need creating or updating? | Yes | |
+
+#### 9. Data Factory pipelines
+
+No options to set.
+
+#### 10. Core infrastructure: final run
+
+| Option | Choose | Why |
+|---|---|---|
+| Deploy only the Key Vault? | No | |
+| Do subnets need creating or updating? | No | Unless the subnets have changed since the main run |
+| Do Private DNS Zones need creating or updating? | No | Ignored in the ELZ |
+| Does Azure Front Door need creating or updating? | No | Deployed in the main run |
+| Does Application Gateway need creating or updating? | Yes | The Public API Container App it routes to now exists |
+| Does Data Factory need creating or updating? | No | Deployed in the main run |
+| Does the Container Registry need creating or updating? | No | |
+| Does Recovery Services Vault or its policies need creating or updating? | No | Deployed in the main run |
+| Does the Backup Vault's Reader role on the resource group need creating? | No, until it can be assigned | See the main run |
+| Do the Azure Monitor alerts need creating or updating? | Yes | Creates Application Gateway's alerts |
+
+### Public site and Content API domains
+
+In the ELZ, the two public domains reach their apps in different ways:
+
+- **The public site's domain** points at Application Gateway, which presents `publicsite-agw-certificate`. Application
+  Gateway then forwards requests to Front Door's default domain (`*.azurefd.net`, the `publicSiteInternalServiceFqdn`
+  param in the core param files), with Front Door's default domain as the host name. So Front Door doesn't need a custom
+  domain or certificate for the public site, and the param files in `templates/core/parameters/elz` turn them off
+  (`deployFrontDoorPublicSiteCustomDomain = false`).
+- **The Content API's domain** points straight at Front Door, which has a custom domain for it and presents
+  `contentapi-afd-certificate`.
+
+Legacy environments also have a Front Door custom domain for the public site, using the same certificate as Application
+Gateway.
+
+If an earlier deploy created the public site's custom domain on Front Door in an ELZ environment, deploying the Core
+pipeline won't remove it, as it doesn't delete resources that are no longer in the template. Delete the custom domain
+and its certificate secret from the Front Door profile by hand.
+
+Which domain points where, and the DNS records for them, belong in your private setup notes.
 
 ## 7. Roles the pipelines assign
 
@@ -341,8 +435,8 @@ Access Administrator role. Ask your platform team to allow the roles below, at t
 | PostgreSQL Flexible Server Long Term Retention Backup Role | `c088a766-074b-43ba-90d4-1fb21feae531` | PostgreSQL Flexible Server | The Backup Vault |
 
 AcrPull (`7f951dda-4ed3-4680-a7ca-43fe172d538d`) on the Container Registry, for the Public API Container App's identity,
-is commented out for now, as the Container Registry is in another resource group. It will be needed once the Container
-Registry moves to the shared tooling resource group.
+is commented out for now. The Container Registry is in the Dev resource group, and the pipelines can't assign roles on
+it from other environments. It may be needed if the Container Registry moves to a shared tooling resource group later.
 
 Keep this table up to date when adding a role assignment to the templates. The roles are assigned in
 `templates/common/components` (`*RoleAssignment.bicep`, `*roleAssignment.bicep` and `*role-assignment.bicep`) and
