@@ -32,6 +32,12 @@ describe('ApiDataSetChangelog', () => {
     ).toBeInTheDocument();
 
     expect(
+      majorChanges.getByText(
+        'This version introduces major breaking changes that may be incompatible with consumers of the previous version.',
+      ),
+    ).toBeInTheDocument();
+
+    expect(
       majorChanges.getByRole('heading', { name: 'Deleted filters' }),
     ).toBeInTheDocument();
 
@@ -212,5 +218,108 @@ describe('ApiDataSetChangelog', () => {
     expect(addedFilters[0]).toHaveTextContent(
       'Filter 2 (id: filter-2, column: filter_2)',
     );
+  });
+
+  test('renders patch version with major changes only', () => {
+    render(
+      <ApiDataSetChangelog
+        version="2.0.1"
+        majorChanges={{
+          filters: [
+            {
+              previousState: {
+                id: 'filter-1',
+                column: 'filter_1',
+                label: 'Filter 1',
+                hint: '',
+              },
+            },
+          ],
+        }}
+        minorChanges={{}}
+      />,
+    );
+
+    const majorChanges = within(screen.getByTestId('major-changes'));
+
+    expect(
+      majorChanges.getByRole('heading', {
+        name: 'Patch changes for version 2.0.1',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      majorChanges.getByText(
+        'This patch version contains major changes which have been approved by a Super User. These are breaking changes for users of this API data set.',
+      ),
+    ).toBeInTheDocument();
+
+    expect(
+      majorChanges.getByRole('heading', { name: 'Deleted filters' }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.queryByText(/Major changes for version/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/This version introduces major breaking changes/),
+    ).not.toBeInTheDocument();
+
+    // No minor changes
+    expect(screen.queryByTestId('minor-changes')).not.toBeInTheDocument();
+  });
+
+  test('renders patch version with major and minor changes', () => {
+    render(
+      <ApiDataSetChangelog
+        version="2.0.1"
+        majorChanges={{
+          filters: [
+            {
+              previousState: {
+                id: 'filter-1',
+                column: 'filter_1',
+                label: 'Filter 1',
+                hint: '',
+              },
+            },
+          ],
+        }}
+        minorChanges={{
+          filters: [
+            {
+              currentState: {
+                id: 'filter-2',
+                column: 'filter_2',
+                label: 'Filter 2',
+                hint: '',
+              },
+            },
+          ],
+        }}
+      />,
+    );
+
+    const majorChanges = within(screen.getByTestId('major-changes'));
+
+    expect(
+      majorChanges.getByRole('heading', {
+        name: 'Patch changes for version 2.0.1',
+      }),
+    ).toBeInTheDocument();
+
+    const minorChanges = within(screen.getByTestId('minor-changes'));
+
+    expect(
+      minorChanges.getByRole('heading', {
+        name: 'Other patch changes for version 2.0.1',
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      minorChanges.getByText(
+        /This version also introduces patch changes that are unlikely to affect consumers/,
+      ),
+    ).toBeInTheDocument();
   });
 });
