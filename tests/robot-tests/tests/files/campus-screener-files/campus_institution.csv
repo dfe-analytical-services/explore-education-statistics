@@ -1,0 +1,5 @@
+time_period,time_identifier,geographic_level,country_code,country_name,institution_id,institution_name,campus_code,campus_name,sex,learner_count
+202526,Academic year,Institution,E92000001,England,1,Test institution,,,Total,5
+202526,Academic year,Institution,E92000001,England,1,Test institution,,,Female,1
+202526,Academic year,Campus,E92000001,England,1,Test institution,M0781701,Main site,Total,5
+202526,Academic year,Campus,E92000001,England,1,Test institution,M0781701,Main site,Female,1
