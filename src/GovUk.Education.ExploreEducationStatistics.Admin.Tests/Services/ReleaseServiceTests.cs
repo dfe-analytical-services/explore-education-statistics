@@ -429,9 +429,9 @@ public abstract class ReleaseServiceTests
                 Assert.Equal("Revised", viewModel.Label);
                 Assert.Equal("2024-25-revised", viewModel.Slug);
 
-                _adminEventRaiser.Assert.OnReleaseSlugChangedWasRaised(
+                _adminEventRaiser.Assert.OnReleaseChangedWasRaised(
                     expectedReleaseId: release.Id,
-                    expectedNewReleaseSlug: "2024-25-revised",
+                    expectedReleaseSlug: "2024-25-revised",
                     expectedPublicationId: publication.Id,
                     expectedPublicationSlug: publication.Slug,
                     expectedIsPublicationArchived: isPublicationArchived
@@ -478,9 +478,9 @@ public abstract class ReleaseServiceTests
                 Assert.Equal(newLabel, viewModel.Label);
                 Assert.Equal("2024-25-final", viewModel.Slug);
 
-                _adminEventRaiser.Assert.OnReleaseSlugChangedWasRaised(
+                _adminEventRaiser.Assert.OnReleaseChangedWasRaised(
                     expectedReleaseId: release.Id,
-                    expectedNewReleaseSlug: "2024-25-final",
+                    expectedReleaseSlug: "2024-25-final",
                     expectedPublicationId: publication.Id,
                     expectedPublicationSlug: publication.Slug,
                     expectedIsPublicationArchived: false
@@ -530,7 +530,7 @@ public abstract class ReleaseServiceTests
                 Assert.Equal("Final", viewModel.Label);
                 Assert.Equal("2024-25-final", viewModel.Slug);
 
-                _adminEventRaiser.Assert.OnReleaseSlugChangedWasNotRaised();
+                _adminEventRaiser.Assert.OnReleaseChangedWasNotRaised();
             }
         }
 
@@ -573,7 +573,7 @@ public abstract class ReleaseServiceTests
                 Assert.Equal(newLabel, viewModel.Label);
                 Assert.Equal(expectedSlug, viewModel.Slug);
 
-                _adminEventRaiser.Assert.OnReleaseSlugChangedWasNotRaised();
+                _adminEventRaiser.Assert.OnReleaseChangedWasNotRaised();
             }
         }
 

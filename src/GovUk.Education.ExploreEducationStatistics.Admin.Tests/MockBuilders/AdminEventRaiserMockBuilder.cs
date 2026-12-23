@@ -13,8 +13,8 @@ public class AdminEventRaiserMockBuilder
     private readonly Mock<IAdminEventRaiser> _mock = new(MockBehavior.Strict);
     private readonly List<InvokeArguments> _invocations = [];
 
-    private static readonly Expression<Func<IAdminEventRaiser, Task>> OnReleaseSlugChanged = m =>
-        m.OnReleaseSlugChanged(
+    private static readonly Expression<Func<IAdminEventRaiser, Task>> OnReleaseChanged = m =>
+        m.OnReleaseChanged(
             It.IsAny<Guid>(),
             It.IsAny<string>(),
             It.IsAny<Guid>(),
@@ -44,7 +44,7 @@ public class AdminEventRaiserMockBuilder
     {
         _mock.Setup(m => m.OnThemeChanged(It.IsAny<Theme>())).Returns(Task.CompletedTask);
 
-        _mock.Setup(OnReleaseSlugChanged).Returns(Task.CompletedTask);
+        _mock.Setup(OnReleaseChanged).Returns(Task.CompletedTask);
 
         _mock.Setup(OnPublicationArchived).Returns(Task.CompletedTask);
 
@@ -89,20 +89,18 @@ public class AdminEventRaiserMockBuilder
                 Times.Once
             );
 
-        public void OnReleaseSlugChangedWasRaised(
+        public void OnReleaseChangedWasRaised(
             Guid? expectedReleaseId = null,
-            string? expectedNewReleaseSlug = null,
+            string? expectedReleaseSlug = null,
             Guid? expectedPublicationId = null,
             string? expectedPublicationSlug = null,
             bool? expectedIsPublicationArchived = null
         ) =>
             mockBuilder._mock.Verify(
                 m =>
-                    m.OnReleaseSlugChanged(
+                    m.OnReleaseChanged(
                         It.Is<Guid>(releaseId => expectedReleaseId == null || releaseId == expectedReleaseId),
-                        It.Is<string>(newReleaseSlug =>
-                            expectedNewReleaseSlug == null || newReleaseSlug == expectedNewReleaseSlug
-                        ),
+                        It.Is<string>(releaseSlug => expectedReleaseSlug == null || releaseSlug == expectedReleaseSlug),
                         It.Is<Guid>(publicationId =>
                             expectedPublicationId == null || publicationId == expectedPublicationId
                         ),
@@ -117,7 +115,7 @@ public class AdminEventRaiserMockBuilder
                 Times.Once
             );
 
-        public void OnReleaseSlugChangedWasNotRaised() => mockBuilder._mock.Verify(OnReleaseSlugChanged, Times.Never);
+        public void OnReleaseChangedWasNotRaised() => mockBuilder._mock.Verify(OnReleaseChanged, Times.Never);
 
         public void OnPublicationArchivedWasRaised(
             Guid? publicationId = null,

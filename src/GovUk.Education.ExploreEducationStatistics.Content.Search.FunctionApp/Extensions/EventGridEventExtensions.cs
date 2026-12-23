@@ -5,8 +5,8 @@ namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.
 public static class EventGridEventExtensions
 {
     /// <summary>
-    /// Gets the id held in the subject of an event, e.g. the theme id of a theme event, the publication id of a
-    /// publication event, or the release id of a release slug changed event.
+    /// Gets the id held in the subject of an event, e.g. the theme id of a theme changed event, the publication id of a
+    /// publication changed event, or the release id of a release changed event.
     /// </summary>
     /// <remarks>
     /// Throwing is deliberate. Every event raiser sets the Event Grid event subject from a Guid, so any other value

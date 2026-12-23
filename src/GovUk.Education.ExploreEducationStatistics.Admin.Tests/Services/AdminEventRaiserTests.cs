@@ -35,29 +35,23 @@ public class AdminEventRaiserTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task WhenOnReleaseSlugChanged_ThenEventPublished(bool isPublicationArchived)
+    public async Task WhenOnReleaseChanged_ThenEventPublished(bool isPublicationArchived)
     {
         // ARRANGE
         var releaseId = Guid.NewGuid();
-        var newReleaseSlug = "new-release-slug";
+        var releaseSlug = "release-slug";
         var publicationId = Guid.NewGuid();
         var publicationSlug = "publication-slug";
 
         var sut = GetSut();
 
         // ACT
-        await sut.OnReleaseSlugChanged(
-            releaseId,
-            newReleaseSlug,
-            publicationId,
-            publicationSlug,
-            isPublicationArchived
-        );
+        await sut.OnReleaseChanged(releaseId, releaseSlug, publicationId, publicationSlug, isPublicationArchived);
 
         // ASSERT
-        var expectedEvent = new ReleaseSlugChangedEvent(
+        var expectedEvent = new ReleaseChangedEvent(
             releaseId,
-            newReleaseSlug,
+            releaseSlug,
             publicationId,
             publicationSlug,
             isPublicationArchived

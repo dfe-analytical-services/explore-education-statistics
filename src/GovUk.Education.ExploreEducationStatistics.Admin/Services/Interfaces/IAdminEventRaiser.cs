@@ -7,9 +7,9 @@ public interface IAdminEventRaiser
 {
     Task OnThemeChanged(Theme theme);
 
-    Task OnReleaseSlugChanged(
+    Task OnReleaseChanged(
         Guid releaseId,
-        string newReleaseSlug,
+        string releaseSlug,
         Guid publicationId,
         string publicationSlug,
         bool isPublicationArchived

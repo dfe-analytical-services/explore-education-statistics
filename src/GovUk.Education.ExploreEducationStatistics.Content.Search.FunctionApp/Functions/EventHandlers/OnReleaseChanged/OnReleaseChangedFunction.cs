@@ -2,20 +2,20 @@ using Azure.Messaging.EventGrid;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Extensions;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshReleaseDataSetDocuments.Dto;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshReleaseDocument.Dto;
-using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnReleaseSlugChanged.Dtos;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnReleaseChanged.Dtos;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
 using Microsoft.Azure.Functions.Worker;
 
-namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnReleaseSlugChanged;
+namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnReleaseChanged;
 
-public class OnReleaseSlugChangedFunction(IEventGridEventHandler eventGridEventHandler)
+public class OnReleaseChangedFunction(IEventGridEventHandler eventGridEventHandler)
 {
-    [Function(nameof(OnReleaseSlugChangedEvent))]
-    public async Task<OnReleaseSlugChangedOutput> OnReleaseSlugChangedEvent(
-        [QueueTrigger("%ReleaseSlugChangedQueueName%")] EventGridEvent eventDto,
+    [Function(nameof(OnReleaseChangedEvent))]
+    public async Task<OnReleaseChangedOutput> OnReleaseChangedEvent(
+        [QueueTrigger("%ReleaseChangedQueueName%")] EventGridEvent eventDto,
         FunctionContext context
     ) =>
-        await eventGridEventHandler.Handle<ReleaseSlugChangedEventDto, OnReleaseSlugChangedOutput>(
+        await eventGridEventHandler.Handle<ReleaseChangedEventDto, OnReleaseChangedOutput>(
             context,
             eventDto,
             (payload, _) =>
@@ -24,11 +24,11 @@ public class OnReleaseSlugChangedFunction(IEventGridEventHandler eventGridEventH
 
                 if (string.IsNullOrEmpty(payload.PublicationSlug))
                 {
-                    return Task.FromResult(OnReleaseSlugChangedOutput.Empty);
+                    return Task.FromResult(OnReleaseChangedOutput.Empty);
                 }
 
                 return Task.FromResult(
-                    new OnReleaseSlugChangedOutput
+                    new OnReleaseChangedOutput
                     {
                         RefreshReleaseDocumentMessages =
                             payload.IsPublicationArchived == true
@@ -37,7 +37,7 @@ public class OnReleaseSlugChangedFunction(IEventGridEventHandler eventGridEventH
                         // Unlike release documents, data set documents are kept for archived publications,
                         // so they're refreshed whether the publication is archived or not.
                         RefreshReleaseDataSetDocumentsMessages =
-                            payload.PublicationId.IsBlank() || string.IsNullOrEmpty(payload.NewReleaseSlug)
+                            payload.PublicationId.IsBlank() || string.IsNullOrEmpty(payload.ReleaseSlug)
                                 ? []
                                 :
                                 [
@@ -46,7 +46,7 @@ public class OnReleaseSlugChangedFunction(IEventGridEventHandler eventGridEventH
                                         PublicationId = payload.PublicationId.Value,
                                         PublicationSlug = payload.PublicationSlug,
                                         ReleaseId = releaseId,
-                                        ReleaseSlug = payload.NewReleaseSlug,
+                                        ReleaseSlug = payload.ReleaseSlug,
                                     },
                                 ],
                     }

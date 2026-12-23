@@ -3,11 +3,11 @@ using GovUk.Education.ExploreEducationStatistics.Events.EventGrid;
 
 namespace GovUk.Education.ExploreEducationStatistics.Events;
 
-public record ReleaseSlugChangedEvent : IEvent
+public record ReleaseChangedEvent : IEvent
 {
-    public ReleaseSlugChangedEvent(
+    public ReleaseChangedEvent(
         Guid releaseId,
-        string newReleaseSlug,
+        string releaseSlug,
         Guid publicationId,
         string publicationSlug,
         bool isPublicationArchived
@@ -16,7 +16,7 @@ public record ReleaseSlugChangedEvent : IEvent
         Subject = releaseId.ToString();
         Payload = new EventPayload
         {
-            NewReleaseSlug = newReleaseSlug,
+            ReleaseSlug = releaseSlug,
             PublicationId = publicationId.ToString(),
             PublicationSlug = publicationSlug,
             IsPublicationArchived = isPublicationArchived,
@@ -25,13 +25,13 @@ public record ReleaseSlugChangedEvent : IEvent
 
     // Changes to this event should also increment the version accordingly.
     private const string DataVersion = "1.0";
-    private const string EventType = ReleaseChangedEventTypes.ReleaseSlugChanged;
+    private const string EventType = ReleaseChangedEventTypes.ReleaseChanged;
 
     // Which Topic endpoint to use from the appsettings
     public static string EventTopicOptionsKey => EventTopicOptionsKeys.ReleaseChanged;
 
     /// <summary>
-    /// The ThemeId is the subject
+    /// The ReleaseId is the subject
     /// </summary>
     public string Subject { get; }
 
@@ -42,7 +42,7 @@ public record ReleaseSlugChangedEvent : IEvent
 
     public record EventPayload
     {
-        public required string NewReleaseSlug { get; init; }
+        public required string ReleaseSlug { get; init; }
         public required string PublicationId { get; init; }
         public required string PublicationSlug { get; init; }
         public required bool IsPublicationArchived { get; init; }
