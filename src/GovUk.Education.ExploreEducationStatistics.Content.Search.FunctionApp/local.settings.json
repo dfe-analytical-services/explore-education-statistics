@@ -18,7 +18,7 @@
     "RemoveDataSetDocumentsQueueName": "remove-data-set-documents-queue",
     "RemovePublicationReleaseDocumentsQueueName": "remove-publication-release-documents-queue",
     "RemoveReleaseDocumentQueueName": "remove-release-document-queue",
-    "ThemeUpdatedQueueName": "theme-updated-queue"
+    "ThemeChangedQueueName": "theme-changed-queue"
   },
   "Host": {
     "LocalHttpPort": 7075,

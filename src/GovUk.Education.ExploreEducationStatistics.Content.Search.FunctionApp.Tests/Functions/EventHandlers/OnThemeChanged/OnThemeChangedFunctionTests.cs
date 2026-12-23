@@ -1,21 +1,21 @@
 ﻿using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Domain;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.CommandHandlers.RefreshPublicationDataSetDocuments.Dto;
-using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeUpdated;
+using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Functions.EventHandlers.OnThemeChanged;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Services.Core;
 using GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Tests.Builders;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Tests.Functions.EventHandlers.OnThemeUpdated;
+namespace GovUk.Education.ExploreEducationStatistics.Content.Search.FunctionApp.Tests.Functions.EventHandlers.OnThemeChanged;
 
-public class OnThemeUpdatedFunctionTests
+public class OnThemeChangedFunctionTests
 {
     private readonly ContentApiClientMockBuilder _contentApiMockBuilder = new();
 
-    private OnThemeUpdatedFunction GetSut() =>
+    private OnThemeChangedFunction GetSut() =>
         new(
             new EventGridEventHandler(new NullLogger<EventGridEventHandler>()),
             _contentApiMockBuilder.Build(),
-            new NullLogger<OnThemeUpdatedFunction>()
+            new NullLogger<OnThemeChangedFunction>()
         );
 
     [Theory]
@@ -42,7 +42,7 @@ public class OnThemeUpdatedFunctionTests
         _contentApiMockBuilder.WhereThemeHasReleaseDocumentPublications(publications);
 
         // Act
-        var response = await sut.OnThemeUpdated(eventDto, new FunctionContextMockBuilder().Build());
+        var response = await sut.OnThemeChanged(eventDto, new FunctionContextMockBuilder().Build());
 
         // Assert
         _contentApiMockBuilder.Assert.ReleaseDocumentPublicationsRequestedForThemeId(themeId);
@@ -78,7 +78,7 @@ public class OnThemeUpdatedFunctionTests
         _contentApiMockBuilder.WhereThemeHasDataSetDocumentPublications(publications);
 
         // Act
-        var response = await sut.OnThemeUpdated(eventDto, new FunctionContextMockBuilder().Build());
+        var response = await sut.OnThemeChanged(eventDto, new FunctionContextMockBuilder().Build());
 
         // Assert
         _contentApiMockBuilder.Assert.DataSetDocumentPublicationsRequestedForThemeId(themeId);
@@ -111,7 +111,7 @@ public class OnThemeUpdatedFunctionTests
         _contentApiMockBuilder.WhereThemeHasDataSetDocumentPublications();
 
         // Act
-        var response = await sut.OnThemeUpdated(eventDto, new FunctionContextMockBuilder().Build());
+        var response = await sut.OnThemeChanged(eventDto, new FunctionContextMockBuilder().Build());
 
         // Assert
         _contentApiMockBuilder.Assert.ReleaseDocumentPublicationsRequestedForThemeId(themeId);
@@ -139,7 +139,7 @@ public class OnThemeUpdatedFunctionTests
         _contentApiMockBuilder.WhereThemeHasDataSetDocumentPublications(publication);
 
         // Act
-        var response = await sut.OnThemeUpdated(eventDto, new FunctionContextMockBuilder().Build());
+        var response = await sut.OnThemeChanged(eventDto, new FunctionContextMockBuilder().Build());
 
         // Assert
         _contentApiMockBuilder.Assert.ReleaseDocumentPublicationsRequestedForThemeId(themeId);
