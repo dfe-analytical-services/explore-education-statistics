@@ -349,6 +349,10 @@ type ResourceNames = {
       releaseVersionChanged: string
       themeChanged: string
     }
+    systemTopics: {
+      @description('Key Vault\'s system topic, which turns certificate expiry events into alerts.')
+      keyVault: string
+    }
   }
   logAnalyticsWorkspace: string
 }
@@ -682,6 +686,9 @@ func getResourceNames(
       releaseChanged: '${newResourcePrefix}-${abbreviations.eventGridTopics}-${eventTopics.releaseChanged}'
       releaseVersionChanged: '${newResourcePrefix}-${abbreviations.eventGridTopics}-${eventTopics.releaseVersionChanged}'
       themeChanged: '${newResourcePrefix}-${abbreviations.eventGridTopics}-${eventTopics.themeChanged}'
+    }
+    systemTopics: {
+      keyVault: '${newResourcePrefix}-${abbreviations.eventGridSystemTopics}-keyvault'
     }
   }
   logAnalyticsWorkspace: '${newResourcePrefix}-${abbreviations.operationalInsightsWorkspaces}'
@@ -1048,6 +1055,9 @@ func getElzResourceNames(env string) ResourceNames => {
       releaseChanged: elzPurposeName(env, elzAbbreviations.eventGridTopics, replace(eventTopics.releaseChanged, '-', ''))
       releaseVersionChanged: elzPurposeName(env, elzAbbreviations.eventGridTopics, replace(eventTopics.releaseVersionChanged, '-', ''))
       themeChanged: elzPurposeName(env, elzAbbreviations.eventGridTopics, replace(eventTopics.themeChanged, '-', ''))
+    }
+    systemTopics: {
+      keyVault: elzPurposeName(env, elzAbbreviations.eventGridSystemTopics, 'keyvault')
     }
   }
   logAnalyticsWorkspace: elzName(env, elzAbbreviations.operationalInsightsWorkspaces, 'ees')

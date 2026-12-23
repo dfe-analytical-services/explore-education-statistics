@@ -133,7 +133,9 @@
         "timeAggregation": "@{triggerBody()?['data']?['alertContext']?['condition']?['allOf']?[0]?['timeAggregation']}",
         "metricValue": "@{triggerBody()?['data']?['alertContext']?['condition']?['allOf']?[0]?['metricValue']}",
         "threshold": "@{triggerBody()?['data']?['alertContext']?['condition']?['allOf']?[0]?['threshold']}",
-        "monitorCondition": "@{triggerBody()?['data']?['essentials']?['monitorCondition']}"
+        "monitorCondition": "@{triggerBody()?['data']?['essentials']?['monitorCondition']}",
+        "isMetricAlert": "@not(empty(triggerBody()?['data']?['alertContext']?['condition']?['allOf']))",
+        "keyVaultEvent": "@triggerBody()?['data']?['alertContext']?['data']"
       }
     },
     "fragments": {
@@ -151,7 +153,8 @@
         "severityColourSlack": "@{if(or(equals(outputs('variables')?['severity'], 'Sev0'), equals(outputs('variables')?['severity'], 'Sev1')), 'danger',    if(equals(outputs('variables')?['severity'], 'Sev2'), 'warning', 'good'))}",
         "severityColourTeams": "@{if(or(equals(outputs('variables')?['severity'], 'Sev0'), equals(outputs('variables')?['severity'], 'Sev1')), 'attention', if(equals(outputs('variables')?['severity'], 'Sev2'), 'warning', 'good'))}",
         "alertRuleUrl": "https://portal.azure.com/#@platform.education.gov.uk/resource@{triggerBody()?['data']?['essentials']?['alertId']}",
-        "alertTargetResourceUrl": "https://portal.azure.com/#@platform.education.gov.uk/resource@{triggerBody()?['data']?['essentials']?['alertTargetIDs'][0]}"
+        "alertTargetResourceUrl": "https://portal.azure.com/#@platform.education.gov.uk/resource@{triggerBody()?['data']?['essentials']?['alertTargetIDs']?[0]}",
+        "keyVaultExpiryMessage": "@{coalesce(outputs('variables')?['keyVaultEvent']?['ObjectType'], 'Object')} @{outputs('variables')?['keyVaultEvent']?['ObjectName']} in Key Vault @{outputs('variables')?['keyVaultEvent']?['VaultName']} expires on @{if(equals(outputs('variables')?['keyVaultEvent']?['EXP'], null), 'an unknown date', convertTimeZone(addSeconds('1970-01-01T00:00:00Z', int(string(coalesce(outputs('variables')?['keyVaultEvent']?['EXP'], 0)))), 'UTC', 'GMT Standard Time', 'dd/MM/yyyy'))}."
       }
     },
     "fields": {
@@ -169,9 +172,9 @@
         "severity": "@{if(equals(outputs('variables')?['monitorCondition'], 'Resolved'), 'Resolved', outputs('fragments')?['severityDisplay'])}",
         "windowStart": "@{if(equals(triggerBody()?['data']?['alertContext']?['condition']?['windowStartTime'], null), '', concat(convertTimeZone(triggerBody()?['data']?['alertContext']?['condition']?['windowStartTime'], 'UTC', 'GMT Standard Time', 'dd/MM/yyyy h:mm:sstt'), ' UK time'))}",
         "windowEnd": "@{if(equals(triggerBody()?['data']?['alertContext']?['condition']?['windowEndTime'], null), '', concat(convertTimeZone(triggerBody()?['data']?['alertContext']?['condition']?['windowEndTime'], 'UTC', 'GMT Standard Time', 'dd/MM/yyyy h:mm:sstt'), ' UK time'))}",
-        "titleSlack": "*Alert @{outputs('variables')?['monitorCondition']}!*\n@{outputs('variables')?['alertName']}\n@{if(equals(outputs('variables')?['monitorCondition'], 'Resolved'), '', concat(triggerBody()?['data']?['essentials']?['description'], '\n'))}\n@{if(equals(outputs('variables')?['monitorCondition'], 'Resolved'), outputs('fragments')?['withinThresholdMessage'], outputs('fragments')?['outsideThresholdMessage'])}\n<@{outputs('fragments')?['alertRuleUrl']}|Link to alert>\n<@{outputs('fragments')?['alertTargetResourceUrl']}|Link to resource>",
+        "titleSlack": "*Alert @{outputs('variables')?['monitorCondition']}!*\n@{outputs('variables')?['alertName']}\n@{if(equals(outputs('variables')?['monitorCondition'], 'Resolved'), '', concat(triggerBody()?['data']?['essentials']?['description'], '\n'))}\n@{if(not(outputs('variables')?['isMetricAlert']), outputs('fragments')?['keyVaultExpiryMessage'], if(equals(outputs('variables')?['monitorCondition'], 'Resolved'), outputs('fragments')?['withinThresholdMessage'], outputs('fragments')?['outsideThresholdMessage']))}\n<@{outputs('fragments')?['alertRuleUrl']}|Link to alert>\n<@{outputs('fragments')?['alertTargetResourceUrl']}|Link to resource>",
         "titleTeams": "@{concat('Alert ', outputs('variables')?['alertName'], ' ', toLower(outputs('variables')?['monitorCondition']), if(equals(outputs('variables')?['monitorCondition'], 'Resolved'), '', '!'))}",
-        "alertLinkTeams": "@{if(equals(outputs('variables')?['monitorCondition'], 'Resolved'), '', concat(triggerBody()?['data']?['essentials']?['description'], '\n'))}\n@{if(equals(outputs('variables')?['monitorCondition'], 'Resolved'), outputs('fragments')?['withinThresholdMessage'], outputs('fragments')?['outsideThresholdMessage'])}\n[Link to alert](@{outputs('fragments')?['alertRuleUrl']})\n[Link to resource](@{outputs('fragments')?['alertTargetResourceUrl']})"
+        "alertLinkTeams": "@{if(equals(outputs('variables')?['monitorCondition'], 'Resolved'), '', concat(triggerBody()?['data']?['essentials']?['description'], '\n'))}\n@{if(not(outputs('variables')?['isMetricAlert']), outputs('fragments')?['keyVaultExpiryMessage'], if(equals(outputs('variables')?['monitorCondition'], 'Resolved'), outputs('fragments')?['withinThresholdMessage'], outputs('fragments')?['outsideThresholdMessage']))}\n[Link to alert](@{outputs('fragments')?['alertRuleUrl']})\n[Link to resource](@{outputs('fragments')?['alertTargetResourceUrl']})"
       }
     },
     "Post message to Teams": {

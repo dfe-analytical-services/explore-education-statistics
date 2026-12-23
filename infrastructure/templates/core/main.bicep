@@ -226,6 +226,18 @@ module alertsModule 'application/alerts/alerts.bicep' = {
   }
 }
 
+module certificateExpiryAlertsModule 'application/keyVault/certificate-expiry-alerts.bicep' = if (deployAlerts) {
+  name: 'certificateExpiryAlertsModuleDeploy'
+  params: {
+    keyVaultName: keyVaultModule.outputs.keyVaultName
+    systemTopicName: resourceNames.eventGrid.systemTopics.keyVault
+    alertsGroupName: alertsModule.outputs.actionGroupName
+    location: location
+    environmentName: environmentName
+    tagValues: tagValues
+  }
+}
+
 module backupsModule 'application/backups/backups.bicep' = {
   name: 'backupsModuleDeploy'
   params: {
