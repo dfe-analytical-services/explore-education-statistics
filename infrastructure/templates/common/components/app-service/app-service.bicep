@@ -2,6 +2,7 @@ import { HttpStatusAlertConfig } from '../alerts/httpStatusAlertConfig.bicep'
 import { ConnectionString, FirewallRule } from '../../types.bicep'
 import { AzureFileShareMount } from '../storage/types.bicep'
 import { builtInRoleDefinitionIds } from '../../builtInRoles.bicep'
+import { ipSecurityRestrictionsFromFirewallRules } from '../../functions.bicep'
 
 @description('Name of the App Service.')
 param appServiceName string
@@ -97,8 +98,8 @@ param healthCheckPath string = '/api/health'
 param allowedOrigins string[]?
 
 @description('''
-Inbound firewall rules for this App Service. Applied to the production site only, not to the deploy slot, so
-that deployments and slot swaps are unaffected.
+Inbound firewall rules for this App Service. Applied to the production site only. See "stagingSlotFirewallRules"
+for the deploy slot.
 ''')
 param firewallRules FirewallRule[] = []
 
@@ -107,6 +108,19 @@ The action to take for inbound requests matching none of the "firewallRules". Le
 default of allowing unmatched requests.
 ''')
 param ipSecurityRestrictionsDefaultAction ('Allow' | 'Deny')?
+
+@description('''
+Inbound firewall rules for the deploy slot, when swapSlotEnabled is true. Access restrictions are slot-specific
+and are not swapped, so these stay with the deploy slot across slot swaps.
+''')
+param stagingSlotFirewallRules FirewallRule[] = []
+
+@description('''
+The action to take for inbound requests to the deploy slot matching none of the "stagingSlotFirewallRules". Leave
+unset to use the Azure default of allowing unmatched requests. Set to "Deny" to lock the deploy slot down, in which
+case the application release pipeline must allow its own agent in temporarily to health check the slot.
+''')
+param stagingSlotIpSecurityRestrictionsDefaultAction ('Allow' | 'Deny')?
 
 @description('File Shares to mount on this App Service and its slots.')
 param azureFileShares AzureFileShareMount[]?
@@ -138,16 +152,9 @@ var vnetIntegrationSubnetRef = vnetLink != null
     )
   : null
 
-var ipSecurityRestrictions = [
-  for (firewallRule, index) in firewallRules: {
-    name: firewallRule.name
-    ipAddress: firewallRule.cidr
-    action: 'Allow'
-    tag: firewallRule.tag != null ? firewallRule.tag : 'Default'
-    priority: firewallRule.priority != null ? firewallRule.priority : 100 + index
-    headers: firewallRule.?headers
-  }
-]
+var ipSecurityRestrictions = ipSecurityRestrictionsFromFirewallRules(firewallRules)
+
+var stagingSlotIpSecurityRestrictions = ipSecurityRestrictionsFromFirewallRules(stagingSlotFirewallRules)
 
 // Code on Linux takes its runtime stack from linuxFxVersion, and code on Windows from netFrameworkVersion. Docker App
 // Services get their image in linuxFxVersion from the application release pipeline, so this leaves it unset for them.
@@ -316,6 +323,8 @@ module stagingSlotModule 'swap-slot.bicep' = if (swapSlotEnabled) {
     tagValues: tagValues
     healthCheckPath: healthCheckPath
     connectionStrings: connectionStrings
+    ipSecurityRestrictions: stagingSlotIpSecurityRestrictions
+    ipSecurityRestrictionsDefaultAction: stagingSlotIpSecurityRestrictionsDefaultAction
     userAssignedIdentityId: !empty(userAssignedIdentityName) ? userAssignedIdentity.id : ''
     keepSystemAssignedIdentity: keepSystemAssignedIdentity
   }

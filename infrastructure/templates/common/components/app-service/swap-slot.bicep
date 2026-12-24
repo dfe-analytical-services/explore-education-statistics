@@ -1,4 +1,4 @@
-import { ConnectionString } from '../../types.bicep'
+import { ConnectionString, IpSecurityRestriction } from '../../types.bicep'
 import { AzureFileShareMount } from '../storage/types.bicep'
 
 @description('Name of the App Service that owns the swap slot.')
@@ -31,6 +31,17 @@ differ between the production and staging slots anyway, the fix is to configure 
 on both slots, so a swap has no effect on them, rather than relying on sticky-setting semantics.
 ''')
 param connectionStrings ConnectionString[]?
+
+@description('''
+Access restrictions for this slot. These are slot-specific and are not swapped.
+''')
+param ipSecurityRestrictions IpSecurityRestriction[] = []
+
+@description('''
+The action to take for inbound requests matching none of the "ipSecurityRestrictions". Leave unset to use the
+Azure default of allowing unmatched requests.
+''')
+param ipSecurityRestrictionsDefaultAction ('Allow' | 'Deny')?
 
 @description('Name of the VNet.')
 param vnetLink {
@@ -101,6 +112,8 @@ resource stagingSlot 'Microsoft.Web/sites/slots@2025-03-01' = {
       use32BitWorkerProcess: false
       healthCheckPath: healthCheckPath
       connectionStrings: connectionStrings
+      ipSecurityRestrictions: length(ipSecurityRestrictions) > 0 ? ipSecurityRestrictions : null
+      ipSecurityRestrictionsDefaultAction: ipSecurityRestrictionsDefaultAction
     })
   }, !empty(userAssignedIdentityId) ? { keyVaultReferenceIdentity: userAssignedIdentityId } : {})
 }

@@ -16,6 +16,19 @@ type FirewallRule = {
 }
 
 @export()
+@description('An entry in the "ipSecurityRestrictions" property of an App Service or Function App site config.')
+type IpSecurityRestriction = {
+  name: string
+  ipAddress: string
+  action: 'Allow' | 'Deny'
+  tag: string
+  priority: int
+
+  @description('Optional header matches that must also be satisfied for this rule to apply to a request.')
+  headers: object?
+}
+
+@export()
 type DayOfWeek = 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday' | 'Friday' | 'Saturday' | 'Sunday'
 
 @export()

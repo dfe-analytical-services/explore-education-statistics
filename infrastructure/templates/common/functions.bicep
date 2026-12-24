@@ -1,3 +1,5 @@
+import { FirewallRule, IpSecurityRestriction } from 'types.bicep'
+
 @export()
 @description('Returns the public Content API hostname for this environment.')
 func getContentApiHostName(environmentName string, domain string) string =>
@@ -52,6 +54,21 @@ in values.
 ''')
 func keyVaultRefFromVersionedUri(secretUriWithVersion string) string =>
   '@Microsoft.KeyVault(SecretUri=${secretUriWithVersion})'
+
+@export()
+@description('''
+Converts firewall rules into "ipSecurityRestrictions" entries for an App Service or Function App site config, allowing
+traffic that matches each rule. Rules without a priority are given one from 100 upwards, in the order they're listed.
+''')
+func ipSecurityRestrictionsFromFirewallRules(firewallRules FirewallRule[]) IpSecurityRestriction[] =>
+  map(firewallRules, (firewallRule, index) => {
+    name: firewallRule.name
+    ipAddress: firewallRule.cidr
+    action: 'Allow'
+    tag: firewallRule.tag != null ? firewallRule.tag : 'Default'
+    priority: firewallRule.priority != null ? firewallRule.priority : 100 + index
+    headers: firewallRule.?headers
+  })
 
 @export()
 @description('Builds a map of secret names to secret versioned URIs')
