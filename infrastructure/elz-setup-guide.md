@@ -11,6 +11,8 @@ pipelines can run. After that, run the pipelines in the order given in "Deployin
 
 Related documents:
 
+- [elz-setup-wizard.md](elz-setup-wizard.md): the steps in this guide as an ordered checklist, with a check for each
+  step, to work through one at a time. Keep it in step with this guide.
 - [azure-resource-update-plan-for-elz.md](azure-resource-update-plan-for-elz.md): the plan for the move to the ELZ, with
   its decisions, open questions and the status of each action.
 - [README.md](README.md): the order to run the infrastructure pipelines in, and things that have caught us out.
@@ -50,7 +52,9 @@ Your private setup notes should record:
 - **Subscriptions:** the name and ID of each environment's subscription, and its resource group.
 - **Resource name prefix** for each environment (the `subscription` variable in [section 4](#4-create-the-variable-groups)).
 - **Network:** the address ranges allocated to each environment's VNet.
-- **Azure DevOps:** the name of each environment's service connection.
+- **Azure DevOps:** the names of each environment's service connection and of the main build pipeline's NuGet and
+  Container Registry service connections, the GitHub account the NuGet one uses, and when its token and the deployment
+  service principal's client secret expire.
 - **Entra ID groups:** the name, object ID and portal link of the group that administers the SQL Servers.
 - **Tags:** the values of every tag in `resourceTags`, including any your platform makes mandatory.
 - **App Registrations:** the name and client ID of each one in [section 5](#5-app-registrations), for each environment.
@@ -84,6 +88,20 @@ traffic is routed through the hub network, and whether policy requires NSGs or p
 
 The other infrastructure pipelines will be imported the same way. Add them here as we do them.
 
+### Import the main build pipeline
+
+The main build pipeline (`azure-pipelines-main.yml`) builds, tests and publishes the code that the Analytics, Public
+API and Main infrastructure release pipelines deploy. Import it the same way, and name it "Explore Education
+Statistics". Those pipelines find its runs by this name (`source: Explore Education Statistics` in their
+`ci/azure-pipelines.yml`), so it must match exactly. We'll rename it "Main code build, test and publish" at some point,
+and change `source` in those pipelines at the same time.
+
+### Import the Search build pipeline
+
+The Search build pipeline (`infrastructure/templates/search/ci/azure-pipelines-build.yml`) builds, tests and publishes
+the Search Docs Function App, which the Search pipeline deploys. Import it the same way, and name it "EES - Search -
+Build". The Search pipeline finds its runs by this name (`source: EES - Search - Build`), so it must match exactly.
+
 ### Turn off the pipelines' automatic triggers
 
 While we set up the ELZ environments by hand, changes pushed to the repo or raised as pull requests mustn't start runs
@@ -99,12 +117,54 @@ in the ELZ. So for every pipeline you import:
 We'll turn the triggers back on once all the infrastructure is set up ([action 29 in the ELZ
 plan](azure-resource-update-plan-for-elz.md#2-actions)).
 
+### Create the main build pipeline's service connections
+
+The main build pipeline needs two service connections of its own, as well as the ones the infrastructure pipelines use.
+Name each one in the `EES - Build` variable group ([section 4](#ees---build)), and keep their names in your private
+setup notes.
+
+**The NuGet feed.** The build downloads versioned packages of our own code from the `dfe-analytical-services` GitHub
+Packages feed (the `dfe-analytical-services-github` source in `src/nuget.config`).
+
+1. Go to **Project Settings** > **Service connections** > **New service connection**, and choose **NuGet**.
+2. Choose **Basic Authentication**.
+3. Set **Feed URL** to `https://nuget.pkg.github.com/dfe-analytical-services/index.json`.
+4. Set **Username** to the team's GitHub account, and **Password** to a GitHub personal access token (classic) for that
+   account that can read packages. Keep a note of when the token expires: the build can't restore packages after that.
+5. Name it, leave **Grant access permission to all pipelines** unticked, and select **Save**. Put the name in
+   `NuGetServiceConnectionName`.
+6. Give only the main build pipeline access: open the connection, then **⋮** > **Security**. Under **Pipeline
+   permissions**, select **+** and add the main build pipeline.
+
+**The Container Registry.** Only the main build uses this one, to push the Public API and public site Docker images to
+the Container Registry. It signs in with the deployment service principal and a client secret. The Container Registry
+is created by the Core main run ([2. Core infrastructure: main run](#2-core-infrastructure-main-run)), so create this
+connection after that run.
+
+1. Give the deployment service principal the **AcrPush** role on the Container Registry.
+2. Add a client secret to the deployment service principal, under **Certificates & secrets** in its app registration.
+   Keep a note of when it expires: the build can't push images after that.
+
+   In the DfE ELZ, we can't do steps 1 or 2 ourselves, so we raise a ServiceNow "Any other request" ticket for each.
+   Step E4 of the [setup wizard](elz-setup-wizard.md#e4-let-the-deployment-service-principal-push-to-the-container-registry)
+   says what each ticket needs.
+3. Go to **Project Settings** > **Service connections** > **New service connection**, and choose **Docker Registry**.
+4. Choose the **Others** registry type, not **Azure Container Registry**.
+5. Set **Docker Registry** to the Container Registry's full URL, `https://<registry name>.azurecr.io`.
+6. Set **Docker ID** to the deployment service principal's application (client) ID, and **Docker Password** to the
+   client secret.
+7. Name it, leave **Grant access permission to all pipelines** unticked, and select **Save**. Put the name in
+   `AcrServiceConnection`.
+8. Give only the main build pipeline access, as for the NuGet connection.
+
 ### Let the pipelines use the service connections
 
-In a new Azure DevOps project, a pipeline can't use a service connection until it's been given permission to.
+In a new Azure DevOps project, a pipeline can't use a service connection until it's been given permission to. Every
+infrastructure pipeline uses the environments' service connections, so let all pipelines use them. The main build
+pipeline's own connections are only for that pipeline (see above).
 
 1. Go to **Project Settings** > **Service connections**.
-2. For each service connection, select it, then select **Edit**.
+2. For each environment's service connection, select it, then select **Edit**.
 3. Tick **Grant access permission to all pipelines**, then select **Save**.
 
 ## 4. Create the variable groups
@@ -147,8 +207,19 @@ DfE has created `Common - Dev` and `Common - Test` so far. `Common - Pre-Prod` a
 
 ### EES - Build
 
-The build pipeline (`azure-pipelines-main.yml`) uses the `EES - Build` group. For the ELZ, set `elz` to `true` in it, so
-that:
+The main build pipeline (`azure-pipelines-main.yml`) uses the `EES - Build` group. It has to exist before the build
+can run ([3. Main build](#3-main-build)).
+
+| Variable | What it holds |
+|---|---|
+| `elz` | `true` in the ELZ (see below) |
+| `NuGetServiceConnectionName` | The name of the NuGet service connection for the `dfe-analytical-services` GitHub Packages feed, which has the EES packages listed in `src/nuget.config` |
+| `AcrServiceConnection` | The name of the Docker Registry service connection for the Container Registry, which the build pushes the Public API and public site images to |
+
+[Create the main build pipeline's service connections](#create-the-main-build-pipelines-service-connections) says how
+to set them up.
+
+Setting `elz` to `true` means that:
 
 - the .NET apps are built for Linux, which is what the ELZ App Services run on
 - the jobs that use our self-hosted scale set agent pools in legacy run on Microsoft-hosted agents instead, as the ELZ
@@ -343,19 +414,44 @@ Admin and the Publisher don't need to exist yet. In legacy environments, Core gi
 roles on the Event Grid topics and Front Door, so it looks them up. In the ELZ, the release pipeline gives their
 user-assigned identities these roles instead, so Core doesn't look them up.
 
-#### 3. Analytics
+#### 3. Main build
+
+Run the main build pipeline ("Explore Education Statistics"). Analytics deploys the Analytics Function App from this
+build's artifacts, and the Public API and Main infrastructure release runs use them too. It needs the `EES - Build`
+variable group ([section 4](#ees---build)) and its service connections, which it uses to restore our NuGet packages and
+push its Docker images to the Container Registry. Create the Container Registry's connection after the main run (see
+[Create the main build pipeline's service connections](#create-the-main-build-pipelines-service-connections)).
+
+| Option | Choose | Why |
+|---|---|---|
+| Branches that should be deployed | Add the branch you're running from, if it isn't `dev`, `test` or `master` | The build only publishes its artifacts and Docker images for these branches |
+| Run test steps | Yes | |
+| Run formatting and linting checks | Yes | |
+
+When you run the pipelines that use this build, check that they pick up this run: select it under **Resources** when
+starting them, if they don't.
+
+#### 4. Analytics
 
 No options to set.
 
-#### 4. Search
+#### 5. Search build
+
+Run the Search build pipeline ("EES - Search - Build"). The Search pipeline deploys the Search Docs Function App from
+this build's artifacts. It has no options to set, needs no variable group, and publishes its artifacts from any branch.
+
+As with the main build, check that the Search pipeline picks up this run: select it under **Resources** when starting
+it, if it doesn't.
+
+#### 6. Search
 
 | Option | Choose | Why |
 |---|---|---|
 | Create/update the Azure AI Search configuration after deployment? | Yes | Creates the search index and its configuration |
 
-Analytics and Search can run in either order.
+Analytics and Search can run in either order, as long as each one's build has run first.
 
-#### 5. Public API: first run
+#### 7. Public API: first run
 
 | Option | Choose | Why |
 |---|---|---|
@@ -370,14 +466,14 @@ Analytics and Search can run in either order.
 Then add the PostgreSQL users by hand. In the ELZ, also ask the DfE networking team for the Container App Environment's
 private DNS records. See "Requesting the Public API's private DNS records in the ELZ" in [README.md](README.md).
 
-#### 6. Main infrastructure release
+#### 8. Main infrastructure release
 
 No options to set.
 
 Then give Admin's user-assigned identity, which this run creates, the Public API's `Admin.Access` app role (see
 [The Public API's `Admin.Access` app role](#the-public-apis-adminaccess-app-role)).
 
-#### 7. Public API: second run
+#### 9. Public API: second run
 
 | Option | Choose | Why |
 |---|---|---|
@@ -389,17 +485,17 @@ Then give Admin's user-assigned identity, which this run creates, the Public API
 | Should this deploy wait for active orchestrations in Function Apps to complete prior to deploying? | No | The Data Processor is being created, so nothing is running on it yet |
 | Should this deploy wait for the Data Processor staging slot to be healthy after deploying settings, prior to deploying to the slot? | Yes | |
 
-#### 8. Screener
+#### 10. Screener
 
 | Option | Choose | Why |
 |---|---|---|
 | Do the Azure Monitor alerts need creating or updating? | Yes | |
 
-#### 9. Data Factory pipelines
+#### 11. Data Factory pipelines
 
 No options to set.
 
-#### 10. Core infrastructure: final run
+#### 12. Core infrastructure: final run
 
 | Option | Choose | Why |
 |---|---|---|
@@ -438,7 +534,9 @@ Which domain points where, and the DNS records for them, belong in your private 
 While the ELZ and legacy environments run side by side, the ELZ uses the usual hostnames with `elz.` in front, for
 example `elz.dev.explore-education-statistics.service.gov.uk` for the Dev public site, and
 `elz.papi.dev.explore-education-statistics.service.gov.uk` for the Public API's App Gateway. Set `publicSiteUrl` to the
-`elz.` hostname, and create the certificates and DNS records for the `elz.` hostnames. [Section 6.13 of the ELZ
+`elz.` hostname, and create the certificates and DNS records for the `elz.` hostnames. The core, Search and Public API
+`parameters/elz/` files already use the `elz.` hostnames for the Content API, the Data API and the Public API's App
+Gateway, so the Content API and Public API App Gateway certificates must cover them. [Section 6.13 of the ELZ
 plan](azure-resource-update-plan-for-elz.md#613-test-hostnames-while-dual-running) has the full list, and the template
 changes still needed.
 

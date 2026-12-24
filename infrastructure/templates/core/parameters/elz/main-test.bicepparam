@@ -53,6 +53,9 @@ param deployFrontDoorPublicSiteCustomDomain = false
 // 30 in the ELZ plan). Front Door's Content API custom domain uses this hostname, so its certificate must cover it.
 param contentApiUrl = 'https://elz.content.test.explore-education-statistics.service.gov.uk'
 
+// The Public API's listener in Application Gateway uses this hostname, so its certificate must cover it.
+param publicApiApplicationGatewayFqdn = 'elz.papi.test.explore-education-statistics.service.gov.uk'
+
 // The SQL Servers write auditing and vulnerability assessment output to the logging storage account with their
 // system-assigned identities.
 param sqlServerIdentityBasedAuditStorage = true

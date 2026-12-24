@@ -5,6 +5,11 @@ extends '../main-preprod.bicepparam'
 
 param elz = true
 
+// While the ELZ and legacy environments run side by side, the ELZ uses the usual hostnames with "elz." in front (decision
+// 30 in the ELZ plan).
+param contentApiUrl = 'https://elz.content.pp.explore-education-statistics.service.gov.uk'
+param dataApiUrl = 'https://elz.data.pp.explore-education-statistics.service.gov.uk'
+
 // Zone-redundant storage.
 param storageAccountSku = 'Standard_ZRS'
 

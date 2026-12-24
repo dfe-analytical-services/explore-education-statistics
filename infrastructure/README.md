@@ -15,7 +15,11 @@ ones create, such as file shares to mount and the main apps' user-assigned ident
 1. Core, first with "Deploy only the Key Vault?" set to Yes. Then add the secrets and certificates listed in "Deploy
    the Key Vault first, and add the secrets by hand" in [elz-setup-guide.md](elz-setup-guide.md), and run Core again
    with Front Door (and Data Factory) but not Application Gateway.
-2. Analytics and Search, in either order.
+2. The main build pipeline ("Explore Education Statistics", `azure-pipelines-main.yml`), whose artifacts the Analytics,
+   Public API and Main pipelines deploy, and which pushes Docker images to the Container Registry that Core creates. It
+   needs the `EES - Build` variable group. Also the Search build pipeline ("EES - Search - Build",
+   `templates/search/ci/azure-pipelines-build.yml`), whose artifacts Search deploys. Then Analytics and Search, in
+   either order.
 3. Public API, with the PostgreSQL Flexible Server but not the Container App or Data Processor, which allow calls from
    Admin's identity. Then add the PostgreSQL users manually. In the ELZ, also ask the DfE networking team for the
    Container App Environment's private DNS records (see below), as we can't create private DNS zones there.

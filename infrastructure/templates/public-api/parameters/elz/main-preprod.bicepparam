@@ -5,6 +5,15 @@ extends '../main-preprod.bicepparam'
 
 param elz = true
 
+// While the ELZ and legacy environments run side by side, the ELZ uses the usual hostnames with "elz." in front (decision
+// 30 in the ELZ plan). This replaces the whole object, so the Public API's public URL is restated unchanged: whether it
+// moves while dual-running is still to decide.
+param publicUrls = {
+  contentApi: 'https://elz.content.pp.explore-education-statistics.service.gov.uk'
+  publicSite: 'https://elz.pp.explore-education-statistics.service.gov.uk'
+  publicApi: 'https://pp-api.education.gov.uk/statistics-preprod'
+}
+
 // Zone-redundant storage for the Data Processor. The data file share keeps its Premium_ZRS default.
 param storageAccountSku = 'Standard_ZRS'
 
