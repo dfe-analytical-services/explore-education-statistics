@@ -1,5 +1,5 @@
 import { getResourceNamesForEnvironment } from '../../../common/resource-names.bicep'
-import { keylessStorageConnectionString, secretRefsFromSecrets } from '../../../common/functions.bicep'
+import { getContentApiHostName, keylessStorageConnectionString, secretRefsFromSecrets } from '../../../common/functions.bicep'
 
 @description('Identifier for resources in this environment, used as a prefix for all resources e.g. s101d01. Supplied by the pipeline from the environment\'s variable group ("subscription").')
 param environmentIdentifier string = ''
@@ -57,9 +57,7 @@ var keyVaultName = resourceNames.keyVault.keyVault
 var adminAppUrl = 'https://admin.${domain}'
 var publicAppUrl = 'https://${domain}'
 
-// Pre-Production's public Content API hostname is "cont.", not "content." - see
-// public-site-appsettings.bicep for the same quirk.
-var contentApiHostName = '${environmentName == 'Pre-Production' ? 'cont' : 'content'}.${domain}'
+var contentApiHostName = getContentApiHostName(environmentName, domain)
 
 // Deterministic, so no live lookup needed - matches bicep-main-infrastructure-release/main.bicep's
 // own afdEndpointResourceId.

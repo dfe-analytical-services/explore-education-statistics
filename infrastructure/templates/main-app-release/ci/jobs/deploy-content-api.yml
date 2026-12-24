@@ -56,3 +56,4 @@ jobs:
                 deployedAt: $(deployedAt)
                 environment: ${{ parameters.environment }}
                 slotSwappingBehaviour: ${{ parameters.slotSwappingBehaviour }}
+                mainSlotHostName: $(contentApiHostName)
