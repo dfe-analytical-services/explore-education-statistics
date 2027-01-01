@@ -42,11 +42,11 @@
   <ItemGroup Label="Data / Database">
     <PackageVersion Include="Dapper" Version="2.1.100" />
     <PackageVersion Include="DuckDB.NET.Data.Full" Version="1.3.2" />
-    <PackageVersion Include="InterpolatedSql" Version="2.5.1" />
+    <PackageVersion Include="InterpolatedSql" Version="3.0.0" />
     <PackageVersion Include="InterpolatedSql.Dapper" Version="2.5.1" />
     <PackageVersion Include="linq2db" Version="6.6.0" />
     <PackageVersion Include="linq2db.EntityFrameworkCore" Version="10.8.0" />
-    <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageVersion Include="Microsoft.Data.SqlClient" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="EES Common">
@@ -66,7 +66,7 @@
   </ItemGroup>
 
   <ItemGroup Label="Identity and Security">
-    <PackageVersion Include="JWT" Version="12.1.0" />
+    <PackageVersion Include="JWT" Version="13.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="10.0.16" />
     <PackageVersion Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
@@ -93,17 +93,17 @@
   <ItemGroup Label="Serialisation">
     <PackageVersion Include="JsonKnownTypes" Version="0.7.0" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup Label="Serilog">
     <PackageVersion Include="Serilog" Version="4.4.2" />
-    <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />
+    <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
     <PackageVersion Include="Serilog.Enrichers.Thread" Version="4.0.0" />
     <PackageVersion Include="Serilog.Exceptions" Version="8.4.0" />
-    <PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.1" />
+    <PackageVersion Include="Serilog.Extensions.Hosting" Version="11.0.1" />
+    <PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Serilog.Settings.Configuration" Version="11.0.1" />
     <PackageVersion Include="Serilog.Sinks.ApplicationInsights" Version="5.0.1" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2" />
   </ItemGroup>
@@ -111,9 +111,9 @@
   <ItemGroup Label="Swagger / OpenAPI">
     <PackageVersion Include="MicroElements.Swashbuckle.FluentValidation" Version="7.3.3" />
     <PackageVersion Include="Namotion.Reflection" Version="3.5.1" />
-    <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
-    <PackageVersion Include="Swashbuckle.AspNetCore.Annotations" Version="10.3.1" />
-    <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerGen" Version="10.3.1" />
+    <PackageVersion Include="Swashbuckle.AspNetCore" Version="11.0.1" />
+    <PackageVersion Include="Swashbuckle.AspNetCore.Annotations" Version="11.0.1" />
+    <PackageVersion Include="Swashbuckle.AspNetCore.SwaggerGen" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup Label="Testing">
@@ -143,7 +143,7 @@
     <PackageVersion Include="CliFx" Version="2.3.6" />
     <PackageVersion Include="CliWrap" Version="3.12.0" />
     <PackageVersion Include="Cronos" Version="0.13.0" />
-    <PackageVersion Include="CsvHelper" Version="33.1.0" />
+    <PackageVersion Include="CsvHelper" Version="34.1.0" />
     <PackageVersion Include="Generator.Equals" Version="4.0.1" />
     <PackageVersion Include="GeoJSON.Net" Version="1.4.1" />
     <PackageVersion Include="GovukNotify" Version="8.2.0" />
